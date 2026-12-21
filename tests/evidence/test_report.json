@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-12-21 17:46:38",
-  "label": "fix/tests-report-version@03174ea",
+  "generated_at": "2026-12-21 20:27:43",
+  "label": "main@9d52350",
   "environment": {
     "python": "3.13.14",
     "platform": "Windows 11",
     "git": {
-      "branch": "fix/tests-report-version",
-      "commit": "03174ea",
+      "branch": "main",
+      "commit": "9d52350",
       "tag": "",
       "dirty": false,
-      "describe": "03174ea"
+      "describe": "9d52350"
     }
   },
   "tests": {
@@ -23,9 +23,9 @@
       "unexpected_success": 0
     },
     "passed_rate": 1.0,
-    "elapsed_s": 8.533,
+    "elapsed_s": 16.667,
     "output_tail": [
-      "Ran 53 tests in 8.533s",
+      "Ran 53 tests in 16.666s",
       "",
       "OK"
     ],
@@ -36,7 +36,7 @@
         "name": "test_fem_arrays_shape_and_sigma",
         "doc": "FEM：x/M/V/w/sigma 数组长度等于 n_points、x 等距含端点、sigma = M/W。",
         "status": "passed",
-        "ms": 99.917
+        "ms": 193.305
       },
       {
         "id": "test_contract.TestBeamFem.test_fem_cantilever_uniform_matches_oracle",
@@ -44,7 +44,7 @@
         "name": "test_fem_cantilever_uniform_matches_oracle",
         "doc": "FEM：悬臂全跨均布极值应与 oracle 一致。",
         "status": "passed",
-        "ms": 98.132
+        "ms": 201.092
       },
       {
         "id": "test_contract.TestBeamFem.test_fem_consistent_with_analytic",
@@ -52,7 +52,7 @@
         "name": "test_fem_consistent_with_analytic",
         "doc": "FEM 与 analytic 在同一采样网格上的数组应一致（相对误差 ≤ 1e-4）。",
         "status": "passed",
-        "ms": 191.768
+        "ms": 407.602
       },
       {
         "id": "test_contract.TestBeamFem.test_fem_convergence_fields_and_order",
@@ -60,7 +60,7 @@
         "name": "test_fem_convergence_fields_and_order",
         "doc": "FEM：meta.convergence 含 2/4/8/16/32/64 单元，V-001 挠度误差随加密单调下降且阶数≈4。",
         "status": "passed",
-        "ms": 100.015
+        "ms": 198.97
       },
       {
         "id": "test_contract.TestBeamFem.test_fem_error_handling_matches_analytic",
@@ -68,7 +68,7 @@
         "name": "test_fem_error_handling_matches_analytic",
         "doc": "FEM 下输入校验语义不变：continuous → E_UNSUPPORTED_TYPE；越界 x → E_INVALID_LOAD_X；退出码 2。",
         "status": "passed",
-        "ms": 186.958
+        "ms": 391.965
       },
       {
         "id": "test_contract.TestBeamFem.test_fem_error_meta",
@@ -76,7 +76,7 @@
         "name": "test_fem_error_meta",
         "doc": "FEM：meta.error 字段齐全且相对解析参考解的误差在合理量级。",
         "status": "passed",
-        "ms": 100.889
+        "ms": 201.366
       },
       {
         "id": "test_contract.TestBeamFem.test_fem_load_near_node_fallback",
@@ -84,7 +84,7 @@
         "name": "test_fem_load_near_node_fallback",
         "doc": "FEM：集中力距节点极近（10.01 m，<5% 单元长）走一致等效节点力分支，仍应满足精度。",
         "status": "passed",
-        "ms": 99.882
+        "ms": 189.771
       },
       {
         "id": "test_contract.TestBeamFem.test_fem_n_points_boundaries",
@@ -92,7 +92,7 @@
         "name": "test_fem_n_points_boundaries",
         "doc": "FEM：n_points=5 与 10001 两个边界都应成功且数组长度一致。",
         "status": "passed",
-        "ms": 270.38
+        "ms": 463.967
       },
       {
         "id": "test_contract.TestBeamFem.test_fem_offcenter_point_matches_oracle",
@@ -100,7 +100,7 @@
         "name": "test_fem_offcenter_point_matches_oracle",
         "doc": "FEM：偏心集中力（a=4 m，节点不在默认网格上需插点）极值应与 oracle 一致。",
         "status": "passed",
-        "ms": 101.863
+        "ms": 195.604
       },
       {
         "id": "test_contract.TestBeamFem.test_fem_v001_uniform_matches_oracle",
@@ -108,7 +108,7 @@
         "name": "test_fem_v001_uniform_matches_oracle",
         "doc": "FEM：简支全跨均布（V-001）极值应与 oracle 一致。",
         "status": "passed",
-        "ms": 98.831
+        "ms": 205.494
       },
       {
         "id": "test_contract.TestBeamFem.test_fem_v002_midpoint_matches_oracle",
@@ -116,7 +116,7 @@
         "name": "test_fem_v002_midpoint_matches_oracle",
         "doc": "FEM：简支跨中集中力（V-002）极值应与 oracle 一致。",
         "status": "passed",
-        "ms": 95.537
+        "ms": 197.038
       },
       {
         "id": "test_contract.TestBeamFem.test_fem_v003_cantilever_tip_matches_oracle",
@@ -124,7 +124,7 @@
         "name": "test_fem_v003_cantilever_tip_matches_oracle",
         "doc": "FEM：悬臂自由端集中力（V-003）极值应与 oracle 一致。",
         "status": "passed",
-        "ms": 98.176
+        "ms": 198.154
       },
       {
         "id": "test_contract.TestBoundaryValues.test_bridge_dimensions_non_positive",
@@ -132,7 +132,7 @@
         "name": "test_bridge_dimensions_non_positive",
         "doc": "L / b / h / E ≤ 0 均为全局 E_INVALID_VALUE，退出码 2。",
         "status": "passed",
-        "ms": 745.633
+        "ms": 1550.875
       },
       {
         "id": "test_contract.TestBoundaryValues.test_cases_empty",
@@ -140,7 +140,7 @@
         "name": "test_cases_empty",
         "doc": "cases 为空数组：全局 E_MISSING_FIELD，退出码 2。",
         "status": "passed",
-        "ms": 100.448
+        "ms": 193.465
       },
       {
         "id": "test_contract.TestBoundaryValues.test_cases_key_missing",
@@ -148,7 +148,7 @@
         "name": "test_cases_key_missing",
         "doc": "缺少 cases 键：E_MISSING_FIELD，退出码 2。",
         "status": "passed",
-        "ms": 102.127
+        "ms": 192.223
       },
       {
         "id": "test_contract.TestBoundaryValues.test_duplicate_case_id",
@@ -156,7 +156,7 @@
         "name": "test_duplicate_case_id",
         "doc": "工况 id 重复：第二个工况 E_INVALID_VALUE，退出码 2，第一个仍成功。",
         "status": "passed",
-        "ms": 99.233
+        "ms": 195.796
       },
       {
         "id": "test_contract.TestBoundaryValues.test_invalid_case_id_format",
@@ -164,7 +164,7 @@
         "name": "test_invalid_case_id_format",
         "doc": "工况 id 非法（超长/含空格）应报 E_INVALID_VALUE。",
         "status": "passed",
-        "ms": 301.051
+        "ms": 580.11
       },
       {
         "id": "test_contract.TestBoundaryValues.test_missing_load_fields",
@@ -172,7 +172,7 @@
         "name": "test_missing_load_fields",
         "doc": "缺荷载字段：uniform 缺 q、point 缺 P 为 E_INVALID_VALUE；point 缺 x 为 E_INVALID_LOAD_X。",
         "status": "passed",
-        "ms": 300.371
+        "ms": 583.554
       },
       {
         "id": "test_contract.TestBoundaryValues.test_n_points_out_of_range",
@@ -180,7 +180,7 @@
         "name": "test_n_points_out_of_range",
         "doc": "n_points 越界（4 / 10002）：全局 E_INVALID_VALUE，退出码 2。",
         "status": "passed",
-        "ms": 301.069
+        "ms": 581.131
       },
       {
         "id": "test_contract.TestBoundaryValues.test_non_numeric_or_bool_bridge_values",
@@ -188,7 +188,7 @@
         "name": "test_non_numeric_or_bool_bridge_values",
         "doc": "非数值 / 布尔值冒充数值（true）应被拒绝：E_INVALID_VALUE。",
         "status": "passed",
-        "ms": 401.932
+        "ms": 770.864
       },
       {
         "id": "test_contract.TestBoundaryValues.test_nu_may_be_omitted",
@@ -196,7 +196,7 @@
         "name": "test_nu_may_be_omitted",
         "doc": "nu 为可选字段：省略后仍应正常计算。",
         "status": "passed",
-        "ms": 99.691
+        "ms": 181.921
       },
       {
         "id": "test_contract.TestBoundaryValues.test_nu_out_of_range",
@@ -204,7 +204,7 @@
         "name": "test_nu_out_of_range",
         "doc": "nu 必须满足 0 <= nu < 0.5。",
         "status": "passed",
-        "ms": 303.28
+        "ms": 554.901
       },
       {
         "id": "test_contract.TestBoundaryValues.test_point_at_supports_is_valid",
@@ -212,7 +212,7 @@
         "name": "test_point_at_supports_is_valid",
         "doc": "x = 0 与 x = L 是闭区间端点，应合法：荷载直接传入支座，梁内零内力。",
         "status": "passed",
-        "ms": 199.921
+        "ms": 377.973
       },
       {
         "id": "test_contract.TestBoundaryValues.test_point_load_P_non_positive",
@@ -220,7 +220,7 @@
         "name": "test_point_load_P_non_positive",
         "doc": "集中力 P ≤ 0：工况级 E_INVALID_VALUE，退出码 2。",
         "status": "passed",
-        "ms": 200.844
+        "ms": 372.871
       },
       {
         "id": "test_contract.TestBoundaryValues.test_point_x_above_L",
@@ -228,7 +228,7 @@
         "name": "test_point_x_above_L",
         "doc": "集中力位置 x > L：E_INVALID_LOAD_X，退出码 2（含刚好超出 1e-6 的边界）。",
         "status": "passed",
-        "ms": 302.251
+        "ms": 586.433
       },
       {
         "id": "test_contract.TestBoundaryValues.test_point_x_negative",
@@ -236,7 +236,7 @@
         "name": "test_point_x_negative",
         "doc": "集中力位置 x < 0：E_INVALID_LOAD_X，退出码 2。",
         "status": "passed",
-        "ms": 101.26
+        "ms": 186.815
       },
       {
         "id": "test_contract.TestBoundaryValues.test_uniform_load_q_non_positive",
@@ -244,7 +244,7 @@
         "name": "test_uniform_load_q_non_positive",
         "doc": "均布荷载 q ≤ 0：工况级 E_INVALID_VALUE，退出码 2。",
         "status": "passed",
-        "ms": 201.709
+        "ms": 385.971
       },
       {
         "id": "test_contract.TestBoundaryValues.test_unknown_kind_and_method",
@@ -252,7 +252,7 @@
         "name": "test_unknown_kind_and_method",
         "doc": "未知工况类型 / 未知求解方法：E_INVALID_VALUE，退出码 2。",
         "status": "passed",
-        "ms": 200.643
+        "ms": 392.768
       },
       {
         "id": "test_contract.TestCli.test_success_exit_code_zero",
@@ -260,7 +260,7 @@
         "name": "test_success_exit_code_zero",
         "doc": "全部工况成功时顶层 ok=true、退出码 0。",
         "status": "passed",
-        "ms": 100.876
+        "ms": 192.576
       },
       {
         "id": "test_contract.TestCli.test_unwritable_output_returns_3",
@@ -268,7 +268,7 @@
         "name": "test_unwritable_output_returns_3",
         "doc": "无法写出结果文件（输出目录不存在）：退出码 3，进程不崩溃。",
         "status": "passed",
-        "ms": 99.241
+        "ms": 192.325
       },
       {
         "id": "test_contract.TestCli.test_vtk_output",
@@ -276,7 +276,7 @@
         "name": "test_vtk_output",
         "doc": "--vtk 输出可选的线网格 VTK，含 w 标量场。",
         "status": "passed",
-        "ms": 106.981
+        "ms": 206.406
       },
       {
         "id": "test_contract.TestExceptions.test_bad_json",
@@ -284,7 +284,7 @@
         "name": "test_bad_json",
         "doc": "JSON 语法错误：按契约应 E_INVALID_JSON / 顶层 ok=false / 退出码 2。",
         "status": "passed",
-        "ms": 99.33
+        "ms": 198.603
       },
       {
         "id": "test_contract.TestExceptions.test_continuous_not_supported_yet",
@@ -292,7 +292,7 @@
         "name": "test_continuous_not_supported_yet",
         "doc": "连续梁（continuous）为 v1.1 预留：返回 E_UNSUPPORTED_TYPE，退出码 2。",
         "status": "passed",
-        "ms": 100.175
+        "ms": 196.469
       },
       {
         "id": "test_contract.TestExceptions.test_input_file_missing",
@@ -300,7 +300,7 @@
         "name": "test_input_file_missing",
         "doc": "请求文件不存在：不崩溃、写顶层错误、退出码 2。",
         "status": "passed",
-        "ms": 100.9
+        "ms": 211.122
       },
       {
         "id": "test_contract.TestExceptions.test_missing_bridge",
@@ -308,7 +308,7 @@
         "name": "test_missing_bridge",
         "doc": "缺少 bridge：E_MISSING_FIELD，退出码 2。",
         "status": "passed",
-        "ms": 99.218
+        "ms": 201.172
       },
       {
         "id": "test_contract.TestExceptions.test_missing_required_bridge_field",
@@ -316,7 +316,7 @@
         "name": "test_missing_required_bridge_field",
         "doc": "bridge 缺少必填字段（L/b/h/E 逐一）：E_MISSING_FIELD。",
         "status": "passed",
-        "ms": 402.688
+        "ms": 791.773
       },
       {
         "id": "test_contract.TestExceptions.test_missing_schema_version",
@@ -324,7 +324,7 @@
         "name": "test_missing_schema_version",
         "doc": "缺少 schema_version：E_INVALID_VALUE，退出码 2。",
         "status": "passed",
-        "ms": 100.497
+        "ms": 201.855
       },
       {
         "id": "test_contract.TestExceptions.test_partial_failure_keeps_good_case",
@@ -332,7 +332,7 @@
         "name": "test_partial_failure_keeps_good_case",
         "doc": "两个工况中第二个越界失败：第一个仍成功，整体 ok=false，退出码 2。",
         "status": "passed",
-        "ms": 99.974
+        "ms": 197.809
       },
       {
         "id": "test_contract.TestExceptions.test_partial_failure_multiple_cases_continue",
@@ -340,7 +340,7 @@
         "name": "test_partial_failure_multiple_cases_continue",
         "doc": "三个工况中两端成功、中间失败：仍全部处理且退出码 2。",
         "status": "passed",
-        "ms": 101.892
+        "ms": 196.871
       },
       {
         "id": "test_contract.TestExceptions.test_top_level_not_object",
@@ -348,7 +348,7 @@
         "name": "test_top_level_not_object",
         "doc": "顶层是 JSON 数组而非对象：E_INVALID_JSON，退出码 2。",
         "status": "passed",
-        "ms": 102.292
+        "ms": 196.314
       },
       {
         "id": "test_contract.TestExceptions.test_wrong_schema_version",
@@ -356,7 +356,7 @@
         "name": "test_wrong_schema_version",
         "doc": "schema_version 非 1.0：E_INVALID_VALUE，退出码 2。",
         "status": "passed",
-        "ms": 101.861
+        "ms": 194.349
       },
       {
         "id": "test_contract.TestFixtures.test_fixture_pair_matches_solver",
@@ -364,7 +364,7 @@
         "name": "test_fixture_pair_matches_solver",
         "doc": "fixtures 成对样例与 solve.py 实跑结果一致（忽略 meta.elapsed_ms）。",
         "status": "passed",
-        "ms": 199.496
+        "ms": 386.986
       },
       {
         "id": "test_contract.TestFixtures.test_result_arrays_shape",
@@ -372,7 +372,7 @@
         "name": "test_result_arrays_shape",
         "doc": "样例结果数组长度/端点/极值字段集合符合契约。",
         "status": "passed",
-        "ms": 0.176
+        "ms": 0.268
       },
       {
         "id": "test_contract.TestTheory.test_n_points_boundaries",
@@ -380,7 +380,7 @@
         "name": "test_n_points_boundaries",
         "doc": "n_points 合法上下界 5 与 10001 均应被接受，数组长度一致。",
         "status": "passed",
-        "ms": 251.727
+        "ms": 441.436
       },
       {
         "id": "test_contract.TestTheory.test_offcenter_point_load",
@@ -388,7 +388,7 @@
         "name": "test_offcenter_point_load",
         "doc": "非跨中集中力：a=4 m，核对特征弯矩与反力。",
         "status": "passed",
-        "ms": 96.845
+        "ms": 194.068
       },
       {
         "id": "test_contract.TestTheory.test_offcenter_right_half_via_oracle",
@@ -396,7 +396,7 @@
         "name": "test_offcenter_right_half_via_oracle",
         "doc": "集中力位于右半跨（a > L/2）时，oracle 与求解器一致。",
         "status": "passed",
-        "ms": 92.871
+        "ms": 196.852
       },
       {
         "id": "test_contract.TestTheory.test_sigma_equals_M_over_W_elementwise",
@@ -404,7 +404,7 @@
         "name": "test_sigma_equals_M_over_W_elementwise",
         "doc": "逐点校验 sigma = M / W，验证截面应力换算的一致性。",
         "status": "passed",
-        "ms": 97.952
+        "ms": 191.204
       },
       {
         "id": "test_contract.TestTheory.test_v001_simple_uniform",
@@ -412,7 +412,7 @@
         "name": "test_v001_simple_uniform",
         "doc": "V-001 简支梁全跨均布：M=qL²/8、w=5qL⁴/(384EI)、V=±qL/2、σ=M/W。",
         "status": "passed",
-        "ms": 96.951
+        "ms": 185.263
       },
       {
         "id": "test_contract.TestTheory.test_v001_via_independent_oracle",
@@ -420,7 +420,7 @@
         "name": "test_v001_via_independent_oracle",
         "doc": "用独立 oracle 交叉校验简支均布（几何不同于基线）。",
         "status": "passed",
-        "ms": 93.294
+        "ms": 196.151
       },
       {
         "id": "test_contract.TestTheory.test_v002_simple_midpoint",
@@ -428,7 +428,7 @@
         "name": "test_v002_simple_midpoint",
         "doc": "V-002 简支梁跨中集中力：M=PL/4、w=PL³/(48EI)，极值位置在跨中。",
         "status": "passed",
-        "ms": 93.879
+        "ms": 188.105
       },
       {
         "id": "test_contract.TestTheory.test_v002_via_independent_oracle",
@@ -436,7 +436,7 @@
         "name": "test_v002_via_independent_oracle",
         "doc": "独立 oracle 校验简支跨中集中力。",
         "status": "passed",
-        "ms": 95.852
+        "ms": 194.617
       },
       {
         "id": "test_contract.TestTheory.test_v003_and_cantilever_uniform_via_oracle",
@@ -444,7 +444,7 @@
         "name": "test_v003_and_cantilever_uniform_via_oracle",
         "doc": "V-003 与悬臂均布两种工况都用独立 oracle 校验。",
         "status": "passed",
-        "ms": 196.314
+        "ms": 390.605
       },
       {
         "id": "test_contract.TestTheory.test_v003_cantilever_tip",
@@ -452,7 +452,7 @@
         "name": "test_v003_cantilever_tip",
         "doc": "V-003 悬臂梁自由端集中力：M_fixed=-PL、w_free=PL³/(3EI)、σ=abs(M)/W。",
         "status": "passed",
-        "ms": 97.035
+        "ms": 190.192
       }
     ]
   },
@@ -1005,9 +1005,9 @@
       "failed_batches": 0,
       "pass_rate": 1.0,
       "total_cases": 14,
-      "avg_ms": 97.878,
-      "min_ms": 95.936,
-      "max_ms": 99.873
+      "avg_ms": 191.108,
+      "min_ms": 189.355,
+      "max_ms": 193.668
     },
     "details": [
       {
@@ -1015,9 +1015,9 @@
         "n_cases": 4,
         "n_points": 11,
         "repeat": 1,
-        "avg_ms": 95.936,
-        "min_ms": 95.936,
-        "max_ms": 95.936,
+        "avg_ms": 189.355,
+        "min_ms": 189.355,
+        "max_ms": 189.355,
         "returncode": 0,
         "ok": true,
         "n_results": 4,
@@ -1028,9 +1028,9 @@
         "n_cases": 4,
         "n_points": 101,
         "repeat": 1,
-        "avg_ms": 99.024,
-        "min_ms": 99.024,
-        "max_ms": 99.024,
+        "avg_ms": 190.204,
+        "min_ms": 190.204,
+        "max_ms": 190.204,
         "returncode": 0,
         "ok": true,
         "n_results": 4,
@@ -1041,9 +1041,9 @@
         "n_cases": 4,
         "n_points": 501,
         "repeat": 1,
-        "avg_ms": 99.873,
-        "min_ms": 99.873,
-        "max_ms": 99.873,
+        "avg_ms": 193.668,
+        "min_ms": 193.668,
+        "max_ms": 193.668,
         "returncode": 0,
         "ok": true,
         "n_results": 4,
@@ -1054,9 +1054,9 @@
         "n_cases": 2,
         "n_points": 101,
         "repeat": 1,
-        "avg_ms": 96.678,
-        "min_ms": 96.678,
-        "max_ms": 96.678,
+        "avg_ms": 191.203,
+        "min_ms": 191.203,
+        "max_ms": 191.203,
         "returncode": 0,
         "ok": true,
         "n_results": 2,
