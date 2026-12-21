@@ -16,7 +16,7 @@
 | `cross_test_checklist.md` | 组间交叉测试清单模板（CT-xxx 用例表、BUG-xxx 缺陷登记表、结论表） |
 | `README.md` | 本文件：运行方法、测试设计说明、用例清单、缺陷记录 |
 
-## 2. 运行方法
+## 2. 运行方法与报告生成
 
 ```bat
 :: 全量自动化用例（基线 53 条，应显示 OK）
@@ -25,12 +25,26 @@ python -m unittest discover -s tests -v
 :: 批量工况运行与耗时统计（默认内置 4 个批次）
 python tests/batch_runner.py --repeat 3 --out out/batch_stats.json
 
-:: 一键导出测试执行汇总与质量指标（写 tests/evidence/test_report.{json,md}）
-python tests/report_export.py --label V2.0 --repeat 2
+:: 一键生成测试报告（写 tests/evidence/test_report.json 与 test_report.md）
+python tests/report_export.py
 ```
 
 - 只依赖 Python 标准库（3.9+），不启动 FastCAE 界面，可在任意机器/CI 上跑。
 - 单条用例也可单独跑：`python -m unittest tests.test_contract.TestBeamFem -v`（在仓库根目录执行）。
+
+### 报告生成方式（`tests/report_export.py`）
+
+- **默认命令**：在仓库根目录运行 `python tests/report_export.py`，脚本会实际执行 `tests/` 下全部用例、
+  调用求解器复核 V-001~V-003（analytic 与 beam_fem 对照 `tests/oracle.py`）、运行 `batch_runner` 统计批量耗时，
+  然后覆盖写入 `tests/evidence/test_report.json` 和 `tests/evidence/test_report.md`；报告中的用例数、通过率、
+  误差、收敛阶与耗时全部来自本次运行，不手工填写。
+- **版本标签**：报告里的「版本标签」默认不写死版本号。脚本取当前 git 精确 tag（`git describe --tags --exact-match`）；
+  仓库尚无 tag 时，回退为 `分支名@短提交号`（如 `fix/tests-report-version@dee27a1`）；工作区有已跟踪文件改动时追加 `-dirty`。
+  仅在需要对比历史版本时才手工指定，例如 `python tests/report_export.py --label V1.0`。
+- **可选参数**：`--repeat N` 让批量耗时每批重复 N 次取平均（默认 1）；`--no-batch` 跳过批量耗时；
+  `--out <path>` / `--md <path>` 改写输出路径。
+- **刷新流程**：代码或用例变更后重新运行默认命令，检查报告首部「生成时间 / 版本标签 / git 分支@提交」与本次提交一致，
+  再将 `tests/evidence/test_report.{md,json}` 一并提交。报告只反映实际运行结果，未打 v1.0 tag 前不应手工标注为 V1.0/V2.0。
 
 ## 3. 测试设计说明
 

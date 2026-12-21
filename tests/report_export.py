@@ -14,7 +14,7 @@
     python tests/report_export.py                       # 默认写 tests/evidence/test_report.json 与 .md
     python tests/report_export.py --repeat 3            # 批量耗时每批重复 3 次取平均
     python tests/report_export.py --no-batch            # 跳过耗时统计（只跑用例与理论解核对）
-    python tests/report_export.py --label V1.0          # 给报告打版本标签，便于两版对比
+    python tests/report_export.py --label V1.0          # 可选：手工覆盖版本标签；默认自动取 git tag/提交
 """
 from __future__ import annotations
 
@@ -270,8 +270,24 @@ def git_info():
     return {
         "branch": _run("rev-parse", "--abbrev-ref", "HEAD"),
         "commit": _run("rev-parse", "--short", "HEAD"),
+        "tag": _run("describe", "--tags", "--exact-match"),
+        "dirty": bool(_run("status", "--porcelain", "--untracked-files=no")),
         "describe": _run("describe", "--tags", "--always", "--dirty"),
     }
+
+
+def default_label(git):
+    """版本标签默认值：有精确 tag 用 tag，否则引用实际分支与提交，不写死版本号。"""
+    if git.get("tag"):
+        base = git["tag"]
+    elif git.get("commit"):
+        ref = git.get("branch") or ""
+        if not ref or ref == "HEAD":
+            ref = "detached"
+        base = f"{ref}@{git['commit']}"
+    else:
+        base = "no-git-info"
+    return f"{base}-dirty" if git.get("dirty") else base
 
 
 # --------------------------------------------------------------------------- #
@@ -412,19 +428,20 @@ def main(argv=None):
     ap.add_argument("--md", default=str(HERE / "evidence" / "test_report.md"), help="Markdown 报告路径")
     ap.add_argument("--repeat", type=int, default=1, help="批量耗时每批重复次数")
     ap.add_argument("--no-batch", action="store_true", help="跳过批量耗时统计")
-    ap.add_argument("--label", default="", help="版本标签（如 V1.0 / V2.0）")
+    ap.add_argument("--label", default="", help="版本标签；默认自动取 git tag（无 tag 时用 分支@提交）")
     args = ap.parse_args(argv)
 
     tests = run_tests()
     theory = theory_report()
     batch = None if args.no_batch else batch_report(args.repeat)
+    git = git_info()
     report = {
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "label": args.label or "working-tree",
+        "label": args.label.strip() or default_label(git),
         "environment": {
             "python": platform.python_version(),
             "platform": f"{platform.system()} {platform.release()}",
-            "git": git_info(),
+            "git": git,
         },
         "tests": tests,
         "theory": theory,
