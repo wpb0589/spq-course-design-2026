@@ -12,7 +12,13 @@
 | `verify_convergence.py` | V-001~V-003 理论解对比与单元加密收敛性验证脚本，可导出 JSON 报告 |
 | `verification_report.json` | `verify_convergence.py` 生成的 V-001~V-003 验证报告样例（供测试报告/汇报引用，可重新生成） |
 
-## 2. 命令行用法（与契约一致）
+## 2. 运行环境与依赖
+
+- **Python 版本 ≥ 3.9**（`solve.py`、`beam_fem.py`、`verify_convergence.py` 均只使用标准库，无第三方依赖；已在 Python 3.9 语法级别做兼容性检查）。
+- **Windows 下 `python` 命令需在系统 `PATH` 中**：`AppBeamBridge` 以外部进程方式调用求解器（`python model_solver/solve.py --in ... --out ...`），不依赖 FastCAE 界面，也不要求 Qt / C++ 环境。
+- 建议在**仓库根目录**执行命令，`--in` / `--out` 的相对路径按当前工作目录解析（`AppBeamBridge` 会自动定位含 `model_solver/solve.py` 的仓库根目录）。
+
+## 3. 命令行用法（与契约一致）
 
 ```bat
 python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/res.json
@@ -34,9 +40,9 @@ python model_solver/solve.py --in req.json --out out/res.json --vtk out/res.vtu
 > 另外修正了悬臂梁集中力作用于固端 `x=0` 时解析解的边界处理（按荷载直接传入支座处理，梁内零内力），
 > 与简支梁荷载作用于支座的约定一致；不影响 fixtures 与原有 11 个测试用例。
 
-## 3. `beam_fem` 有限元内核
+## 4. `beam_fem` 有限元内核
 
-### 3.1 单元与自由度
+### 4.1 单元与自由度
 - 2 节点 Euler-Bernoulli 梁单元，每节点 2 自由度 `(w, θ)`，其中 `θ = dw/dx`（`w` 向下为正）；
 - 三次 Hermite 插值：`N1 = 1-3ξ²+2ξ³`，`N2 = ℓ(ξ-2ξ²+ξ³)`，`N3 = 3ξ²-2ξ³`，`N4 = ℓ(-ξ²+ξ³)`，`ξ = t/ℓ`；
 - 单元刚度矩阵（`EI/ℓ³` 乘以）：
@@ -48,7 +54,7 @@ python model_solver/solve.py --in req.json --out out/res.json --vtk out/res.vtu
  [  6ℓ, 2ℓ²,  -6ℓ,  4ℓ²]]
 ```
 
-### 3.2 等效节点力
+### 4.2 等效节点力
 - 均布荷载 `q`（全跨满布）：一致等效节点力 `f_eq = q·[ℓ/2, ℓ²/12, ℓ/2, -ℓ²/12]`；
 - 集中力 `P`：优先在作用点 `x` 插入节点，按节点力 `P` 施加（节点精确解）；
   若作用点离相邻节点过近（插入会产生小于单元长度 5% 的极小单元、导致刚度矩阵病态），
@@ -56,13 +62,13 @@ python model_solver/solve.py --in req.json --out out/res.json --vtk out/res.vtu
   并在该单元内按真实突变回代内力（保证任意 `0 ≤ x ≤ L` 都不出现奇异）。
 - 注意：`x=0` 或 `x=L` 作用于简支支座时按“荷载直接传入支座”处理，梁内零内力（与解析基线一致）。
 
-### 3.3 边界条件与求解
+### 4.3 边界条件与求解
 - 简支：`w(0)=0`、`w(L)=0`（两端转角自由）；
 - 悬臂：`w(0)=0`、`θ(0)=0`（`x=L` 自由）；
 - 总体刚度矩阵半带宽为 3，采用纯标准库实现的带状 `LDL^T` 分解（`beam_fem._ldlt_solve`），
   无第三方依赖；默认网格 32 个单元（与 `n_points` 无关）。
 
-### 3.4 内力与极值回代
+### 4.4 内力与极值回代
 - 端弯矩（下缘受拉为正）：`M_left = P_e[1]`、`M_right = -P_e[3]`，`P_e = K_e u_e - f_eq,e`；
 - 单元内：`M(t) = M_left + V_left·t - q·t²/2`（单元内集中力在 `t>a` 后减 `P(t-a)`），
   `V(t) = V_left - q·t`（`t>a` 后减 `P`），`V_left` 由右端弯矩平衡反求；
@@ -70,7 +76,7 @@ python model_solver/solve.py --in req.json --out out/res.json --vtk out/res.vtu
 - 极值在单元多项式上精确求取（不限于采样点）：弯矩取端点/抛物线顶点/集中力点，剪力取端点及集中力两侧突变值，
   挠度取端点及 `θ(ξ)=0` 驻点；多处取值时取最靠左位置；集中力/支反力作用点 `V` 取左极限。
 
-### 3.5 `beam_fem` 结果 `meta` 字段（在契约基础上只增不改）
+### 4.5 `beam_fem` 结果 `meta` 字段（在契约基础上只增不改）
 ```json
 "meta": {
   "solver": "beam-fem-eb2-v1",
@@ -104,7 +110,7 @@ python model_solver/solve.py --in req.json --out out/res.json --vtk out/res.vtu
 - `error`：当前默认网格结果相对解析参考解的误差（采样点数组最大绝对误差、相对误差、极值及位置误差）；
 - `convergence`：网格加密收敛数据，固定 401 点探针网格、单元数 2/4/8/16/32/64 相对解析参考解的误差指标。
 
-## 4. 理论验证与单元加密收敛（V-001~V-003）
+## 5. 理论验证与单元加密收敛（V-001~V-003）
 
 复现命令：
 
@@ -134,7 +140,7 @@ python model_solver/verify_convergence.py --out model_solver/verification_report
 - V-002、V-003 解析解为分段三次多项式，集中力作用点布置节点后节点解精确，
   误差为机器精度量级（1e-16~1e-10，随网格加密的舍入累积略有上升，不计算误差阶）。
 
-## 5. 自测清单
+## 6. 自测清单
 
 ```bat
 python -m unittest discover -s tests
@@ -154,7 +160,7 @@ python model_solver/verify_convergence.py
 }
 ```
 
-## 6. 已知边界与后续计划
+## 7. 已知边界与后续计划
 
 - v1.0 仅支持 `simply_supported` / `cantilever` 与 `uniform` / `point`；`continuous` 预留，仍返回 `E_UNSUPPORTED_TYPE`（退出码 2）。
 - 采用 Euler-Bernoulli 梁（忽略剪切变形）、线弹性小变形；`nu` 不参与弯曲梁计算（契约预留）。
