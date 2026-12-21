@@ -114,12 +114,17 @@ def validate_request(req) -> tuple[dict, list, dict]:
     return out_bridge, cases, {"method": method, "n_points": n_points}
 
 
-def _validate_case(case, idx: int, L: float) -> dict:
+def _case_id(case, idx: int) -> str:
     if not isinstance(case, dict):
         raise CaseError("E_INVALID_JSON", f"第 {idx + 1} 个工况不是对象")
     cid = case.get("id")
     if not isinstance(cid, str) or not cid or len(cid) > 16 or any(not (ch.isalnum() or ch in "_-") for ch in cid):
         raise CaseError("E_INVALID_VALUE", "cases[].id 必须是 1~16 位字母/数字/下划线/短横线")
+    return cid
+
+
+def _validate_case(case, idx: int, L: float) -> dict:
+    cid = _case_id(case, idx)
     kind = case.get("kind")
     if kind not in ("uniform", "point"):
         raise CaseError("E_INVALID_VALUE", "cases[].kind 只能是 uniform 或 point")
@@ -427,11 +432,12 @@ def run(in_path: str, out_path: str, vtk_path: str | None) -> int:
         results = []
         for idx, case in enumerate(cases):
             try:
-                res = solve_case(bridge, case, idx, opts, t0)
-                cid = res["case_id"]
+                # 工况 id 先校验、先判重、先占用：即使本工况后续校验或求解失败，id 也已计入已用。
+                cid = _case_id(case, idx)
                 if cid in seen_ids:
                     raise CaseError("E_INVALID_VALUE", f"工况 id 重复: {cid}")
                 seen_ids.add(cid)
+                res = solve_case(bridge, case, idx, opts, t0)
                 results.append(res)
             except CaseError as exc:
                 cid = case.get("id") if isinstance(case, dict) and isinstance(case.get("id"), str) else f"CASE_{idx + 1}"
