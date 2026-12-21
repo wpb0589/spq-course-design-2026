@@ -1,28 +1,38 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""梁桥求解 CLI（D1 桩实现：解析解基线，按 docs/data_contract.md v1.0 读写 JSON）。
+"""梁桥求解 CLI（解析解基线 + 2 节点 Euler-Bernoulli 梁单元有限元内核，
+按 docs/data_contract.md v1.0 读写 JSON）。
 
 用法:
     python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/res.json [--vtk out/res.vtu]
 
-说明:
-- 这是黄训涛在 D1 提供的“可独立运行的桩入口”，先覆盖 simply_supported 与 cantilever
-  的 right 解析解（uniform / point），用来冻结接口、跑通链路、给后处理与测试提供样例。
-- 后续 D2 由黄训涛替换/扩展为 2 节点 Euler-Bernoulli 梁单元有限元内核（support continuous 等），
-  命令行参数与 JSON 字段保持不变。
-- 单位、符号约定见 docs/data_contract.md：m / N / Pa；x 从左端 0 到 L；
-  w 向下为正；M 下缘受拉为正；V = dM/dx；sigma = M/W，W = b*h^2/6。
+求解方法（由 req.json 的 solver.method 选择）:
+- analytic（缺省）: 闭式解析解基线，保留作对照，输出与 fixtures/res_*.json 完全一致；
+- beam_fem: 2 节点 Euler-Bernoulli 梁单元有限元内核（每节点 w、θ；组装 K；
+  均布/集中力等效节点力；简支/悬臂边界；回代得 M/V/w/sigma），
+  并在结果 meta 中写入相对解析解的误差与单元加密收敛数据。
+
+命令行参数、退出码 0/2/3、错误码与 JSON 字段均遵循契约，保持不变。
+单位、符号约定见 docs/data_contract.md：m / N / Pa；x 从左端 0 到 L；
+w 向下为正；M 下缘受拉为正；V = dM/dx；sigma = M/W，W = b*h^2/6。
 """
 from __future__ import annotations
 
 import argparse
 import json
 import math
+import os
 import sys
 import time
 
+_HERE = os.path.dirname(os.path.abspath(__file__))
+if _HERE not in sys.path:
+    sys.path.insert(0, _HERE)
+import beam_fem  # noqa: E402  （同目录模块，脚本运行与包导入两种方式均可用）
+
 CONTRACT_VERSION = "1.0"
 SOLVER_NAME = "analytic-stub-v0"
+SOLVER_FEM_NAME = "beam-fem-eb2-v1"
 
 EXIT_OK = 0
 EXIT_INPUT_ERROR = 2
@@ -211,6 +221,15 @@ def _solve_simply_point(L, P, a, EI, W, x):
 
 
 def _solve_cantilever_point(L, P, a, EI, W, x):
+    if a <= 0.0:
+        # 荷载正好作用在固端支座上：直接传入支座，梁内无内力无变形
+        # （与简支梁荷载作用于支座的零内力约定一致）
+        zeros = [0.0 for _ in x]
+        ext = {
+            "M_max": 0.0, "M_max_x": 0.0, "M_min": 0.0, "M_min_x": 0.0,
+            "V_max": 0.0, "V_min": 0.0, "w_max": 0.0, "w_max_x": 0.0, "sigma_max": 0.0,
+        }
+        return zeros[:], zeros[:], zeros[:], zeros[:], ext
     M, V, w, sigma = [], [], [], []
     for xi in x:
         if xi <= a:
@@ -251,32 +270,77 @@ def _solve_cantilever_uniform(L, q, EI, W, x):
     return M, V, w, sigma, ext
 
 
-def solve_case(bridge: dict, case, idx: int, opts: dict, t0: float) -> dict:
+def _solve_analytic(bridge: dict, c: dict, x: list[float]):
+    """闭式解析解：method=analytic 基线与梁单元 FEM 的误差参考解。"""
     L = bridge["L"]
-    c = _validate_case(case, idx, L)
     I, W = _section_props(bridge["b"], bridge["h"])
     EI = bridge["E"] * I
-    x = _grid(L, opts["n_points"])
-
-    if bridge["type"] == "simply_supported":
+    btype = bridge["type"]
+    if btype == "simply_supported":
         if c["kind"] == "uniform":
-            M, V, w, sigma, ext = _solve_simply_uniform(L, c["q"], EI, W, x)
-        else:
-            M, V, w, sigma, ext = _solve_simply_point(L, c["P"], c["x"], EI, W, x)
-    elif bridge["type"] == "cantilever":
+            return _solve_simply_uniform(L, c["q"], EI, W, x)
+        return _solve_simply_point(L, c["P"], c["x"], EI, W, x)
+    if btype == "cantilever":
         if c["kind"] == "uniform":
-            M, V, w, sigma, ext = _solve_cantilever_uniform(L, c["q"], EI, W, x)
-        else:
-            M, V, w, sigma, ext = _solve_cantilever_point(L, c["P"], c["x"], EI, W, x)
-    else:  # 已在校验阶段拦截
-        raise CaseError("E_UNSUPPORTED_TYPE", f"不支持的桥型: {bridge['type']}")
+            return _solve_cantilever_uniform(L, c["q"], EI, W, x)
+        return _solve_cantilever_point(L, c["P"], c["x"], EI, W, x)
+    raise CaseError("E_UNSUPPORTED_TYPE", f"不支持的桥型: {btype}")
 
-    warnings = []
-    if opts["method"] == "beam_fem":
-        warnings.append("当前为解析解桩实现，solver.method=beam_fem 暂按 analytic 处理")
 
+def _reference_payload(x, M, V, w, sigma, ext) -> dict:
+    return {"x": x, "M": M, "V": V, "w": w, "sigma": sigma, "extrema": ext}
+
+
+def _convergence_study(bridge: dict, c: dict) -> list[dict]:
+    """单元加密收敛数据：固定探针网格（与 n_points 无关）上对比解析参考解。"""
+    L = bridge["L"]
+    n_probe = beam_fem.ERROR_PROBE_POINTS
+    x_probe = [L * i / (n_probe - 1) for i in range(n_probe)]
+    M_ref, V_ref, w_ref, s_ref, ext_ref = _solve_analytic(bridge, c, x_probe)
+    ref = _reference_payload(x_probe, M_ref, V_ref, w_ref, s_ref, ext_ref)
+    rows = []
+    for lvl in beam_fem.CONVERGENCE_LEVELS:
+        fem = beam_fem.solve_fem(bridge, c, n_probe, n_elements=lvl)
+        metrics = beam_fem.error_metrics(fem["x"], fem["M"], fem["V"], fem["w"], fem["sigma"],
+                                         fem["extrema"], ref)
+        row = {
+            "n_elements": fem["mesh"]["n_elements"],
+            "n_nodes": fem["mesh"]["n_nodes"],
+            "h_max": fem["mesh"]["h_max"],
+        }
+        row.update(beam_fem.convergence_subset(metrics))
+        rows.append(row)
+    return rows
+
+
+def _solve_fem_case(bridge: dict, c: dict, x: list[float], opts: dict, t0: float) -> tuple[dict, dict]:
+    """调用 2 节点 Euler-Bernoulli 梁单元 FEM 内核，并组装误差/收敛 meta。"""
+    try:
+        fem = beam_fem.solve_fem(bridge, c, opts["n_points"], n_elements=beam_fem.DEFAULT_N_ELEMENTS)
+        M_ref, V_ref, w_ref, s_ref, ext_ref = _solve_analytic(bridge, c, x)
+        ref = _reference_payload(x, M_ref, V_ref, w_ref, s_ref, ext_ref)
+        err = beam_fem.error_metrics(fem["x"], fem["M"], fem["V"], fem["w"], fem["sigma"],
+                                     fem["extrema"], ref)
+        convergence = _convergence_study(bridge, c)
+    except beam_fem.FemSolverError as exc:
+        raise CaseError("E_SOLVER_ERROR", f"有限元求解失败: {exc}") from exc
+    error_meta = {"reference": "analytic", "grid": "n_points"}
+    error_meta.update(err)
+    meta = {
+        "solver": SOLVER_FEM_NAME,
+        "elapsed_ms": int((time.perf_counter() - t0) * 1000),
+        "n_points": opts["n_points"],
+        "warnings": [],
+        "fem": fem["mesh"],
+        "error": error_meta,
+        "convergence": convergence,
+    }
+    return fem, meta
+
+
+def _result_payload(case_id: str, x, M, V, w, sigma, ext: dict, meta: dict) -> dict:
     return {
-        "case_id": c["id"],
+        "case_id": case_id,
         "ok": True,
         "x": [round(v, 12) for v in x],
         "M": [round(v, 12) for v in M],
@@ -284,13 +348,28 @@ def solve_case(bridge: dict, case, idx: int, opts: dict, t0: float) -> dict:
         "w": [round(v, 12) for v in w],
         "sigma": [round(v, 12) for v in sigma],
         "extrema": {k: round(v, 12) for k, v in ext.items()},
-        "meta": {
-            "solver": SOLVER_NAME,
-            "elapsed_ms": int((time.perf_counter() - t0) * 1000),
-            "n_points": opts["n_points"],
-            "warnings": warnings,
-        },
+        "meta": meta,
     }
+
+
+def solve_case(bridge: dict, case, idx: int, opts: dict, t0: float) -> dict:
+    L = bridge["L"]
+    c = _validate_case(case, idx, L)
+    x = _grid(L, opts["n_points"])
+
+    if opts["method"] == "beam_fem":
+        fem, meta = _solve_fem_case(bridge, c, x, opts, t0)
+        return _result_payload(c["id"], fem["x"], fem["M"], fem["V"], fem["w"], fem["sigma"],
+                               fem["extrema"], meta)
+
+    M, V, w, sigma, ext = _solve_analytic(bridge, c, x)
+    meta = {
+        "solver": SOLVER_NAME,
+        "elapsed_ms": int((time.perf_counter() - t0) * 1000),
+        "n_points": opts["n_points"],
+        "warnings": [],
+    }
+    return _result_payload(c["id"], x, M, V, w, sigma, ext, meta)
 
 
 def write_legacy_vtk(path: str, res: dict) -> None:
@@ -316,6 +395,19 @@ def write_legacy_vtk(path: str, res: dict) -> None:
         fp.write("\n".join(lines) + "\n")
 
 
+def _write_input_error(out_path: str, code: str, message: str) -> int:
+    """写出顶层输入错误 payload，返回退出码 2。"""
+    payload = {
+        "schema_version": CONTRACT_VERSION,
+        "ok": False,
+        "error": {"code": code, "message": message},
+        "results": [],
+        "meta": {"generated_by": "model_solver/solve.py", "contract_version": CONTRACT_VERSION},
+    }
+    _write_json(out_path, payload)
+    return EXIT_INPUT_ERROR
+
+
 def run(in_path: str, out_path: str, vtk_path: str | None) -> int:
     t0 = time.perf_counter()
     try:
@@ -323,22 +415,13 @@ def run(in_path: str, out_path: str, vtk_path: str | None) -> int:
             with open(in_path, "r", encoding="utf-8") as fp:
                 raw = json.load(fp)
         except json.JSONDecodeError as exc:
-            raise RequestError("E_INVALID_JSON", f"无法解析 JSON: {exc}") from exc
+            return _write_input_error(out_path, "E_INVALID_JSON", f"无法解析 JSON: {exc}")
         except OSError as exc:
-            raise RequestError("E_INVALID_JSON", f"无法读取请求文件: {exc}") from exc
-
+            return _write_input_error(out_path, "E_INVALID_JSON", f"无法读取请求文件: {exc}")
         try:
             bridge, cases, opts = validate_request(raw)
         except RequestError as exc:
-            payload = {
-                "schema_version": CONTRACT_VERSION,
-                "ok": False,
-                "error": {"code": exc.code, "message": exc.message},
-                "results": [],
-                "meta": {"generated_by": "model_solver/solve.py", "contract_version": CONTRACT_VERSION},
-            }
-            _write_json(out_path, payload)
-            return EXIT_INPUT_ERROR
+            return _write_input_error(out_path, exc.code, exc.message)
 
         seen_ids = set()
         results = []
@@ -386,7 +469,8 @@ def _write_json(path: str, payload: dict) -> None:
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description="梁桥求解 CLI（解析解桩实现，遵循 data_contract v1.0）")
+    parser = argparse.ArgumentParser(
+        description="梁桥求解 CLI（解析解基线 + 2 节点 Euler-Bernoulli 梁单元 FEM，遵循 data_contract v1.0）")
     parser.add_argument("--in", dest="in_path", required=True, help="输入 req.json")
     parser.add_argument("--out", dest="out_path", required=True, help="输出 res.json")
     parser.add_argument("--vtk", dest="vtk_path", default=None, help="可选：输出极简 VTK 文件")
