@@ -1,0 +1,148 @@
+# tests/ — 测试与质量度量（杨喆负责）
+
+本目录只放**测试资产**：自动化用例、独立理论解 oracle、批量耗时统计、测试报告导出脚本与交叉测试模板。
+测试一律通过 `docs/data_contract.md` v1.0 的 CLI 契约（`--in/--out/--vtk` 与 `res.json` 字段）做**黑盒**断言，
+不 import `model_solver`；期望值只来自契约与 `tests/oracle.py` 的闭式解，**绝不用求解器自身输出当期望**。
+
+## 1. 文件说明
+
+| 文件 | 作用 |
+|---|---|
+| `test_contract.py` | 自动化用例主文件：53 条用例，覆盖接口与集成、边界值、异常、数值正确性（analytic + beam_fem） |
+| `oracle.py` | 独立理论解 oracle：只按材料力学闭式公式计算期望极值，不依赖求解器 |
+| `batch_runner.py` | 批量工况运行与耗时统计脚本（墙钟耗时、退出码、通过率，可导出 JSON） |
+| `report_export.py` | 测试执行汇总与质量指标导出脚本：跑全部用例 + V-001~V-003 误差表 + FEM 收敛 + 批量耗时，写 JSON/Markdown |
+| `evidence/test_report.md` / `.json` | `report_export.py` 生成的执行记录（03 测试报告 / 04 质量改进报告取数来源，可随时重跑刷新） |
+| `cross_test_checklist.md` | 组间交叉测试清单模板（CT-xxx 用例表、BUG-xxx 缺陷登记表、结论表） |
+| `README.md` | 本文件：运行方法、测试设计说明、用例清单、缺陷记录 |
+
+## 2. 运行方法
+
+```bat
+:: 全量自动化用例（基线 53 条，应显示 OK）
+python -m unittest discover -s tests -v
+
+:: 批量工况运行与耗时统计（默认内置 4 个批次）
+python tests/batch_runner.py --repeat 3 --out out/batch_stats.json
+
+:: 一键导出测试执行汇总与质量指标（写 tests/evidence/test_report.{json,md}）
+python tests/report_export.py --label V2.0 --repeat 2
+```
+
+- 只依赖 Python 标准库（3.9+），不启动 FastCAE 界面，可在任意机器/CI 上跑。
+- 单条用例也可单独跑：`python -m unittest tests.test_contract.TestBeamFem -v`（在仓库根目录执行）。
+
+## 3. 测试设计说明
+
+| 项目 | 做法 |
+|---|---|
+| 被测入口 | 只通过子进程调用 `python model_solver/solve.py --in <req.json> --out <res.json> [--vtk ...]`，校验退出码 + `res.json` |
+| 期望值来源 | `docs/data_contract.md` 的字段/错误码/退出码约定 + `tests/oracle.py` 的理论解；不使用求解器输出反推期望 |
+| 容差 | analytic 极值相对误差 ≤ 1e-6；FEM 极值相对误差 ≤ 1e-6（期望为 0 的项改用同量纲量级 × 1e-6 的绝对容差）；FEM 与 analytic 数组相对误差 ≤ 1e-4 |
+| 网格/位置边界 | `n_points` 合法上下界 5 与 10001；`x` 取 0、L、L±ε、跨中、偏心（a=4 m 需插点、a=10.01 m 落在单元内走等效节点力分支） |
+| 异常与健壮性 | 坏 JSON、顶层非对象、缺文件、缺字段、类型错误（布尔/字符串冒充数值）、未知枚举值、不可写输出目录 |
+| 部分失败语义 | 多工况中单条失败：失败工况写 `ok=false` + `error`，其余工况继续计算，整体退出码 2 |
+| 收敛性 | 校验 `beam_fem` 的 `meta.convergence`：2/4/8/16/32/64 单元挠度误差单调下降，相邻加密误差阶 p=4±0.15（三次 Hermite，O(h⁴)） |
+
+## 4. 用例清单（53 条）
+
+> 类型对照任务书硬指标：接口与集成 5 条（≥2）、边界值 16 条（≥2）、异常 10 条（≥3）、数值正确性 22 条（≥3），合计 53 条（≥15）。
+> 功能测试（参数界面、后处理导出）由马法镇 `ui_params/tests/`、王嘉程 `post_export/` 用例及 D5 组间交叉测试承担。
+
+### 4.1 接口与集成（TestFixtures / TestCli，5 条）
+
+| 编号 | 用例方法 | 设计要点与期望 |
+|---|---|---|
+| TC-001 | `test_fixture_pair_matches_solver` | fixtures 成对样例与 solve.py 实跑结果一致（忽略 meta.elapsed_ms）。 |
+| TC-002 | `test_result_arrays_shape` | 样例结果数组长度/端点/极值字段集合符合契约。 |
+| TC-003 | `test_success_exit_code_zero` | 全部工况成功时顶层 ok=true、退出码 0。 |
+| TC-004 | `test_unwritable_output_returns_3` | 无法写出结果文件（输出目录不存在）：退出码 3，进程不崩溃。 |
+| TC-005 | `test_vtk_output` | --vtk 输出可选的线网格 VTK，含 w 标量场。 |
+
+### 4.2 边界值（TestBoundaryValues，16 条）
+
+| 编号 | 用例方法 | 设计要点与期望 |
+|---|---|---|
+| TC-006 | `test_bridge_dimensions_non_positive` | L / b / h / E ≤ 0 均为全局 E_INVALID_VALUE，退出码 2。 |
+| TC-007 | `test_cases_empty` | cases 为空数组：全局 E_MISSING_FIELD，退出码 2。 |
+| TC-008 | `test_cases_key_missing` | 缺少 cases 键：E_MISSING_FIELD，退出码 2。 |
+| TC-009 | `test_duplicate_case_id` | 工况 id 重复：第二个工况 E_INVALID_VALUE，退出码 2，第一个仍成功。 |
+| TC-010 | `test_invalid_case_id_format` | 工况 id 非法（超长/含空格）应报 E_INVALID_VALUE。 |
+| TC-011 | `test_missing_load_fields` | 缺荷载字段：uniform 缺 q、point 缺 P 为 E_INVALID_VALUE；point 缺 x 为 E_INVALID_LOAD_X。 |
+| TC-012 | `test_n_points_out_of_range` | n_points 越界（4 / 10002）：全局 E_INVALID_VALUE，退出码 2。 |
+| TC-013 | `test_non_numeric_or_bool_bridge_values` | 非数值 / 布尔值冒充数值（true）应被拒绝：E_INVALID_VALUE。 |
+| TC-014 | `test_nu_may_be_omitted` | nu 为可选字段：省略后仍应正常计算。 |
+| TC-015 | `test_nu_out_of_range` | nu 必须满足 0 <= nu < 0.5。 |
+| TC-016 | `test_point_at_supports_is_valid` | x = 0 与 x = L 是闭区间端点，应合法：荷载直接传入支座，梁内零内力。 |
+| TC-017 | `test_point_load_P_non_positive` | 集中力 P ≤ 0：工况级 E_INVALID_VALUE，退出码 2。 |
+| TC-018 | `test_point_x_above_L` | 集中力位置 x > L：E_INVALID_LOAD_X，退出码 2（含刚好超出 1e-6 的边界）。 |
+| TC-019 | `test_point_x_negative` | 集中力位置 x < 0：E_INVALID_LOAD_X，退出码 2。 |
+| TC-020 | `test_uniform_load_q_non_positive` | 均布荷载 q ≤ 0：工况级 E_INVALID_VALUE，退出码 2。 |
+| TC-021 | `test_unknown_kind_and_method` | 未知工况类型 / 未知求解方法：E_INVALID_VALUE，退出码 2。 |
+
+### 4.3 异常（TestExceptions，10 条）
+
+| 编号 | 用例方法 | 设计要点与期望 |
+|---|---|---|
+| TC-022 | `test_bad_json` | JSON 语法错误：按契约应 E_INVALID_JSON / 顶层 ok=false / 退出码 2（BUG-001 回归用例）。 |
+| TC-023 | `test_continuous_not_supported_yet` | 连续梁（continuous）为 v1.1 预留：返回 E_UNSUPPORTED_TYPE，退出码 2。 |
+| TC-024 | `test_input_file_missing` | 请求文件不存在：不崩溃、写顶层错误、退出码 2。 |
+| TC-025 | `test_missing_bridge` | 缺少 bridge：E_MISSING_FIELD，退出码 2。 |
+| TC-026 | `test_missing_required_bridge_field` | bridge 缺少必填字段（L/b/h/E 逐一）：E_MISSING_FIELD。 |
+| TC-027 | `test_missing_schema_version` | 缺少 schema_version：E_INVALID_VALUE，退出码 2。 |
+| TC-028 | `test_partial_failure_keeps_good_case` | 两个工况中第二个越界失败：第一个仍成功，整体 ok=false，退出码 2。 |
+| TC-029 | `test_partial_failure_multiple_cases_continue` | 三个工况中两端成功、中间失败：仍全部处理且退出码 2。 |
+| TC-030 | `test_top_level_not_object` | 顶层是 JSON 数组而非对象：E_INVALID_JSON，退出码 2。 |
+| TC-031 | `test_wrong_schema_version` | schema_version 非 1.0：E_INVALID_VALUE，退出码 2。 |
+
+### 4.4 数值正确性 — 解析解（TestTheory，10 条）
+
+| 编号 | 用例方法 | 设计要点与期望 |
+|---|---|---|
+| TC-032 | `test_n_points_boundaries` | n_points 合法上下界 5 与 10001 均应被接受，数组长度一致。 |
+| TC-033 | `test_offcenter_point_load` | 非跨中集中力：a=4 m，核对特征弯矩与反力。 |
+| TC-034 | `test_offcenter_right_half_via_oracle` | 集中力位于右半跨（a > L/2）时，oracle 与求解器一致。 |
+| TC-035 | `test_sigma_equals_M_over_W_elementwise` | 逐点校验 sigma = M / W，验证截面应力换算的一致性。 |
+| TC-036 | `test_v001_simple_uniform` | V-001 简支梁全跨均布：M=qL²/8、w=5qL⁴/(384EI)、V=±qL/2、σ=M/W。 |
+| TC-037 | `test_v001_via_independent_oracle` | 用独立 oracle 交叉校验简支均布（几何不同于基线）。 |
+| TC-038 | `test_v002_simple_midpoint` | V-002 简支梁跨中集中力：M=PL/4、w=PL³/(48EI)，极值位置在跨中。 |
+| TC-039 | `test_v002_via_independent_oracle` | 独立 oracle 校验简支跨中集中力。 |
+| TC-040 | `test_v003_and_cantilever_uniform_via_oracle` | V-003 与悬臂均布两种工况都用独立 oracle 校验。 |
+| TC-041 | `test_v003_cantilever_tip` | V-003 悬臂梁自由端集中力：M_fixed=-PL、w_free=PL³/(3EI)、σ=abs(M)/W。 |
+
+### 4.5 数值正确性 — 有限元（TestBeamFem，12 条，method=beam_fem）
+
+| 编号 | 用例方法 | 设计要点与期望 |
+|---|---|---|
+| TC-042 | `test_fem_arrays_shape_and_sigma` | FEM：x/M/V/w/sigma 数组长度等于 n_points、x 等距含端点、sigma = M/W。 |
+| TC-043 | `test_fem_cantilever_uniform_matches_oracle` | FEM：悬臂全跨均布极值应与 oracle 一致。 |
+| TC-044 | `test_fem_consistent_with_analytic` | FEM 与 analytic 在同一采样网格上的数组应一致（相对误差 ≤ 1e-4）。 |
+| TC-045 | `test_fem_convergence_fields_and_order` | FEM：meta.convergence 含 2/4/8/16/32/64 单元，V-001 挠度误差随加密单调下降且阶数≈4。 |
+| TC-046 | `test_fem_error_handling_matches_analytic` | FEM 下输入校验语义不变：continuous → E_UNSUPPORTED_TYPE；越界 x → E_INVALID_LOAD_X；退出码 2。 |
+| TC-047 | `test_fem_error_meta` | FEM：meta.error 字段齐全且相对解析参考解的误差在合理量级。 |
+| TC-048 | `test_fem_load_near_node_fallback` | FEM：集中力距节点极近（10.01 m，<5% 单元长）走一致等效节点力分支，仍应满足精度。 |
+| TC-049 | `test_fem_n_points_boundaries` | FEM：n_points=5 与 10001 两个边界都应成功且数组长度一致。 |
+| TC-050 | `test_fem_offcenter_point_matches_oracle` | FEM：偏心集中力（a=4 m，节点不在默认网格上需插点）极值应与 oracle 一致。 |
+| TC-051 | `test_fem_v001_uniform_matches_oracle` | FEM：简支全跨均布（V-001）极值应与 oracle 一致。 |
+| TC-052 | `test_fem_v002_midpoint_matches_oracle` | FEM：简支跨中集中力（V-002）极值应与 oracle 一致。 |
+| TC-053 | `test_fem_v003_cantilever_tip_matches_oracle` | FEM：悬臂自由端集中力（V-003）极值应与 oracle 一致。 |
+
+## 5. 缺陷记录
+
+| 编号 | 来源用例 | 现象 | 严重程度 | 根因分析 | 修复 | 状态 |
+|---|---|---|---|---|---|---|
+| BUG-001 | TC-022 `test_bad_json` | 坏 JSON 时 solve.py 退出码 3 且不写 res.json，契约要求退出码 2 + E_INVALID_JSON + res.json | 中 | 桩实现里 `json.JSONDecodeError` 分支 `raise RequestError` 位于内层 try 之外，异常冒泡到顶层兜底 | 黄训涛在 `feat/beam-solver` 用 `_write_input_error()` 统一写顶层错误并返回 2，PR #5 合入 main | 已修复 / 已回归关闭 |
+
+- 回归方式：`test_bad_json` 原先标记 `@unittest.expectedFailure` 记录缺陷，main 修复后已移除标记并正常通过（见 `test_contract.py` 中该用例的 docstring）。
+- 新增缺陷一律先在本表与 `cross_test_checklist.md` 的缺陷登记表登记 BUG-xxx，修复后保留回归用例。
+
+## 6. 质量度量口径（供 04 质量改进报告取数）
+
+| 指标 | 取数方式 |
+|---|---|
+| 测试通过率 | `report_export.py` → `tests.counts` / `passed_rate` |
+| 缺陷数量 / 修复率 | `cross_test_checklist.md` 缺陷登记表（BUG-xxx 计数与状态） |
+| 数值计算误差 | `report_export.py` → `theory[*].rel_err`（V-001~V-003 对 oracle 的相对误差，analytic 与 beam_fem 分列） |
+| 收敛阶 | `res.json` → `meta.convergence`（`report_export.py` 自动算相邻加密误差阶 p） |
+| 运行效率 | `batch_runner.py` / `report_export.py` → `batch.summary`（单批平均、最小、最大毫秒） |
+| 可维护性 | 用例数、单用例平均耗时、脚本是否零第三方依赖、用例失败定位信息是否含期望/实测值 |
