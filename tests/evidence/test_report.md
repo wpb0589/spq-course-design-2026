@@ -1,7 +1,7 @@
 # 自动化测试执行与质量指标报告
 
-- 生成时间：2026-12-21 17:46:38　版本标签：fix/tests-report-version@03174ea
-- 环境：Python 3.13.14，Windows 11，git fix/tests-report-version @ 03174ea
+- 生成时间：2026-12-21 20:27:43　版本标签：main@9d52350
+- 环境：Python 3.13.14，Windows 11，git main @ 9d52350
 - 执行命令：`python tests/report_export.py`（数据来自实际运行，非手工填写）
 
 ## 1. 测试执行汇总
@@ -15,7 +15,7 @@
 | 跳过 | 0 |
 | 预期失败 | 0 |
 | 通过率 | 100.0% |
-| 用例总耗时 | 8.53 s |
+| 用例总耗时 | 16.67 s |
 
 ## 2. 分类覆盖（对照任务书硬指标）
 
@@ -63,70 +63,70 @@ V-001 单元加密收敛（挠度相对误差，探针网格 401 点）：
 
 | 批次 | 工况数 | n_points | 平均耗时 ms | 退出码 | 结果 |
 |---|---:|---:|---:|---:|---|
-| builtin/n_points=11 | 4 | 11 | 95.936 | 0 | OK |
-| builtin/n_points=101 | 4 | 101 | 99.024 | 0 | OK |
-| builtin/n_points=501 | 4 | 501 | 99.873 | 0 | OK |
-| builtin/cantilever | 2 | 101 | 96.678 | 0 | OK |
+| builtin/n_points=11 | 4 | 11 | 189.355 | 0 | OK |
+| builtin/n_points=101 | 4 | 101 | 190.204 | 0 | OK |
+| builtin/n_points=501 | 4 | 501 | 193.668 | 0 | OK |
+| builtin/cantilever | 2 | 101 | 191.203 | 0 | OK |
 
-批次通过 4/4（100.0%），单批平均 97.878 ms，范围 95.936~99.873 ms（每批重复 1 次取平均）。
+批次通过 4/4（100.0%），单批平均 191.108 ms，范围 189.355~193.668 ms（每批重复 1 次取平均）。
 
 ## 6. 逐用例执行明细
 
 | 用例类 | 用例方法 | 结果 | 耗时 ms | 说明 |
 |---|---|---|---:|---|
-| TestBeamFem | test_fem_arrays_shape_and_sigma | 通过 | 99.9 | FEM：x/M/V/w/sigma 数组长度等于 n_points、x 等距含端点、sigma = M/W。 |
-| TestBeamFem | test_fem_cantilever_uniform_matches_oracle | 通过 | 98.1 | FEM：悬臂全跨均布极值应与 oracle 一致。 |
-| TestBeamFem | test_fem_consistent_with_analytic | 通过 | 191.8 | FEM 与 analytic 在同一采样网格上的数组应一致（相对误差 ≤ 1e-4）。 |
-| TestBeamFem | test_fem_convergence_fields_and_order | 通过 | 100.0 | FEM：meta.convergence 含 2/4/8/16/32/64 单元，V-001 挠度误差随加密单调下降且阶数≈4。 |
-| TestBeamFem | test_fem_error_handling_matches_analytic | 通过 | 187.0 | FEM 下输入校验语义不变：continuous → E_UNSUPPORTED_TYPE；越界 x → E_INVALID_LOAD_X；退出码 2。 |
-| TestBeamFem | test_fem_error_meta | 通过 | 100.9 | FEM：meta.error 字段齐全且相对解析参考解的误差在合理量级。 |
-| TestBeamFem | test_fem_load_near_node_fallback | 通过 | 99.9 | FEM：集中力距节点极近（10.01 m，<5% 单元长）走一致等效节点力分支，仍应满足精度。 |
-| TestBeamFem | test_fem_n_points_boundaries | 通过 | 270.4 | FEM：n_points=5 与 10001 两个边界都应成功且数组长度一致。 |
-| TestBeamFem | test_fem_offcenter_point_matches_oracle | 通过 | 101.9 | FEM：偏心集中力（a=4 m，节点不在默认网格上需插点）极值应与 oracle 一致。 |
-| TestBeamFem | test_fem_v001_uniform_matches_oracle | 通过 | 98.8 | FEM：简支全跨均布（V-001）极值应与 oracle 一致。 |
-| TestBeamFem | test_fem_v002_midpoint_matches_oracle | 通过 | 95.5 | FEM：简支跨中集中力（V-002）极值应与 oracle 一致。 |
-| TestBeamFem | test_fem_v003_cantilever_tip_matches_oracle | 通过 | 98.2 | FEM：悬臂自由端集中力（V-003）极值应与 oracle 一致。 |
-| TestBoundaryValues | test_bridge_dimensions_non_positive | 通过 | 745.6 | L / b / h / E ≤ 0 均为全局 E_INVALID_VALUE，退出码 2。 |
-| TestBoundaryValues | test_cases_empty | 通过 | 100.4 | cases 为空数组：全局 E_MISSING_FIELD，退出码 2。 |
-| TestBoundaryValues | test_cases_key_missing | 通过 | 102.1 | 缺少 cases 键：E_MISSING_FIELD，退出码 2。 |
-| TestBoundaryValues | test_duplicate_case_id | 通过 | 99.2 | 工况 id 重复：第二个工况 E_INVALID_VALUE，退出码 2，第一个仍成功。 |
-| TestBoundaryValues | test_invalid_case_id_format | 通过 | 301.1 | 工况 id 非法（超长/含空格）应报 E_INVALID_VALUE。 |
-| TestBoundaryValues | test_missing_load_fields | 通过 | 300.4 | 缺荷载字段：uniform 缺 q、point 缺 P 为 E_INVALID_VALUE；point 缺 x 为 E_INVALID_LOAD_X。 |
-| TestBoundaryValues | test_n_points_out_of_range | 通过 | 301.1 | n_points 越界（4 / 10002）：全局 E_INVALID_VALUE，退出码 2。 |
-| TestBoundaryValues | test_non_numeric_or_bool_bridge_values | 通过 | 401.9 | 非数值 / 布尔值冒充数值（true）应被拒绝：E_INVALID_VALUE。 |
-| TestBoundaryValues | test_nu_may_be_omitted | 通过 | 99.7 | nu 为可选字段：省略后仍应正常计算。 |
-| TestBoundaryValues | test_nu_out_of_range | 通过 | 303.3 | nu 必须满足 0 <= nu < 0.5。 |
-| TestBoundaryValues | test_point_at_supports_is_valid | 通过 | 199.9 | x = 0 与 x = L 是闭区间端点，应合法：荷载直接传入支座，梁内零内力。 |
-| TestBoundaryValues | test_point_load_P_non_positive | 通过 | 200.8 | 集中力 P ≤ 0：工况级 E_INVALID_VALUE，退出码 2。 |
-| TestBoundaryValues | test_point_x_above_L | 通过 | 302.3 | 集中力位置 x > L：E_INVALID_LOAD_X，退出码 2（含刚好超出 1e-6 的边界）。 |
-| TestBoundaryValues | test_point_x_negative | 通过 | 101.3 | 集中力位置 x < 0：E_INVALID_LOAD_X，退出码 2。 |
-| TestBoundaryValues | test_uniform_load_q_non_positive | 通过 | 201.7 | 均布荷载 q ≤ 0：工况级 E_INVALID_VALUE，退出码 2。 |
-| TestBoundaryValues | test_unknown_kind_and_method | 通过 | 200.6 | 未知工况类型 / 未知求解方法：E_INVALID_VALUE，退出码 2。 |
-| TestCli | test_success_exit_code_zero | 通过 | 100.9 | 全部工况成功时顶层 ok=true、退出码 0。 |
-| TestCli | test_unwritable_output_returns_3 | 通过 | 99.2 | 无法写出结果文件（输出目录不存在）：退出码 3，进程不崩溃。 |
-| TestCli | test_vtk_output | 通过 | 107.0 | --vtk 输出可选的线网格 VTK，含 w 标量场。 |
-| TestExceptions | test_bad_json | 通过 | 99.3 | JSON 语法错误：按契约应 E_INVALID_JSON / 顶层 ok=false / 退出码 2。 |
-| TestExceptions | test_continuous_not_supported_yet | 通过 | 100.2 | 连续梁（continuous）为 v1.1 预留：返回 E_UNSUPPORTED_TYPE，退出码 2。 |
-| TestExceptions | test_input_file_missing | 通过 | 100.9 | 请求文件不存在：不崩溃、写顶层错误、退出码 2。 |
-| TestExceptions | test_missing_bridge | 通过 | 99.2 | 缺少 bridge：E_MISSING_FIELD，退出码 2。 |
-| TestExceptions | test_missing_required_bridge_field | 通过 | 402.7 | bridge 缺少必填字段（L/b/h/E 逐一）：E_MISSING_FIELD。 |
-| TestExceptions | test_missing_schema_version | 通过 | 100.5 | 缺少 schema_version：E_INVALID_VALUE，退出码 2。 |
-| TestExceptions | test_partial_failure_keeps_good_case | 通过 | 100.0 | 两个工况中第二个越界失败：第一个仍成功，整体 ok=false，退出码 2。 |
-| TestExceptions | test_partial_failure_multiple_cases_continue | 通过 | 101.9 | 三个工况中两端成功、中间失败：仍全部处理且退出码 2。 |
-| TestExceptions | test_top_level_not_object | 通过 | 102.3 | 顶层是 JSON 数组而非对象：E_INVALID_JSON，退出码 2。 |
-| TestExceptions | test_wrong_schema_version | 通过 | 101.9 | schema_version 非 1.0：E_INVALID_VALUE，退出码 2。 |
-| TestFixtures | test_fixture_pair_matches_solver | 通过 | 199.5 | fixtures 成对样例与 solve.py 实跑结果一致（忽略 meta.elapsed_ms）。 |
-| TestFixtures | test_result_arrays_shape | 通过 | 0.2 | 样例结果数组长度/端点/极值字段集合符合契约。 |
-| TestTheory | test_n_points_boundaries | 通过 | 251.7 | n_points 合法上下界 5 与 10001 均应被接受，数组长度一致。 |
-| TestTheory | test_offcenter_point_load | 通过 | 96.8 | 非跨中集中力：a=4 m，核对特征弯矩与反力。 |
-| TestTheory | test_offcenter_right_half_via_oracle | 通过 | 92.9 | 集中力位于右半跨（a > L/2）时，oracle 与求解器一致。 |
-| TestTheory | test_sigma_equals_M_over_W_elementwise | 通过 | 98.0 | 逐点校验 sigma = M / W，验证截面应力换算的一致性。 |
-| TestTheory | test_v001_simple_uniform | 通过 | 97.0 | V-001 简支梁全跨均布：M=qL²/8、w=5qL⁴/(384EI)、V=±qL/2、σ=M/W。 |
-| TestTheory | test_v001_via_independent_oracle | 通过 | 93.3 | 用独立 oracle 交叉校验简支均布（几何不同于基线）。 |
-| TestTheory | test_v002_simple_midpoint | 通过 | 93.9 | V-002 简支梁跨中集中力：M=PL/4、w=PL³/(48EI)，极值位置在跨中。 |
-| TestTheory | test_v002_via_independent_oracle | 通过 | 95.9 | 独立 oracle 校验简支跨中集中力。 |
-| TestTheory | test_v003_and_cantilever_uniform_via_oracle | 通过 | 196.3 | V-003 与悬臂均布两种工况都用独立 oracle 校验。 |
-| TestTheory | test_v003_cantilever_tip | 通过 | 97.0 | V-003 悬臂梁自由端集中力：M_fixed=-PL、w_free=PL³/(3EI)、σ=abs(M)/W。 |
+| TestBeamFem | test_fem_arrays_shape_and_sigma | 通过 | 193.3 | FEM：x/M/V/w/sigma 数组长度等于 n_points、x 等距含端点、sigma = M/W。 |
+| TestBeamFem | test_fem_cantilever_uniform_matches_oracle | 通过 | 201.1 | FEM：悬臂全跨均布极值应与 oracle 一致。 |
+| TestBeamFem | test_fem_consistent_with_analytic | 通过 | 407.6 | FEM 与 analytic 在同一采样网格上的数组应一致（相对误差 ≤ 1e-4）。 |
+| TestBeamFem | test_fem_convergence_fields_and_order | 通过 | 199.0 | FEM：meta.convergence 含 2/4/8/16/32/64 单元，V-001 挠度误差随加密单调下降且阶数≈4。 |
+| TestBeamFem | test_fem_error_handling_matches_analytic | 通过 | 392.0 | FEM 下输入校验语义不变：continuous → E_UNSUPPORTED_TYPE；越界 x → E_INVALID_LOAD_X；退出码 2。 |
+| TestBeamFem | test_fem_error_meta | 通过 | 201.4 | FEM：meta.error 字段齐全且相对解析参考解的误差在合理量级。 |
+| TestBeamFem | test_fem_load_near_node_fallback | 通过 | 189.8 | FEM：集中力距节点极近（10.01 m，<5% 单元长）走一致等效节点力分支，仍应满足精度。 |
+| TestBeamFem | test_fem_n_points_boundaries | 通过 | 464.0 | FEM：n_points=5 与 10001 两个边界都应成功且数组长度一致。 |
+| TestBeamFem | test_fem_offcenter_point_matches_oracle | 通过 | 195.6 | FEM：偏心集中力（a=4 m，节点不在默认网格上需插点）极值应与 oracle 一致。 |
+| TestBeamFem | test_fem_v001_uniform_matches_oracle | 通过 | 205.5 | FEM：简支全跨均布（V-001）极值应与 oracle 一致。 |
+| TestBeamFem | test_fem_v002_midpoint_matches_oracle | 通过 | 197.0 | FEM：简支跨中集中力（V-002）极值应与 oracle 一致。 |
+| TestBeamFem | test_fem_v003_cantilever_tip_matches_oracle | 通过 | 198.2 | FEM：悬臂自由端集中力（V-003）极值应与 oracle 一致。 |
+| TestBoundaryValues | test_bridge_dimensions_non_positive | 通过 | 1550.9 | L / b / h / E ≤ 0 均为全局 E_INVALID_VALUE，退出码 2。 |
+| TestBoundaryValues | test_cases_empty | 通过 | 193.5 | cases 为空数组：全局 E_MISSING_FIELD，退出码 2。 |
+| TestBoundaryValues | test_cases_key_missing | 通过 | 192.2 | 缺少 cases 键：E_MISSING_FIELD，退出码 2。 |
+| TestBoundaryValues | test_duplicate_case_id | 通过 | 195.8 | 工况 id 重复：第二个工况 E_INVALID_VALUE，退出码 2，第一个仍成功。 |
+| TestBoundaryValues | test_invalid_case_id_format | 通过 | 580.1 | 工况 id 非法（超长/含空格）应报 E_INVALID_VALUE。 |
+| TestBoundaryValues | test_missing_load_fields | 通过 | 583.6 | 缺荷载字段：uniform 缺 q、point 缺 P 为 E_INVALID_VALUE；point 缺 x 为 E_INVALID_LOAD_X。 |
+| TestBoundaryValues | test_n_points_out_of_range | 通过 | 581.1 | n_points 越界（4 / 10002）：全局 E_INVALID_VALUE，退出码 2。 |
+| TestBoundaryValues | test_non_numeric_or_bool_bridge_values | 通过 | 770.9 | 非数值 / 布尔值冒充数值（true）应被拒绝：E_INVALID_VALUE。 |
+| TestBoundaryValues | test_nu_may_be_omitted | 通过 | 181.9 | nu 为可选字段：省略后仍应正常计算。 |
+| TestBoundaryValues | test_nu_out_of_range | 通过 | 554.9 | nu 必须满足 0 <= nu < 0.5。 |
+| TestBoundaryValues | test_point_at_supports_is_valid | 通过 | 378.0 | x = 0 与 x = L 是闭区间端点，应合法：荷载直接传入支座，梁内零内力。 |
+| TestBoundaryValues | test_point_load_P_non_positive | 通过 | 372.9 | 集中力 P ≤ 0：工况级 E_INVALID_VALUE，退出码 2。 |
+| TestBoundaryValues | test_point_x_above_L | 通过 | 586.4 | 集中力位置 x > L：E_INVALID_LOAD_X，退出码 2（含刚好超出 1e-6 的边界）。 |
+| TestBoundaryValues | test_point_x_negative | 通过 | 186.8 | 集中力位置 x < 0：E_INVALID_LOAD_X，退出码 2。 |
+| TestBoundaryValues | test_uniform_load_q_non_positive | 通过 | 386.0 | 均布荷载 q ≤ 0：工况级 E_INVALID_VALUE，退出码 2。 |
+| TestBoundaryValues | test_unknown_kind_and_method | 通过 | 392.8 | 未知工况类型 / 未知求解方法：E_INVALID_VALUE，退出码 2。 |
+| TestCli | test_success_exit_code_zero | 通过 | 192.6 | 全部工况成功时顶层 ok=true、退出码 0。 |
+| TestCli | test_unwritable_output_returns_3 | 通过 | 192.3 | 无法写出结果文件（输出目录不存在）：退出码 3，进程不崩溃。 |
+| TestCli | test_vtk_output | 通过 | 206.4 | --vtk 输出可选的线网格 VTK，含 w 标量场。 |
+| TestExceptions | test_bad_json | 通过 | 198.6 | JSON 语法错误：按契约应 E_INVALID_JSON / 顶层 ok=false / 退出码 2。 |
+| TestExceptions | test_continuous_not_supported_yet | 通过 | 196.5 | 连续梁（continuous）为 v1.1 预留：返回 E_UNSUPPORTED_TYPE，退出码 2。 |
+| TestExceptions | test_input_file_missing | 通过 | 211.1 | 请求文件不存在：不崩溃、写顶层错误、退出码 2。 |
+| TestExceptions | test_missing_bridge | 通过 | 201.2 | 缺少 bridge：E_MISSING_FIELD，退出码 2。 |
+| TestExceptions | test_missing_required_bridge_field | 通过 | 791.8 | bridge 缺少必填字段（L/b/h/E 逐一）：E_MISSING_FIELD。 |
+| TestExceptions | test_missing_schema_version | 通过 | 201.9 | 缺少 schema_version：E_INVALID_VALUE，退出码 2。 |
+| TestExceptions | test_partial_failure_keeps_good_case | 通过 | 197.8 | 两个工况中第二个越界失败：第一个仍成功，整体 ok=false，退出码 2。 |
+| TestExceptions | test_partial_failure_multiple_cases_continue | 通过 | 196.9 | 三个工况中两端成功、中间失败：仍全部处理且退出码 2。 |
+| TestExceptions | test_top_level_not_object | 通过 | 196.3 | 顶层是 JSON 数组而非对象：E_INVALID_JSON，退出码 2。 |
+| TestExceptions | test_wrong_schema_version | 通过 | 194.3 | schema_version 非 1.0：E_INVALID_VALUE，退出码 2。 |
+| TestFixtures | test_fixture_pair_matches_solver | 通过 | 387.0 | fixtures 成对样例与 solve.py 实跑结果一致（忽略 meta.elapsed_ms）。 |
+| TestFixtures | test_result_arrays_shape | 通过 | 0.3 | 样例结果数组长度/端点/极值字段集合符合契约。 |
+| TestTheory | test_n_points_boundaries | 通过 | 441.4 | n_points 合法上下界 5 与 10001 均应被接受，数组长度一致。 |
+| TestTheory | test_offcenter_point_load | 通过 | 194.1 | 非跨中集中力：a=4 m，核对特征弯矩与反力。 |
+| TestTheory | test_offcenter_right_half_via_oracle | 通过 | 196.9 | 集中力位于右半跨（a > L/2）时，oracle 与求解器一致。 |
+| TestTheory | test_sigma_equals_M_over_W_elementwise | 通过 | 191.2 | 逐点校验 sigma = M / W，验证截面应力换算的一致性。 |
+| TestTheory | test_v001_simple_uniform | 通过 | 185.3 | V-001 简支梁全跨均布：M=qL²/8、w=5qL⁴/(384EI)、V=±qL/2、σ=M/W。 |
+| TestTheory | test_v001_via_independent_oracle | 通过 | 196.2 | 用独立 oracle 交叉校验简支均布（几何不同于基线）。 |
+| TestTheory | test_v002_simple_midpoint | 通过 | 188.1 | V-002 简支梁跨中集中力：M=PL/4、w=PL³/(48EI)，极值位置在跨中。 |
+| TestTheory | test_v002_via_independent_oracle | 通过 | 194.6 | 独立 oracle 校验简支跨中集中力。 |
+| TestTheory | test_v003_and_cantilever_uniform_via_oracle | 通过 | 390.6 | V-003 与悬臂均布两种工况都用独立 oracle 校验。 |
+| TestTheory | test_v003_cantilever_tip | 通过 | 190.2 | V-003 悬臂梁自由端集中力：M_fixed=-PL、w_free=PL³/(3EI)、σ=abs(M)/W。 |
 
 ## 7. 结论与遗留风险
 

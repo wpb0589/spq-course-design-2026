@@ -1,6 +1,6 @@
 # post_export/ — 结果展示与导出（王嘉程负责）
 
-读取 `res.json`（以及 `req.json` 做工况名/参数显示），完成图表、极值标注、CSV 导出与运行期异常提示。字段、单位与正负号以 `docs/data_contract.md` v1.0 为准（**只读 `res.json`，不修改 `fixtures/`、`docs/`**）。
+**当前实现只读取 `res.json`**（命令行没有 `--req` 参数，`post_export.py` 与 `results.py` 均不解析 `req.json`），完成图表、极值标注、CSV 导出与运行期异常提示。由于 `res.json` 不回传 `cases[].name`，输出文件名、摘要与 SVG 标题中的工况标识统一使用 `case_id`（如 `LC1`）。字段、单位与正负号以 `docs/data_contract.md` v1.0 为准（**只读 `res.json`，不修改 `fixtures/`、`docs/`**）。**工况名称显示由调用方负责**：D3 集成时由 `AppBeamBridge` 主窗口读取 `req.json` 的 `id→name` 映射后显示（Issue #6 / R-002）；本目录命令行入口不宣称该能力。
 
 ## 1. 目录结构
 
@@ -110,6 +110,7 @@ python post_export/run_error_cases.py
 
 ## 7. 已知限制与后续
 
+- 独立入口不显示工况名称：`res.json` 不含 `cases[].name`，输出仅使用 `case_id`；如需显示工况名，由调用方用 `req.json` 的 `id→name` 映射（D3 主窗口，Issue #6）；`post_export.py` 暂不提供 `--req` 参数（评审问题 R-003，本次仅修正 README 表述使其与实现一致，不新增功能）。
 - `fastcae/` 未在真实 FastCAE 构建环境中编译；需组长在 `AppBeamBridge.pro` 补 `FITKPlotWindow` 依赖后验证（必要时按编译报错微调 include 路径/链接项）。
 - 独立脚本用 SVG 输出（不依赖 matplotlib），浏览器可直接打开；若后续需要 PNG，可在 FastCAE 侧用 `FITKXYPlotWindow::saveImage()` 导出，或另装绘图库生成。
 - 配对代码评审：与 `ui_params/`（马法镇）互审；本次新增的契约外字段仅为内部推导的 `sigma_max_x`（未改契约、未改 `fixtures/`）。
