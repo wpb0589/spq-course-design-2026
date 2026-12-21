@@ -1,9 +1,10 @@
 # SPQ 2026 课程设计 — 第 08 组 · 梁桥受力分析
 
-工程软件过程质量 2026 课程设计。基于 FastCAE 开源版（OpenFascae 生态版，FITK 架构）二次开发，完成简支/悬臂/连续梁桥的参数化建模、荷载工况、求解计算、结果后处理与数据导出。
+工程软件过程质量 2026 课程设计。基于 FastCAE 开源版（OpenFascae 生态版，FITK 架构）二次开发，完成简支/悬臂梁桥的参数化建模、荷载工况、求解计算、结果后处理与数据导出（连续梁为 v1.1 预留）。
 
 - 课程要求：见《工程软件过程与质量课程设计要求.pdf》（群文件）
-- 仓库：<https://github.com/wpb0589/spq-course-design-2026>（私有，main 受保护）
+- 仓库：<https://github.com/wpb0589/spq-course-design-2026>（public；`main` 已启用 `protect-main` 规则集：必须经 PR 合入且至少 1 名**非作者** Approve，禁止删除与强推）
+- 当前基线：`main` @ `dee27a1`（2026-12-21），各模块交付物均已合入，详见下文“当前状态”
 
 ## 快速开始（任何成员克隆后先跑这两条）
 
@@ -12,22 +13,43 @@ python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/res
 python -m unittest discover -s tests
 ```
 
-第一条按 `docs/data_contract.md` 读请求、写结果（退出码 0 为成功）；第二条应显示 `OK`（11 个用例）。
+第一条按 `docs/data_contract.md` 读请求、写结果（退出码 0 为成功）；第二条应显示 `OK`（53 个用例）。
+
+其他模块测试：
+
+```bat
+python -m unittest discover -s ui_params/tests        :: 47 个用例
+python -m unittest discover -s post_export/tests -t .  :: 29 个用例
+```
+
+## 当前状态（2026-12-21，`main`）
+
+| 模块 / 事项 | 状态 |
+|---|---|
+| `model_solver/` 求解器 | 解析解基线 + `beam_fem` 2 节点 Euler-Bernoulli 梁单元有限元内核；V-001~V-003 验证与单元加密收敛报告可复现；仅依赖 Python 标准库 |
+| `ui_params/` 参数/工况与校验 | 校验核心、CLI、本地 Web 表单、47 项测试已合入；`req_cli.py` 可生成合法 `req.json` |
+| `post_export/` 后处理与导出 | 结果读取校验、SVG 曲线与极值标注、CSV 导出、6 类异常用例、29 项测试已合入；`fastcae/` 为 `FITKPlotWindow` 对接源码（未编译，待集成） |
+| `tests/` 测试与度量 | 53 条自动化用例（接口与集成 5、边界值 16、异常 10、数值正确性 22，覆盖 analytic 与 `beam_fem`）、独立 oracle、批量耗时统计、报告导出与交叉测试模板已合入；执行证据见 `tests/evidence/` |
+| `plugin_core/` FastCAE 骨架 | `AppBeamBridge` 33 工程 sln 已生成本机可编译 `FITKCore`/`FITKAppFramework`/`AppBeamBridge`；`-nogui` 端到端回归通过（fixtures 输出一致，忽略 `meta.elapsed_ms`）；主窗口当前为自带 `BeamBridgeMainWindow` 骨架 |
+| 集成与流程 | 参数表单与结果展示接入主窗口为 D3 任务（Issue #6）；`v1.0`（D3 末）、`v2.0`（D6 末）tag 待打 |
+
+已知限制：本机 `Tools/Win64.zip` 为 Git LFS 指针，第三方库未解压，`GUIFrame` / `GUIWidget` / `GUIDialog` / `Operators*` 仅在 sln 中保留、暂未编译；`continuous` 连续梁返回 `E_UNSUPPORTED_TYPE`（退出码 2）。
 
 ## 目录约定
 
 | 目录 / 文件 | 负责人 | 作用 |
 |---|---|---|
 | `docs/data_contract.md` | 组长维护 | **接口契约 v1.0**：`req.json` / `res.json` 字段、单位、符号、错误码，所有模块的唯一依据 |
+| `docs/01_需求与设计说明书.md`、`docs/质量计划.md` | 组长统稿 / 编制 | 需求与设计说明书初稿、质量计划（供设计评审①评审） |
 | `docs/d1_morning_checklist.md` | 组长维护 | D1 上午操作清单与并行开工验收标准 |
 | `docs/env_setup.md` | 组长维护 | 本地环境准备：Qt 5.14.2、VS Build Tools、FastCAE 源码与子模块 |
 | `docs/collaboration_guide.md` | 组长维护 | 小组协作流程指南（分工、协作流程、分支约定、测试要求；与 Word 版同步） |
 | `fixtures/` | 只读，全员遵守 | 联调样例：`req_simple_uniform.json` / `res_simple_uniform.json`、`req_simple_midpoint.json` / `res_simple_midpoint.json` |
-| `model_solver/` | 黄训涛 | 求解器与命令行入口 `solve.py`（当前为解析解桩实现，D2 替换为梁单元有限元内核） |
-| `plugin_core/` | 王鹏博（组长） | FastCAE 应用 `AppBeamBridge` 骨架、主流程、集成打包 |
-| `ui_params/` | 马法镇 | 参数与工况界面、输入校验，输出 `req.json` |
-| `post_export/` | 王嘉程 | 曲线/云图、极值标注、CSV 导出、运行期异常处理 |
-| `tests/` | 杨喆 | 契约测试、理论解 oracle、回归与耗时统计 |
+| `model_solver/` | 黄训涛 | 求解器与命令行入口 `solve.py`（解析解基线 + `beam_fem` 梁单元有限元内核）、`verify_convergence.py` 与验证报告 |
+| `plugin_core/` | 王鹏博（组长） | FastCAE 应用 `AppBeamBridge` 骨架、主流程（读 `req.json` → 调 `solve.py` → 读 `res.json`）、`-nogui` 回归、部署/构建脚本与集成打包 |
+| `ui_params/` | 马法镇 | 参数与工况表单/CLI、输入校验与 `req.json` 生成（47 项模块测试） |
+| `post_export/` | 王嘉程 | 结果读取校验、SVG 曲线与极值标注、CSV 导出、运行期异常处理；`fastcae/` 为 `FITKPlotWindow` 对接源码（待编译，29 项模块测试） |
+| `tests/` | 杨喆 | 53 条自动化用例、独立理论解 oracle、批量耗时统计、测试报告导出与交叉测试模板 |
 
 ## 数据流（所有模块通过文件解耦，可并行开发）
 
@@ -37,12 +59,35 @@ python -m unittest discover -s tests
 测试(tests) 读 req/res + 闭式理论解做独立校验
 ```
 
+## 常用命令
+
+```bat
+:: 求解（缺省 analytic，与 fixtures 一致；传 solver.method=beam_fem 走有限元内核）
+python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/res.json
+python model_solver/verify_convergence.py --out model_solver/verification_report.json
+
+:: 参数/工况：命令行生成 req.json，或启动本地 Web 表单（仅监听 127.0.0.1）
+python ui_params/req_cli.py --preset combo --out out/req.json
+python ui_params/param_ui.py --port 8765
+
+:: 后处理：读取 res.json 生成 SVG 曲线、摘要与 CSV
+python post_export/post_export.py --res fixtures/res_simple_uniform.json --outdir out/post_export
+
+:: FastCAE 骨架无界面回归（需先按 plugin_core/README.md 完成构建）
+D:\FastCAE\build_AppBeamBridge\output\bin\AppBeamBridge.exe -nogui -in fixtures/req_simple_uniform.json -out out/res.json
+
+:: 测试、批量耗时与证据报告
+python tests/batch_runner.py --repeat 3 --out out/batch_stats.json
+python tests/report_export.py --label V1.0 --repeat 2
+```
+
 ## 开发约定
 
-- **不直接改 main**：每人 `feat/<模块>` 分支，小步提交、开 PR、另一人 Review 后合并。
-- **不改契约**：字段/单位/符号变更必须走 PR 并在群里通知全员；`fixtures/` 只读。
-- 提交信息：`feat(scope): ...`、`fix(scope): ...`、`docs(scope): ...`、`test(scope): ...`。
-- 缺陷编号 `BUG-xxx`，评审意见 `R-xxx`，与 Issue 一一对应。
+- **不直接改 main**：每人开 `feat/<模块>`、`fix/<问题>`、`docs/<文档>` 或 `test/<模块>` 分支，小步提交、开 PR；PR 须至少 1 名非作者 Approve 后由非作者或组长合入（`protect-main` 规则集强制，含组长；推送新提交会清空旧 Approve，评审评论线程需 Resolve）。
+- **不改契约**：字段/单位/符号变更必须由组长确认、走 PR 并在群里通知全员；`fixtures/` 只读。
+- **只改自己目录**：`docs/`、`fixtures/`、根 `README.md`、`.gitignore`、主 `.pro` 等公共文件由组长维护，其他人修改前先与组长确认并走 PR。
+- 提交信息：`feat(scope): ...`、`fix(scope): ...`、`docs(scope): ...`、`test(scope): ...`、`refactor(scope): ...`。
+- 缺陷编号 `BUG-xxx`，评审意见 `R-xxx`，与 Issue 一一对应；PR 使用仓库模板并写 `Closes #<issue>`。
 - 版本标签：D3 末打 `v1.0`，D6 末打 `v2.0`。
 
 ## 理论验证基准（杨喆的 oracle）
@@ -57,6 +102,6 @@ python -m unittest discover -s tests
 
 ## 环境
 
-- Python 3.9+（标准库即可运行 `solve.py` 与测试）
+- Python 3.9+（标准库即可运行 `solve.py`、`ui_params`、`post_export`、`tests`；FastCAE 骨架通过外部进程调用 `python`，需保证 `python` 在 PATH 中）
 - FastCAE 二次开发：`D:\FastCAE\FastCAECodeBase`，Qt 5.14.2 `msvc2017_64`（`C:\Qt\5.14.2\msvc2017_64`），VS2022 Build Tools（MSVC 14.44）+ Windows SDK 10.0.26100.0
 - 参考应用：`FITK_Apps/APPRadioss`
