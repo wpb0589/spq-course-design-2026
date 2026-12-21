@@ -1,0 +1,349 @@
+#include "FITKPostExportData.h"
+
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonParseError>
+#include <QJsonValue>
+#include <cmath>
+
+namespace PostExport
+{
+    namespace
+    {
+        const char *const kArrayFields[] = { "x", "M", "V", "w", "sigma" };
+
+        bool isFiniteNumber(const QJsonValue &value, double &out)
+        {
+            if (!value.isDouble())
+                return false;
+            const double number = value.toDouble();
+            if (!std::isfinite(number))
+                return false;
+            out = number;
+            return true;
+        }
+
+        bool isFiniteNumber(const QJsonValue &value)
+        {
+            double dummy = 0.0;
+            return isFiniteNumber(value, dummy);
+        }
+    }
+
+    bool CaseData::hasNegativeMoment() const
+    {
+        const double scale = qMax(1.0, std::fabs(extrema.M_max));
+        return extrema.M_min < -1e-9 * scale;
+    }
+
+    const QVector<double> *CaseData::series(const QString &key) const
+    {
+        if (key == QLatin1String("x")) return &x;
+        if (key == QLatin1String("M")) return &M;
+        if (key == QLatin1String("V")) return &V;
+        if (key == QLatin1String("w")) return &w;
+        if (key == QLatin1String("sigma")) return &sigma;
+        return nullptr;
+    }
+
+    QString ResultLoader::formatSci(double value, int digits)
+    {
+        if (value == 0.0)
+            return QStringLiteral("0");
+        return QString::number(value, 'e', digits);
+    }
+
+    QString ResultLoader::formatErrorObj(const QJsonValue &error)
+    {
+        if (error.isObject())
+        {
+            const QJsonObject obj = error.toObject();
+            QString code = obj.value(QStringLiteral("code")).toString();
+            if (code.isEmpty())
+                code = QStringLiteral("E_UNKNOWN");
+            const QString message = obj.value(QStringLiteral("message")).toString().trimmed();
+            if (!message.isEmpty())
+                return QStringLiteral("错误码 %1：%2").arg(code, message);
+            return QStringLiteral("错误码 %1").arg(code);
+        }
+        if (error.isString() && !error.toString().trimmed().isEmpty())
+            return error.toString().trimmed();
+        return QStringLiteral("未提供错误详情");
+    }
+
+    QString ResultLoader::caseLabel(const QString &caseId, const QString &detail)
+    {
+        return QStringLiteral("工况 %1 %2").arg(caseId, detail);
+    }
+
+    Extrema ResultLoader::deriveExtrema(const CaseData &data)
+    {
+        Extrema ext;
+        const int n = data.x.size();
+        if (n <= 0)
+            return ext;
+
+        int iMMax = 0, iMMin = 0, iVMax = 0, iVMin = 0, iWMax = 0, iSMax = 0;
+        for (int i = 1; i < n; ++i)
+        {
+            if (data.M[i] > data.M[iMMax]) iMMax = i;
+            if (data.M[i] < data.M[iMMin]) iMMin = i;
+            if (data.V[i] > data.V[iVMax]) iVMax = i;
+            if (data.V[i] < data.V[iVMin]) iVMin = i;
+            if (data.w[i] > data.w[iWMax]) iWMax = i;
+            if (std::fabs(data.sigma[i]) > std::fabs(data.sigma[iSMax])) iSMax = i;
+        }
+
+        ext.M_max = data.M[iMMax];
+        ext.M_max_x = data.x[iMMax];
+        ext.M_min = data.M[iMMin];
+        ext.M_min_x = data.x[iMMin];
+        ext.V_max = data.V[iVMax];
+        ext.V_max_x = data.x[iVMax];
+        ext.V_min = data.V[iVMin];
+        ext.V_min_x = data.x[iVMin];
+        ext.w_max = data.w[iWMax];
+        ext.w_max_x = data.x[iWMax];
+        ext.sigma_max = std::fabs(data.sigma[iSMax]);
+        ext.sigma_max_x = data.x[iSMax];
+        return ext;
+    }
+
+    bool ResultLoader::parseCase(const QJsonValue &raw, int index, CaseData &out, QStringList &warnings)
+    {
+        const QString indexLabel = QStringLiteral("第 %1 个工况").arg(index + 1);
+        if (!raw.isObject())
+        {
+            warnings.append(QStringLiteral("%1格式错误：应为 JSON 对象，已跳过。").arg(indexLabel));
+            return false;
+        }
+
+        const QJsonObject obj = raw.toObject();
+        QString caseId = obj.value(QStringLiteral("case_id")).toString();
+        if (caseId.isEmpty())
+            caseId = QStringLiteral("CASE_%1").arg(index + 1);
+
+        // 单工况失败（ok=false）：只跳过该工况，其余工况继续
+        if (obj.contains(QStringLiteral("ok")) && obj.value(QStringLiteral("ok")).isBool()
+            && !obj.value(QStringLiteral("ok")).toBool())
+        {
+            warnings.append(
+                QStringLiteral("工况 %1 计算失败，已跳过（%2）。其余工况继续处理。")
+                    .arg(caseId, formatErrorObj(obj.value(QStringLiteral("error")))));
+            return false;
+        }
+
+        // 1) 必填数组字段是否存在
+        QStringList missingFields;
+        for (const char *field : kArrayFields)
+        {
+            const QString name = QString::fromLatin1(field);
+            if (!obj.contains(name))
+                missingFields.append(name);
+        }
+        if (!missingFields.isEmpty())
+        {
+            warnings.append(caseLabel(caseId, QStringLiteral("缺少字段：%1，无法绘图或导出 CSV，已跳过。")
+                                                   .arg(missingFields.join(QStringLiteral("、")))));
+            return false;
+        }
+
+        // 2) 类型、数值有效性、长度
+        CaseData data;
+        data.caseId = caseId;
+        QVector<double> *targets[] = { &data.x, &data.M, &data.V, &data.w, &data.sigma };
+        for (int f = 0; f < 5; ++f)
+        {
+            const QString name = QString::fromLatin1(kArrayFields[f]);
+            const QJsonValue value = obj.value(name);
+            if (!value.isArray())
+            {
+                warnings.append(caseLabel(caseId, QStringLiteral("的字段 %1 应为数值数组，实际类型错误，已跳过。").arg(name)));
+                return false;
+            }
+            const QJsonArray array = value.toArray();
+            if (array.size() < 2)
+            {
+                warnings.append(caseLabel(caseId, QStringLiteral("的字段 %1 只有 %2 个采样点，至少需要 2 个才能绘制曲线，已跳过。")
+                                                       .arg(name).arg(array.size())));
+                return false;
+            }
+            QVector<double> &target = *targets[f];
+            target.reserve(array.size());
+            for (int i = 0; i < array.size(); ++i)
+            {
+                double number = 0.0;
+                if (!isFiniteNumber(array.at(i), number))
+                {
+                    warnings.append(caseLabel(caseId, QStringLiteral("的字段 %1 第 %2 个元素不是有效数值，已跳过。")
+                                                           .arg(name).arg(i + 1)));
+                    return false;
+                }
+                target.append(number);
+            }
+        }
+
+        // 3) 数组长度必须一致
+        const int expectedLength = data.x.size();
+        if (data.M.size() != expectedLength || data.V.size() != expectedLength
+            || data.w.size() != expectedLength || data.sigma.size() != expectedLength)
+        {
+            warnings.append(caseLabel(caseId, QStringLiteral("数组长度不一致（x=%1，M=%2，V=%3，w=%4，sigma=%5），无法绘图或导出 CSV，已跳过。")
+                                                   .arg(data.x.size()).arg(data.M.size()).arg(data.V.size())
+                                                   .arg(data.w.size()).arg(data.sigma.size())));
+            return false;
+        }
+
+        // 4) x 必须严格递增
+        for (int i = 0; i + 1 < data.x.size(); ++i)
+        {
+            if (data.x[i] >= data.x[i + 1])
+            {
+                warnings.append(caseLabel(caseId, QStringLiteral("的 x 坐标未按严格递增顺序排列，已跳过。")));
+                return false;
+            }
+        }
+
+        // 5) extrema：优先用契约精确值，缺失/非法字段按采样点兜底
+        const Extrema derived = deriveExtrema(data);
+        data.extrema = derived;
+        const QStringList extremaKeys = {
+            QStringLiteral("M_max"), QStringLiteral("M_max_x"), QStringLiteral("M_min"), QStringLiteral("M_min_x"),
+            QStringLiteral("V_max"), QStringLiteral("V_min"), QStringLiteral("w_max"), QStringLiteral("w_max_x"),
+            QStringLiteral("sigma_max")
+        };
+        const QJsonValue rawExtrema = obj.value(QStringLiteral("extrema"));
+        if (rawExtrema.isObject())
+        {
+            const QJsonObject extObj = rawExtrema.toObject();
+            QStringList missingExtrema;
+            double value = 0.0;
+            for (const QString &key : extremaKeys)
+            {
+                if (isFiniteNumber(extObj.value(key), value))
+                {
+                    if (key == QLatin1String("M_max")) data.extrema.M_max = value;
+                    else if (key == QLatin1String("M_max_x")) data.extrema.M_max_x = value;
+                    else if (key == QLatin1String("M_min")) data.extrema.M_min = value;
+                    else if (key == QLatin1String("M_min_x")) data.extrema.M_min_x = value;
+                    else if (key == QLatin1String("V_max")) data.extrema.V_max = value;
+                    else if (key == QLatin1String("V_min")) data.extrema.V_min = value;
+                    else if (key == QLatin1String("w_max")) data.extrema.w_max = value;
+                    else if (key == QLatin1String("w_max_x")) data.extrema.w_max_x = value;
+                    else if (key == QLatin1String("sigma_max")) data.extrema.sigma_max = value;
+                }
+                else
+                {
+                    missingExtrema.append(key);
+                }
+            }
+            if (isFiniteNumber(extObj.value(QStringLiteral("sigma_max_x")), value))
+                data.extrema.sigma_max_x = value;
+            if (isFiniteNumber(extObj.value(QStringLiteral("V_max_x")), value))
+                data.extrema.V_max_x = value;
+            if (isFiniteNumber(extObj.value(QStringLiteral("V_min_x")), value))
+                data.extrema.V_min_x = value;
+            if (!missingExtrema.isEmpty())
+            {
+                warnings.append(QStringLiteral("工况 %1：extrema 缺少或包含非法字段（%2），已按采样点重新计算。")
+                                    .arg(caseId, missingExtrema.join(QStringLiteral("、"))));
+            }
+        }
+        else
+        {
+            warnings.append(QStringLiteral("工况 %1：缺少 extrema 字段，已按采样点重新计算极值。").arg(caseId));
+        }
+
+        data.meta = obj.value(QStringLiteral("meta")).toObject();
+        out = data;
+        return true;
+    }
+
+    LoadOutcome ResultLoader::loadFile(const QString &resPath)
+    {
+        LoadOutcome outcome;
+
+        if (QFileInfo(resPath).isDir())
+        {
+            outcome.errors.append(QStringLiteral("结果文件路径指向的是文件夹而不是文件：%1。请指定 res.json 文件。").arg(resPath));
+            return outcome;
+        }
+
+        QFile file(resPath);
+        if (!file.exists())
+        {
+            outcome.errors.append(QStringLiteral("结果文件不存在：%1。请确认求解已完成，或检查结果文件路径是否正确。").arg(resPath));
+            return outcome;
+        }
+        if (!file.open(QIODevice::ReadOnly))
+        {
+            outcome.errors.append(QStringLiteral("无法读取结果文件：%1（%2）。请检查文件权限或是否被其他程序占用。")
+                                      .arg(resPath, file.errorString()));
+            return outcome;
+        }
+        QByteArray raw = file.readAll();
+        file.close();
+        if (raw.startsWith("\xEF\xBB\xBF"))
+            raw.remove(0, 3);
+
+        QJsonParseError parseError;
+        const QJsonDocument doc = QJsonDocument::fromJson(raw, &parseError);
+        if (parseError.error != QJsonParseError::NoError)
+        {
+            const QByteArray prefix = raw.left(parseError.offset);
+            const int line = prefix.count('\n') + 1;
+            const int lastNewLine = prefix.lastIndexOf('\n');
+            const int column = parseError.offset - lastNewLine;
+            outcome.errors.append(
+                QStringLiteral("结果文件 JSON 格式损坏，无法解析：%1（第 %2 行第 %3 列：%4）。"
+                               "请重新运行求解，或检查文件是否写入完整。")
+                    .arg(resPath).arg(line).arg(column).arg(parseError.errorString()));
+            return outcome;
+        }
+        if (!doc.isObject())
+        {
+            outcome.errors.append(QStringLiteral("结果文件顶层应为 JSON 对象，无法读取。"));
+            return outcome;
+        }
+
+        const QJsonObject root = doc.object();
+        if (root.contains(QStringLiteral("ok")) && root.value(QStringLiteral("ok")).isBool()
+            && !root.value(QStringLiteral("ok")).toBool())
+        {
+            outcome.errors.append(
+                QStringLiteral("结果文件标记求解失败（ok=false，%1）。请根据错误提示修正输入后重新求解。")
+                    .arg(formatErrorObj(root.value(QStringLiteral("error")))));
+            return outcome;
+        }
+        if (!root.contains(QStringLiteral("ok")))
+        {
+            outcome.errors.append(QStringLiteral("结果文件缺少顶层字段 ok，无法确认求解状态。请重新运行求解生成完整结果文件。"));
+            return outcome;
+        }
+        if (!root.value(QStringLiteral("results")).isArray())
+        {
+            outcome.errors.append(QStringLiteral("结果文件缺少 results 数组（或类型错误），无法读取工况结果。"));
+            return outcome;
+        }
+
+        outcome.bridge = root.value(QStringLiteral("bridge")).toObject();
+        const QJsonArray results = root.value(QStringLiteral("results")).toArray();
+        outcome.totalCases = results.size();
+        if (results.isEmpty())
+            outcome.warnings.append(QStringLiteral("结果文件 results 为空，没有可展示的工况。"));
+
+        for (int i = 0; i < results.size(); ++i)
+        {
+            CaseData data;
+            if (parseCase(results.at(i), i, data, outcome.warnings))
+                outcome.cases.append(data);
+        }
+        if (outcome.cases.isEmpty())
+            outcome.warnings.append(QStringLiteral("结果文件中没有可用的工况数据，未生成图表与 CSV。"));
+
+        outcome.ok = true;
+        return outcome;
+    }
+}
