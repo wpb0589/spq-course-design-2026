@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "bridge": {
+    "type": "simply_supported",
+    "L": 10.0,
+    "b": 0.25,
+    "h": 0.5,
+    "E": 25000000000.0,
+    "nu": 0.0
+  },
+  "cases": [
+    {
+      "id": "LC_0",
+      "name": "集中力作用于左端 x=0",
+      "kind": "point",
+      "P": 5000.0,
+      "x": 0.0
+    },
+    {
+      "id": "LC-END",
+      "name": "集中力作用于右端 x=L",
+      "kind": "point",
+      "P": 5000.0,
+      "x": 10.0
+    },
+    {
+      "id": "LC_U",
+      "name": "全跨均布",
+      "kind": "uniform",
+      "q": 100.0
+    }
+  ],
+  "solver": {
+    "method": "analytic",
+    "n_points": 5
+  }
+}
