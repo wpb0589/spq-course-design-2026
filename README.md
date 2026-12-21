@@ -20,6 +20,8 @@ python -m unittest discover -s tests
 |---|---|---|
 | `docs/data_contract.md` | 组长维护 | **接口契约 v1.0**：`req.json` / `res.json` 字段、单位、符号、错误码，所有模块的唯一依据 |
 | `docs/d1_morning_checklist.md` | 组长维护 | D1 上午操作清单与并行开工验收标准 |
+| `docs/env_setup.md` | 组长维护 | 本地环境准备：Qt 5.14.2、VS Build Tools、FastCAE 源码与子模块 |
+| `docs/collaboration_guide.md` | 组长维护 | 小组协作流程指南（分工、协作流程、分支约定、测试要求；与 Word 版同步） |
 | `fixtures/` | 只读，全员遵守 | 联调样例：`req_simple_uniform.json` / `res_simple_uniform.json`、`req_simple_midpoint.json` / `res_simple_midpoint.json` |
 | `model_solver/` | 黄训涛 | 求解器与命令行入口 `solve.py`（当前为解析解桩实现，D2 替换为梁单元有限元内核） |
 | `plugin_core/` | 王鹏博（组长） | FastCAE 应用 `AppBeamBridge` 骨架、主流程、集成打包 |
