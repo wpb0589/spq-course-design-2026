@@ -1,0 +1,86 @@
+/*
+AppBeamBridge - SPQ 2026 课程设计第 08 组（梁桥受力分析）
+FastCAE 应用骨架入口：主流程为 读 req.json -> 外部进程调用 solve.py -> 读 res.json。
+*/
+
+#include "FITK_Kernel/FITKAppFramework/FITKAppFramework.h"
+#include "FITK_Kernel/FITKAppFramework/FITKAbstractMainWinGenerator.h"
+#include "MainWindowGenerator.h"
+#include "GlobalDataFactory.h"
+#include "ComponentFactory.h"
+#include "BeamBridgeAppSettings.h"
+#include "CommandLineHandler.h"
+#include "BeamRunController.h"
+
+#include <QCoreApplication>
+#include <QStringList>
+#include <cstdio>
+
+namespace
+{
+    void printBeamHelp()
+    {
+        const QByteArray help = QStringLiteral(
+            "AppBeamBridge - FastCAE 梁桥受力分析应用骨架\n"
+            "用法:\n"
+            "  AppBeamBridge.exe [选项]\n"
+            "选项:\n"
+            "  -nogui              无界面运行主流程（读 req.json -> 调 solve.py -> 读 res.json）\n"
+            "  -in <req.json>      请求文件，默认 fixtures/req_simple_uniform.json\n"
+            "  -out <res.json>     结果文件，默认 out/res.json\n"
+            "  -workdir <dir>      仓库根目录（包含 model_solver/solve.py），默认自动查找\n"
+            "  -help               显示本帮助\n"
+            "退出码（-nogui）: 0 成功；2 输入校验或工况计算失败；3 运行/读写异常\n").toUtf8();
+        fwrite(help.constData(), 1, static_cast<size_t>(help.size()), stdout);
+        fflush(stdout);
+    }
+
+    bool hasHelpArg(int argc, char *argv[])
+    {
+        for (int i = 1; i < argc; ++i)
+        {
+            const QString a = QString::fromLocal8Bit(argv[i]);
+            if (a == "-help" || a == "--help" || a == "-h" || a == "/?")
+                return true;
+        }
+        return false;
+    }
+}
+
+int main(int argc, char *argv[])
+{
+    if (hasHelpArg(argc, argv))
+    {
+        printBeamHelp();
+        return 0;
+    }
+
+    AppFrame::FITKAbstractMainwindowGenerator::EnableHighDPIScaling();
+    AppFrame::FITKApplication app(argc, argv);
+    app.setStyle("Fusion");
+    app.setApplicationName("AppBeamBridge");
+    app.setOrganizationName("SPQ-2026-G08");
+
+    const QStringList args = QCoreApplication::arguments();
+    const QString workDir = BeamRunController::resolveWorkDir(args, QCoreApplication::applicationDirPath());
+    const QString reqPath = BeamRunController::optionValue(args, "in", QStringLiteral("fixtures/req_simple_uniform.json"));
+    const QString resPath = BeamRunController::optionValue(args, "out", QStringLiteral("out/res.json"));
+    app.setProperty("BeamWorkDir", workDir);
+    app.setProperty("BeamReqPath", reqPath);
+    app.setProperty("BeamResPath", resPath);
+
+    // 注册程序的主要组件和设置（骨架阶段仅使用 FITK 内核与主流程，不加载 Radioss 组件）
+    app.regMainWindowGenerator(new MainWindowGenerator);
+    app.regGlobalDataFactory(new GlobalDataFactory);
+    app.regComponentsFactory(new ComponentFactory);
+    app.regAppSettings(new BeamBridgeAppSettings);
+    CommandLineHandler *handler = new CommandLineHandler;
+    app.regCommandLineHandler(handler);
+    app.setPluginKey("BeamBridgeAppPlugin");
+
+    const int ret = app.exec();
+    // 框架在 -nogui 模式下不会进入事件循环，返回 -1；此处返回主流程真实退出码
+    if (handler->ranNoGui())
+        return handler->exitCode();
+    return ret;
+}
