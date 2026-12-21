@@ -30,19 +30,23 @@
 | CT-006 | B-荷载 | 边界值 | q≤0 / P≤0 / x<0 / x>L | 工况级 error，退出码 2 | 【待填】 | 【待填】 | — | |
 | CT-007 | B-采样 | 边界值 | n_points=4 / 10002 | 退出码 2，E_INVALID_VALUE | 【待填】 | 【待填】 | — | |
 | CT-008 | B-id | 边界值 | cases 空 / id 重复 / id 非法 | 契约错误码与退出码 | 【待填】 | 【待填】 | — | |
-| CT-009 | E-JSON | 异常 | JSON 语法错误 | 退出码 2，E_INVALID_JSON，res.json | 【待填】 | 【待填】 | BUG-001 | 当前桩返回 3，见缺陷表 |
-| CT-010 | E-字段 | 异常 | 缺 bridge / 必填字段 / schema 错 | E_MISSING_FIELD / E_INVALID_VALUE | 【待填】 | 【待填】 | — | |
-| CT-011 | E-桥型 | 异常 | bridge.type=continuous | 退出码 2，E_UNSUPPORTED_TYPE | 【待填】 | 【待填】 | — | |
-| CT-012 | E-部分失败 | 异常 | 多工况中 1 条失败 | 其余继续，退出码 2 | 【待填】 | 【待填】 | — | |
-| CT-013 | I-接口 | 接口/集成 | req→solve→res 链路贯通 | 字段/数组长度符合契约 | 【待填】 | 【待填】 | — | |
-| CT-014 | I-VTK | 接口/集成 | --vtk 输出 | UNSTRUCTURED_GRID / SCALARS w | 【待填】 | 【待填】 | — | |
-| CT-015 | P-性能 | 耗时统计 | n_points 5~10001 批量 | 见 batch_runner 统计 | 【待填】 | 【待填】 | — | |
+| CT-009 | TC-022 | 异常 | JSON 语法错误 | 退出码 2，E_INVALID_JSON，res.json | 【待填】 | 【待填】 | BUG-001 | 已修复并回归通过（PR #5） |
+| CT-010 | TC-025~TC-027 | 异常 | 缺 bridge / 必填字段 / schema 错 | E_MISSING_FIELD / E_INVALID_VALUE | 【待填】 | 【待填】 | — | |
+| CT-011 | TC-023 | 异常 | bridge.type=continuous | 退出码 2，E_UNSUPPORTED_TYPE | 【待填】 | 【待填】 | — | |
+| CT-012 | TC-028/TC-029 | 异常 | 多工况中 1 条失败 | 其余继续，退出码 2 | 【待填】 | 【待填】 | — | |
+| CT-013 | TC-001/TC-002 | 接口/集成 | req→solve→res 链路贯通 | 字段/数组长度符合契约 | 【待填】 | 【待填】 | — | |
+| CT-014 | TC-005 | 接口/集成 | --vtk 输出 | UNSTRUCTURED_GRID / SCALARS w | 【待填】 | 【待填】 | — | |
+| CT-015 | TC-032/TC-049 | 性能/边界 | n_points 5~10001 批量 | 见 batch_runner 统计 | 【待填】 | 【待填】 | — | |
+| CT-016 | TC-051~TC-053 | 数值正确性 | beam_fem 下 V-001~V-003 | 极值对 oracle 相对误差 ≤1e-6 | 【待填】 | 【待填】 | — | 见 `TestBeamFem` |
+| CT-017 | TC-045/TC-047 | 数值正确性 | beam_fem 的 meta.error / convergence | 误差字段齐全，收敛阶 p≈4 | 【待填】 | 【待填】 | — | 探针 401 点 |
+| CT-018 | TC-044/TC-046 | 接口/集成 | beam_fem 与 analytic 一致性、异常语义 | 数组一致 ≤1e-4；错误码与退出码不变 | 【待填】 | 【待填】 | — | |
+| CT-019 | TC-004 | 接口/集成 | 输出目录不可写 | 退出码 3，stderr 有可读原因 | 【待填】 | 【待填】 | — | |
 
 ## 3. 缺陷登记表（缺陷编号与报告一致）
 
 | 缺陷编号 | 来源用例 | 现象 | 严重程度(高/中/低) | 责任人 | 计划修复 | 状态(新建/修复中/已回归/关闭) | 回归用例 |
 |---|---|---|---|---|---|---|---|
-| BUG-001 | CT-009 / tests.test_bad_json | 坏 JSON 时 solve.py 返回退出码 3 且不写 res.json，契约要求退出码 2 + E_INVALID_JSON + res.json | 中 | 黄训涛（model_solver） | V2.0 | 新建 | tests.test_bad_json（修复后移除 expectedFailure） |
+| BUG-001 | CT-009 / tests.test_bad_json | 坏 JSON 时 solve.py 返回退出码 3 且不写 res.json，契约要求退出码 2 + E_INVALID_JSON + res.json | 中 | 黄训涛（model_solver） | 已随 PR #5 合入 main（`_write_input_error`） | 已回归 / 关闭 | tests.test_bad_json（已移除 expectedFailure，正常通过） |
 
 ## 4. 交叉测试结论
 

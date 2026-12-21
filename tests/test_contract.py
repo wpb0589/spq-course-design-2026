@@ -77,6 +77,7 @@ def assert_extrema(tc, got, expected, rel=1e-6):
 
 class TestFixtures(unittest.TestCase):
     def test_fixture_pair_matches_solver(self):
+        """fixtures 成对样例与 solve.py 实跑结果一致（忽略 meta.elapsed_ms）。"""
         for stem in ("simple_uniform", "simple_midpoint"):
             with self.subTest(stem=stem):
                 req = FIXTURES / f"req_{stem}.json"
@@ -90,6 +91,7 @@ class TestFixtures(unittest.TestCase):
                                  [strip_elapsed(c) for c in expected["results"]])
 
     def test_result_arrays_shape(self):
+        """样例结果数组长度/端点/极值字段集合符合契约。"""
         res = json.loads((FIXTURES / "res_simple_uniform.json").read_text(encoding="utf-8"))
         r = res["results"][0]
         for key in ("x", "M", "V", "w", "sigma"):
@@ -114,6 +116,7 @@ class TestTheory(unittest.TestCase):
         self.assertTrue(math.isclose(a, b, rel_tol=rel, abs_tol=1e-9), f"{a} != {b}")
 
     def test_v001_simple_uniform(self):
+        """V-001 简支梁全跨均布：M=qL²/8、w=5qL⁴/(384EI)、V=±qL/2、σ=M/W。"""
         q = 10000.0
         proc, res = run_req(base_req())
         self.assertEqual(proc.returncode, 0)
@@ -125,6 +128,7 @@ class TestTheory(unittest.TestCase):
         self.assertClose(ext["V_min"], -q * self.L / 2)
 
     def test_v002_simple_midpoint(self):
+        """V-002 简支梁跨中集中力：M=PL/4、w=PL³/(48EI)，极值位置在跨中。"""
         P = 100000.0
         req = base_req(cases=[{"id": "LC2", "kind": "point", "P": P, "x": 10.0}])
         proc, res = run_req(req)
@@ -136,6 +140,7 @@ class TestTheory(unittest.TestCase):
         self.assertClose(ext["w_max_x"], 10.0)
 
     def test_v003_cantilever_tip(self):
+        """V-003 悬臂梁自由端集中力：M_fixed=-PL、w_free=PL³/(3EI)、σ=abs(M)/W。"""
         P = 50000.0
         req = base_req(type_="cantilever", cases=[{"id": "LC3", "kind": "point", "P": P, "x": 20.0}])
         proc, res = run_req(req)
@@ -283,6 +288,85 @@ class TestBoundaryValues(unittest.TestCase):
         self.assertEqual(proc.returncode, 2)
         self.assertEqual(res["results"][0]["error"]["code"], "E_INVALID_LOAD_X")
 
+    def test_point_x_above_L(self):
+        """集中力位置 x > L：E_INVALID_LOAD_X，退出码 2（含刚好超出 1e-6 的边界）。"""
+        for bad in (20.01, 20.000001, 1.0e6):
+            with self.subTest(x=bad):
+                req = base_req(cases=[{"id": "LC2", "kind": "point", "P": 1000.0, "x": bad}])
+                proc, res = run_req(req)
+                self.assertEqual(proc.returncode, 2)
+                self.assertFalse(res["ok"])
+                self.assertFalse(res["results"][0]["ok"])
+                self.assertEqual(res["results"][0]["error"]["code"], "E_INVALID_LOAD_X")
+
+    def test_point_at_supports_is_valid(self):
+        """x = 0 与 x = L 是闭区间端点，应合法：荷载直接传入支座，梁内零内力。"""
+        for x in (0.0, 20.0):
+            with self.subTest(x=x):
+                req = base_req(cases=[{"id": "LC2", "kind": "point", "P": 100000.0, "x": x}])
+                proc, res = run_req(req)
+                self.assertEqual(proc.returncode, 0)
+                self.assertTrue(res["ok"])
+                r = res["results"][0]
+                self.assertEqual(len(r["w"]), 11)
+                self.assertAlmostEqual(r["extrema"]["M_max"], 0.0, places=9)
+                self.assertAlmostEqual(r["extrema"]["w_max"], 0.0, places=12)
+                self.assertAlmostEqual(r["extrema"]["V_max"], 0.0, places=9)
+
+    def test_missing_load_fields(self):
+        """缺荷载字段：uniform 缺 q、point 缺 P 为 E_INVALID_VALUE；point 缺 x 为 E_INVALID_LOAD_X。"""
+        cases = (
+            ({"id": "LC1", "kind": "uniform"}, "E_INVALID_VALUE"),
+            ({"id": "LC2", "kind": "point", "x": 10.0}, "E_INVALID_VALUE"),
+            ({"id": "LC2", "kind": "point", "P": 1000.0}, "E_INVALID_LOAD_X"),
+        )
+        for case, code in cases:
+            with self.subTest(case=case):
+                proc, res = run_req(base_req(cases=[case]))
+                self.assertEqual(proc.returncode, 2)
+                self.assertFalse(res["ok"])
+                self.assertFalse(res["results"][0]["ok"])
+                self.assertEqual(res["results"][0]["error"]["code"], code)
+
+    def test_unknown_kind_and_method(self):
+        """未知工况类型 / 未知求解方法：E_INVALID_VALUE，退出码 2。"""
+        proc, res = run_req(base_req(cases=[{"id": "LC1", "kind": "triangle", "q": 1000.0}]))
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(res["results"][0]["error"]["code"], "E_INVALID_VALUE")
+
+        req = base_req()
+        req["solver"]["method"] = "fem2d"
+        proc, res = run_req(req)
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(res["error"]["code"], "E_INVALID_VALUE")
+
+    def test_cases_key_missing(self):
+        """缺少 cases 键：E_MISSING_FIELD，退出码 2。"""
+        req = base_req()
+        del req["cases"]
+        proc, res = run_req(req)
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(res["error"]["code"], "E_MISSING_FIELD")
+
+    def test_nu_may_be_omitted(self):
+        """nu 为可选字段：省略后仍应正常计算。"""
+        req = base_req()
+        del req["bridge"]["nu"]
+        proc, res = run_req(req)
+        self.assertEqual(proc.returncode, 0)
+        self.assertTrue(res["ok"])
+        self.assertNotIn("nu", res["bridge"])
+
+    def test_non_numeric_or_bool_bridge_values(self):
+        """非数值 / 布尔值冒充数值（true）应被拒绝：E_INVALID_VALUE。"""
+        for bad in ("20", None, True, [20.0]):
+            with self.subTest(L=bad):
+                req = base_req()
+                req["bridge"]["L"] = bad
+                proc, res = run_req(req)
+                self.assertEqual(proc.returncode, 2)
+                self.assertEqual(res["error"]["code"], "E_INVALID_VALUE")
+
     def test_n_points_out_of_range(self):
         """n_points 越界（4 / 10002）：全局 E_INVALID_VALUE，退出码 2。"""
         for bad in (4, 10002, 5.5):
@@ -326,19 +410,45 @@ class TestBoundaryValues(unittest.TestCase):
 class TestExceptions(unittest.TestCase):
     """异常输入测试：坏 JSON、缺字段、桥型未支持、部分工况失败仍继续。"""
 
-    @unittest.expectedFailure
     def test_bad_json(self):
         """JSON 语法错误：按契约应 E_INVALID_JSON / 顶层 ok=false / 退出码 2。
 
-        BUG-001（已记录，指派黄训涛）：当前桩实现在 json.load 抛 JSONDecodeError 时
-        直接冒泡到顶层兜底，返回退出码 3 且不写 res.json，与 data_contract v1.0
-        「E_INVALID_JSON → 退出码 2 + res.json」不符。修复后请移除 expectedFailure。
+        回归用例：BUG-001 曾表现为桩实现直接冒泡返回退出码 3 且不写 res.json；
+        黄训涛在 feat/beam-solver 修复（_write_input_error 统一写顶层错误），
+        合入 main 后本用例由 expectedFailure 转为正常通过。
         """
         proc, res = run_raw_text('{"bridge": {"type": "simply_supported",,}}')
         self.assertEqual(proc.returncode, 2)
+        self.assertIsNotNone(res, "坏 JSON 也必须写出 res.json")
         self.assertFalse(res["ok"])
         self.assertEqual(res["results"], [])
         self.assertEqual(res["error"]["code"], "E_INVALID_JSON")
+        self.assertTrue(res["error"]["message"], "错误信息应为可读中文说明")
+
+    def test_input_file_missing(self):
+        """请求文件不存在：不崩溃、写顶层错误、退出码 2。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            out_path = tmp / "res.json"
+            proc, res = run_solver(tmp / "no_such_req.json", out_path)
+        self.assertEqual(proc.returncode, 2)
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["error"]["code"], "E_INVALID_JSON")
+
+    def test_top_level_not_object(self):
+        """顶层是 JSON 数组而非对象：E_INVALID_JSON，退出码 2。"""
+        proc, res = run_raw_text('[{"id": "LC1"}]')
+        self.assertEqual(proc.returncode, 2)
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["error"]["code"], "E_INVALID_JSON")
+
+    def test_missing_schema_version(self):
+        """缺少 schema_version：E_INVALID_VALUE，退出码 2。"""
+        req = base_req()
+        del req["schema_version"]
+        proc, res = run_req(req)
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(res["error"]["code"], "E_INVALID_VALUE")
 
     def test_missing_bridge(self):
         """缺少 bridge：E_MISSING_FIELD，退出码 2。"""
@@ -368,12 +478,14 @@ class TestExceptions(unittest.TestCase):
         self.assertEqual(res["error"]["code"], "E_INVALID_VALUE")
 
     def test_continuous_not_supported_yet(self):
+        """连续梁（continuous）为 v1.1 预留：返回 E_UNSUPPORTED_TYPE，退出码 2。"""
         req = base_req(type_="continuous")
         proc, res = run_req(req)
         self.assertEqual(proc.returncode, 2)
         self.assertEqual(res["error"]["code"], "E_UNSUPPORTED_TYPE")
 
     def test_partial_failure_keeps_good_case(self):
+        """两个工况中第二个越界失败：第一个仍成功，整体 ok=false，退出码 2。"""
         req = base_req(cases=[
             {"id": "LC1", "kind": "uniform", "q": 10000.0},
             {"id": "LC2", "kind": "point", "P": 100000.0, "x": 30.0},
@@ -404,12 +516,14 @@ class TestCli(unittest.TestCase):
     """命令行契约：退出码语义与 VTK 输出。"""
 
     def test_success_exit_code_zero(self):
+        """全部工况成功时顶层 ok=true、退出码 0。"""
         req = base_req()
         proc, res = run_req(req)
         self.assertEqual(proc.returncode, 0)
         self.assertTrue(res["ok"])
 
     def test_vtk_output(self):
+        """--vtk 输出可选的线网格 VTK，含 w 标量场。"""
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             req = base_req()
@@ -421,6 +535,202 @@ class TestCli(unittest.TestCase):
             txt = vtk_path.read_text(encoding="ascii")
             self.assertIn("DATASET UNSTRUCTURED_GRID", txt)
             self.assertIn("SCALARS w float 1", txt)
+
+    def test_unwritable_output_returns_3(self):
+        """无法写出结果文件（输出目录不存在）：退出码 3，进程不崩溃。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            req_path = tmp / "req.json"
+            req_path.write_text(json.dumps(base_req()), encoding="utf-8")
+            proc, res = run_solver(req_path, tmp / "no_such_dir" / "res.json")
+        self.assertEqual(proc.returncode, 3)
+        self.assertIsNone(res)
+        self.assertTrue(proc.stderr.strip(), "退出码 3 时应在 stderr 给出可读原因")
+
+
+def extrema_scale(expected: dict, L: float) -> dict:
+    """按量纲给出各极值字段的参考量级，用于零值附近的绝对容差。"""
+    m = max(abs(expected["M_max"]), abs(expected["M_min"]), 1e-30)
+    v = max(abs(expected["V_max"]), abs(expected["V_min"]), 1e-30)
+    w = abs(expected["w_max"]) or 1e-30
+    s = abs(expected["sigma_max"]) or 1e-30
+    return {
+        "M_max": m, "M_min": m, "M_max_x": L, "M_min_x": L,
+        "V_max": v, "V_min": v,
+        "w_max": w, "w_max_x": L, "sigma_max": s,
+    }
+
+
+def assert_extrema_rel(tc, got, expected, L, rel=1e-6):
+    """FEM 极值校验：相对容差 rel，零值附近用同量纲参考量级 × rel 作绝对容差。"""
+    scales = extrema_scale(expected, L)
+    for key, val in expected.items():
+        tol = rel * max(abs(val), scales[key])
+        tc.assertLessEqual(abs(got[key] - val), tol,
+                           msg=f"extrema[{key!r}]={got[key]!r} 期望 {val!r}（容差 {tol:g}）")
+
+
+class TestBeamFem(unittest.TestCase):
+    """method=beam_fem（2 节点 Euler-Bernoulli 梁单元）数值正确性与 meta 字段校验。
+
+    按 model_solver/README.md 第 6 节的联动建议新增：FEM 结果用同一套独立 oracle
+    校验 V-001~V-003 及悬臂均布/偏心力工况，并校验 error / convergence 字段。
+    """
+
+    L, b, h, E = 20.0, 0.3, 0.8, 3.0e10
+
+    @staticmethod
+    def fem_req(type_="simply_supported", cases=None, n_points=101):
+        req = base_req(type_=type_, cases=cases, n_points=n_points)
+        req["solver"]["method"] = "beam_fem"
+        return req
+
+    def test_fem_v001_uniform_matches_oracle(self):
+        """FEM：简支全跨均布（V-001）极值应与 oracle 一致。"""
+        q = 10000.0
+        proc, res = run_req(self.fem_req())
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertTrue(res["ok"])
+        r = res["results"][0]
+        self.assertEqual(r["meta"]["solver"], "beam-fem-eb2-v1")
+        assert_extrema_rel(self, r["extrema"], O.simply_uniform_extrema(self.L, q, self.E, self.b, self.h), self.L)
+
+    def test_fem_v002_midpoint_matches_oracle(self):
+        """FEM：简支跨中集中力（V-002）极值应与 oracle 一致。"""
+        P = 100000.0
+        proc, res = run_req(self.fem_req(cases=[{"id": "LC2", "kind": "point", "P": P, "x": 10.0}]))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        assert_extrema_rel(self, res["results"][0]["extrema"],
+                           O.simply_point_extrema(self.L, P, 10.0, self.E, self.b, self.h), self.L)
+
+    def test_fem_v003_cantilever_tip_matches_oracle(self):
+        """FEM：悬臂自由端集中力（V-003）极值应与 oracle 一致。"""
+        P = 50000.0
+        proc, res = run_req(self.fem_req(type_="cantilever", cases=[{"id": "LC3", "kind": "point", "P": P, "x": self.L}]))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        assert_extrema_rel(self, res["results"][0]["extrema"],
+                           O.cantilever_point_extrema(self.L, P, self.L, self.E, self.b, self.h), self.L)
+
+    def test_fem_cantilever_uniform_matches_oracle(self):
+        """FEM：悬臂全跨均布极值应与 oracle 一致。"""
+        q = 5000.0
+        proc, res = run_req(self.fem_req(type_="cantilever", cases=[{"id": "CT2", "kind": "uniform", "q": q}]))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        assert_extrema_rel(self, res["results"][0]["extrema"],
+                           O.cantilever_uniform_extrema(self.L, q, self.E, self.b, self.h), self.L)
+
+    def test_fem_offcenter_point_matches_oracle(self):
+        """FEM：偏心集中力（a=4 m，节点不在默认网格上需插点）极值应与 oracle 一致。"""
+        P, a = 60000.0, 4.0
+        proc, res = run_req(self.fem_req(cases=[{"id": "LC4", "kind": "point", "P": P, "x": a}]))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        r = res["results"][0]
+        assert_extrema_rel(self, r["extrema"],
+                           O.simply_point_extrema(self.L, P, a, self.E, self.b, self.h), self.L)
+        # 集中力作用点应作为节点插入网格
+        self.assertEqual(r["meta"]["fem"]["load_node_x"], a)
+
+    def test_fem_load_near_node_fallback(self):
+        """FEM：集中力距节点极近（10.01 m，<5% 单元长）走一致等效节点力分支，仍应满足精度。"""
+        P, a = 60000.0, 10.01
+        proc, res = run_req(self.fem_req(cases=[{"id": "LC5", "kind": "point", "P": P, "x": a}]))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        r = res["results"][0]
+        self.assertIsNone(r["meta"]["fem"]["load_node_x"])
+        self.assertIsNotNone(r["meta"]["fem"]["load_inside_element_x"])
+        assert_extrema_rel(self, r["extrema"],
+                           O.simply_point_extrema(self.L, P, a, self.E, self.b, self.h), self.L, rel=1e-4)
+
+    def test_fem_arrays_shape_and_sigma(self):
+        """FEM：x/M/V/w/sigma 数组长度等于 n_points、x 等距含端点、sigma = M/W。"""
+        n = 101
+        proc, res = run_req(self.fem_req(n_points=n))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        r = res["results"][0]
+        for key in ("x", "M", "V", "w", "sigma"):
+            self.assertEqual(len(r[key]), n, key)
+        self.assertAlmostEqual(r["x"][0], 0.0, places=12)
+        self.assertAlmostEqual(r["x"][-1], self.L, places=12)
+        for i in (0, 1, n // 2, n - 1):
+            self.assertAlmostEqual(r["x"][i], self.L * i / (n - 1), places=9)
+        W = self.b * self.h ** 2 / 6.0
+        for m, s in zip(r["M"], r["sigma"]):
+            self.assertTrue(math.isclose(s, m / W, rel_tol=1e-9, abs_tol=1e-3), f"{s} != {m / W}")
+
+    def test_fem_error_meta(self):
+        """FEM：meta.error 字段齐全且相对解析参考解的误差在合理量级。"""
+        proc, res = run_req(self.fem_req())
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        meta = res["results"][0]["meta"]
+        err = meta["error"]
+        for key in ("reference", "grid", "rel_err_w", "rel_err_M", "rel_err_V", "rel_err_sigma",
+                    "rel_err_w_max", "abs_err_M_max_x", "abs_err_w_max_x"):
+            self.assertIn(key, err)
+        self.assertEqual(err["reference"], "analytic")
+        self.assertEqual(err["grid"], "n_points")
+        self.assertLessEqual(err["rel_err_w"], 1e-6)
+        self.assertLessEqual(err["rel_err_M"], 1e-6)
+        self.assertLessEqual(err["rel_err_V"], 1e-6)
+        self.assertLessEqual(err["rel_err_sigma"], 1e-6)
+        self.assertLessEqual(err["rel_err_w_max"], 1e-6)
+        # 误差字段应与独立 oracle 的偏差方向一致：FEM 极值误差不超过 error 字段宣称量级
+        fem = res["results"][0]["extrema"]
+        exp = O.simply_uniform_extrema(self.L, 10000.0, self.E, self.b, self.h)
+        self.assertLessEqual(abs(fem["w_max"] - exp["w_max"]) / exp["w_max"], max(err["rel_err_w_max"], 1e-9) * 10 + 1e-9)
+
+    def test_fem_convergence_fields_and_order(self):
+        """FEM：meta.convergence 含 2/4/8/16/32/64 单元，V-001 挠度误差随加密单调下降且阶数≈4。"""
+        proc, res = run_req(self.fem_req())
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        conv = res["results"][0]["meta"]["convergence"]
+        self.assertEqual([c["n_elements"] for c in conv], [2, 4, 8, 16, 32, 64])
+        for row in conv:
+            for key in ("n_nodes", "h_max", "rel_err_w", "max_abs_err_w"):
+                self.assertIn(key, row)
+            self.assertLessEqual(row["rel_err_w"], 0.02)
+        errs = [row["rel_err_w"] for row in conv]
+        for a, b in zip(errs, errs[1:]):
+            self.assertLess(b, a, f"挠度误差应随单元加密下降: {errs}")
+        # 相邻加密误差比应接近 2^4=16（三次 Hermite 插值 O(h^4)）
+        for a, b in zip(errs, errs[1:]):
+            order = math.log(a / b, 2)
+            self.assertAlmostEqual(order, 4.0, delta=0.15, msg=f"收敛阶偏离 4: {order}")
+
+    def test_fem_consistent_with_analytic(self):
+        """FEM 与 analytic 在同一采样网格上的数组应一致（相对误差 ≤ 1e-4）。"""
+        req = self.fem_req(n_points=51)
+        proc, res_fem = run_req(req)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        req["solver"]["method"] = "analytic"
+        proc, res_ana = run_req(req)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        a, f = res_ana["results"][0], res_fem["results"][0]
+        for key in ("M", "V", "w", "sigma"):
+            scale = max(max(abs(v) for v in a[key]), 1e-30)
+            for va, vf in zip(a[key], f[key]):
+                self.assertLessEqual(abs(vf - va), 1e-4 * scale, f"{key}: {vf} vs {va}")
+
+    def test_fem_error_handling_matches_analytic(self):
+        """FEM 下输入校验语义不变：continuous → E_UNSUPPORTED_TYPE；越界 x → E_INVALID_LOAD_X；退出码 2。"""
+        req = self.fem_req(type_="continuous")
+        proc, res = run_req(req)
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(res["error"]["code"], "E_UNSUPPORTED_TYPE")
+
+        req = self.fem_req(cases=[{"id": "LC2", "kind": "point", "P": 1000.0, "x": 25.0}])
+        proc, res = run_req(req)
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(res["results"][0]["error"]["code"], "E_INVALID_LOAD_X")
+
+    def test_fem_n_points_boundaries(self):
+        """FEM：n_points=5 与 10001 两个边界都应成功且数组长度一致。"""
+        for n in (5, 10001):
+            with self.subTest(n_points=n):
+                proc, res = run_req(self.fem_req(n_points=n))
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                r = res["results"][0]
+                for key in ("x", "M", "V", "w", "sigma"):
+                    self.assertEqual(len(r[key]), n, key)
 
 
 if __name__ == "__main__":

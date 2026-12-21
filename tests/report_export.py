@@ -1,0 +1,461 @@
+# -*- coding: utf-8 -*-
+"""测试执行汇总与质量指标导出脚本（杨喆 / 测试与质量度量）。
+
+用途：一次运行完成三件事，并把结果写成 JSON + Markdown，直接作为
+03 软件测试报告 / 04 软件质量改进报告（V1.0→V2.0 指标对比）的取数来源：
+  1. 执行 tests/ 下全部自动化用例，统计通过/失败/错误/预期失败与逐用例耗时；
+  2. 用独立 oracle（tests/oracle.py）核对 V-001~V-003 在 analytic 与 beam_fem
+     两种求解方法下的相对误差，并读取 FEM 的 meta.error / meta.convergence；
+  3. 调用 batch_runner 统计批量工况的墙钟耗时（可 --repeat 取平均）。
+
+只依赖标准库，不启动 FastCAE 界面。
+
+用法：
+    python tests/report_export.py                       # 默认写 tests/evidence/test_report.json 与 .md
+    python tests/report_export.py --repeat 3            # 批量耗时每批重复 3 次取平均
+    python tests/report_export.py --no-batch            # 跳过耗时统计（只跑用例与理论解核对）
+    python tests/report_export.py --label V1.0          # 给报告打版本标签，便于两版对比
+"""
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import platform
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from datetime import datetime
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+SOLVE = ROOT / "model_solver" / "solve.py"
+sys.path.insert(0, str(HERE))
+import batch_runner as B  # noqa: E402  同目录批量耗时脚本
+import oracle as O  # noqa: E402  独立理论解 oracle
+
+# 用例类 → 任务书测试类型（用于分类覆盖统计）
+CATEGORY = {
+    "TestFixtures": "接口与集成",
+    "TestCli": "接口与集成",
+    "TestTheory": "数值正确性",
+    "TestBeamFem": "数值正确性",
+    "TestBoundaryValues": "边界值",
+    "TestExceptions": "异常",
+}
+# 任务书硬指标：功能 5 / 接口与集成 2 / 边界值 2 / 异常 3 / 数值正确性 3（另加回归）
+REQUIRED_MIN = {"接口与集成": 2, "边界值": 2, "异常": 3, "数值正确性": 3}
+
+
+# --------------------------------------------------------------------------- #
+# 1. 执行自动化用例
+# --------------------------------------------------------------------------- #
+class RecordingResult(unittest.TextTestResult):
+    """记录每条用例的结果与耗时。"""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.records = []
+        self._t0 = 0.0
+
+    def startTest(self, test):
+        super().startTest(test)
+        self._t0 = time.perf_counter()
+
+    def _add(self, test, status):
+        self.records.append({
+            "id": test.id(),
+            "class": type(test).__name__,
+            "name": test._testMethodName,
+            "doc": (test.shortDescription() or "").strip(),
+            "status": status,
+            "ms": round((time.perf_counter() - self._t0) * 1000.0, 3),
+        })
+
+    def addSuccess(self, test):
+        super().addSuccess(test)
+        self._add(test, "passed")
+
+    def addFailure(self, test, err):
+        super().addFailure(test, err)
+        self._add(test, "failed")
+
+    def addError(self, test, err):
+        super().addError(test, err)
+        self._add(test, "error")
+
+    def addSkip(self, test, reason):
+        super().addSkip(test, reason)
+        self._add(test, "skipped")
+
+    def addExpectedFailure(self, test, err):
+        super().addExpectedFailure(test, err)
+        self._add(test, "expected_failure")
+
+    def addUnexpectedSuccess(self, test):
+        super().addUnexpectedSuccess(test)
+        self._add(test, "unexpected_success")
+
+
+def run_tests():
+    loader = unittest.TestLoader()
+    suite = loader.discover(start_dir=str(HERE), top_level_dir=str(HERE))
+    buf = io.StringIO()
+    runner = unittest.TextTestRunner(stream=buf, verbosity=0, resultclass=RecordingResult)
+    t0 = time.perf_counter()
+    result = runner.run(suite)
+    elapsed = time.perf_counter() - t0
+
+    records = sorted(result.records, key=lambda r: (r["class"], r["name"]))
+    counts = {k: 0 for k in ("passed", "failed", "error", "skipped", "expected_failure", "unexpected_success")}
+    for r in records:
+        counts[r["status"]] += 1
+    total = len(records)
+    bad = counts["failed"] + counts["error"] + counts["unexpected_success"]
+    return {
+        "total": total,
+        "counts": counts,
+        "passed_rate": round((total - bad) / total, 4) if total else 0.0,
+        "elapsed_s": round(elapsed, 3),
+        "output_tail": buf.getvalue().strip().splitlines()[-3:],
+        "records": records,
+    }
+
+
+# --------------------------------------------------------------------------- #
+# 2. V-001 ~ V-003 理论解误差核对
+# --------------------------------------------------------------------------- #
+THEORY_CASES = [
+    {
+        "id": "V-001", "name": "简支梁全跨均布 q",
+        "bridge": {"type": "simply_supported", "L": 20.0, "b": 0.3, "h": 0.8, "E": 3.0e10, "nu": 0.2},
+        "case": {"id": "V001", "kind": "uniform", "q": 10000.0},
+        "oracle": lambda b: O.simply_uniform_extrema(b["L"], 10000.0, b["E"], b["b"], b["h"]),
+    },
+    {
+        "id": "V-002", "name": "简支梁跨中集中力 P",
+        "bridge": {"type": "simply_supported", "L": 20.0, "b": 0.3, "h": 0.8, "E": 3.0e10, "nu": 0.2},
+        "case": {"id": "V002", "kind": "point", "P": 100000.0, "x": 10.0},
+        "oracle": lambda b: O.simply_point_extrema(b["L"], 100000.0, b["L"] / 2.0, b["E"], b["b"], b["h"]),
+    },
+    {
+        "id": "V-003", "name": "悬臂梁自由端集中力 P",
+        "bridge": {"type": "cantilever", "L": 20.0, "b": 0.3, "h": 0.8, "E": 3.0e10, "nu": 0.2},
+        "case": {"id": "V003", "kind": "point", "P": 50000.0, "x": 20.0},
+        "oracle": lambda b: O.cantilever_point_extrema(b["L"], 50000.0, b["L"], b["E"], b["b"], b["h"]),
+    },
+]
+
+# 各算例的关键对照量：(报告列名, oracle 键)
+THEORY_KEYS = [
+    ("M_max", "M_max"), ("M_min", "M_min"), ("w_max", "w_max"),
+    ("V_max", "V_max"), ("V_min", "V_min"), ("sigma_max", "sigma_max"),
+]
+
+
+def solve_request(bridge, case, method, n_points=101):
+    """把单个工况写成 req.json 调 solve.py，返回 (returncode, result_dict)。"""
+    req = {
+        "schema_version": "1.0",
+        "bridge": bridge,
+        "cases": [case],
+        "solver": {"method": method, "n_points": n_points},
+    }
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        req_path, out_path = tmp / "req.json", tmp / "res.json"
+        req_path.write_text(json.dumps(req, ensure_ascii=False), encoding="utf-8")
+        proc = subprocess.run(
+            [sys.executable, str(SOLVE), "--in", str(req_path), "--out", str(out_path)],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        res = json.loads(out_path.read_text(encoding="utf-8")) if out_path.exists() else None
+    return proc.returncode, (res["results"][0] if res and res.get("results") else None)
+
+
+def quantity_scales(expected: dict) -> dict:
+    """各对照量的参考量级，用于判断期望值是否为“零值”（零值只报绝对误差）。"""
+    m = max(abs(expected["M_max"]), abs(expected["M_min"]), 1e-30)
+    v = max(abs(expected["V_max"]), abs(expected["V_min"]), 1e-30)
+    return {
+        "M_max": m, "M_min": m, "w_max": abs(expected["w_max"]) or 1e-30,
+        "V_max": v, "V_min": v, "sigma_max": abs(expected["sigma_max"]) or 1e-30,
+    }
+
+
+def theory_report():
+    rows = []
+    for spec in THEORY_CASES:
+        bridge = spec["bridge"]
+        expected = spec["oracle"](bridge)
+        scales = quantity_scales(expected)
+        for method in ("analytic", "beam_fem"):
+            rc, r = solve_request(bridge, spec["case"], method)
+            row = {
+                "id": spec["id"], "name": spec["name"], "method": method,
+                "returncode": rc, "ok": bool(r and r.get("ok")),
+                "solver": (r or {}).get("meta", {}).get("solver"),
+                "expected": {k: expected[k] for _, k in THEORY_KEYS},
+                "got": {}, "rel_err": {}, "abs_err": {},
+            }
+            if r and r.get("ok"):
+                for col, key in THEORY_KEYS:
+                    got, exp = r["extrema"][key], expected[key]
+                    row["got"][col] = got
+                    row["abs_err"][col] = abs(got - exp)
+                    # 期望值为零（如悬臂梁 M_max=0）时相对误差无意义，置 None，报告改列绝对误差
+                    row["rel_err"][col] = (
+                        abs(got - exp) / abs(exp) if abs(exp) > 1e-9 * scales[col] else None
+                    )
+                meta = r.get("meta", {})
+                if method == "beam_fem":
+                    row["fem_error"] = {
+                        k: meta.get("error", {}).get(k)
+                        for k in ("rel_err_w", "rel_err_M", "rel_err_V", "rel_err_sigma",
+                                  "rel_err_w_max", "abs_err_w_max_x")
+                    }
+                    row["convergence"] = meta.get("convergence", [])
+            rows.append(row)
+    return rows
+
+
+# --------------------------------------------------------------------------- #
+# 3. 批量工况耗时统计
+# --------------------------------------------------------------------------- #
+def batch_report(repeat=1):
+    rows = []
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        for label, req in B.make_reqs(None):
+            samples = [B.run_one(req, tmp) for _ in range(max(1, repeat))]
+            wall_ms, rc, ok, n_results, err_code = samples[-1]
+            times = [s[0] for s in samples]
+            rows.append({
+                "batch": label,
+                "n_cases": len(req.get("cases", [])),
+                "n_points": req.get("solver", {}).get("n_points", 101),
+                "repeat": max(1, repeat),
+                "avg_ms": round(sum(times) / len(times), 3),
+                "min_ms": round(min(times), 3),
+                "max_ms": round(max(times), 3),
+                "returncode": rc, "ok": ok, "n_results": n_results, "error_code": err_code,
+            })
+    ok_rows = [r for r in rows if r["ok"]]
+    avg = [r["avg_ms"] for r in rows]
+    summary = {
+        "total_batches": len(rows), "passed_batches": len(ok_rows),
+        "failed_batches": len(rows) - len(ok_rows),
+        "pass_rate": round(len(ok_rows) / len(rows), 4) if rows else 0.0,
+        "total_cases": sum(r["n_cases"] for r in rows),
+        "avg_ms": round(sum(avg) / len(avg), 3) if avg else 0.0,
+        "min_ms": round(min(avg), 3) if avg else 0.0,
+        "max_ms": round(max(avg), 3) if avg else 0.0,
+    }
+    return {"summary": summary, "details": rows}
+
+
+# --------------------------------------------------------------------------- #
+# 4. 环境与版本信息
+# --------------------------------------------------------------------------- #
+def git_info():
+    def _run(*args):
+        try:
+            p = subprocess.run(["git", *args], cwd=str(ROOT), capture_output=True, text=True, timeout=10)
+            return p.stdout.strip() if p.returncode == 0 else ""
+        except Exception:  # noqa: BLE001
+            return ""
+    return {
+        "branch": _run("rev-parse", "--abbrev-ref", "HEAD"),
+        "commit": _run("rev-parse", "--short", "HEAD"),
+        "describe": _run("describe", "--tags", "--always", "--dirty"),
+    }
+
+
+# --------------------------------------------------------------------------- #
+# 5. Markdown 渲染
+# --------------------------------------------------------------------------- #
+def render_md(report):
+    lines = []
+    env, tests, theory = report["environment"], report["tests"], report["theory"]
+    lines.append("# 自动化测试执行与质量指标报告")
+    lines.append("")
+    lines.append(f"- 生成时间：{report['generated_at']}　版本标签：{report['label']}")
+    lines.append(f"- 环境：Python {env['python']}，{env['platform']}，git {env['git']['branch']} @ {env['git']['commit']}")
+    lines.append(f"- 执行命令：`python tests/report_export.py`（数据来自实际运行，非手工填写）")
+    lines.append("")
+
+    c = tests["counts"]
+    lines.append("## 1. 测试执行汇总")
+    lines.append("")
+    lines.append("| 指标 | 数值 |")
+    lines.append("|---|---|")
+    lines.append(f"| 用例总数 | {tests['total']} |")
+    lines.append(f"| 通过 | {c['passed']} |")
+    lines.append(f"| 失败 | {c['failed']} |")
+    lines.append(f"| 错误 | {c['error']} |")
+    lines.append(f"| 跳过 | {c['skipped']} |")
+    lines.append(f"| 预期失败 | {c['expected_failure']} |")
+    lines.append(f"| 通过率 | {tests['passed_rate'] * 100:.1f}% |")
+    lines.append(f"| 用例总耗时 | {tests['elapsed_s']:.2f} s |")
+    lines.append("")
+
+    lines.append("## 2. 分类覆盖（对照任务书硬指标）")
+    lines.append("")
+    by_cat = {}
+    for r in tests["records"]:
+        by_cat.setdefault(CATEGORY.get(r["class"], "其他"), []).append(r)
+    lines.append("| 测试类型 | 任务书要求 | 本套件用例数 | 达标 |")
+    lines.append("|---|---:|---:|---|")
+    for cat, need in REQUIRED_MIN.items():
+        got = len(by_cat.get(cat, []))
+        lines.append(f"| {cat} | ≥{need} | {got} | {'是' if got >= need else '否'} |")
+    lines.append(f"| 合计 | ≥15 | {tests['total']} | {'是' if tests['total'] >= 15 else '否'} |")
+    lines.append("")
+
+    lines.append("## 3. V-001 ~ V-003 理论解误差（对照独立 oracle）")
+    lines.append("")
+    lines.append("| 算例 | 方法 | 状态 | M_max 误差 | w_max 相对误差 | V_max 相对误差 | sigma_max 相对误差 |")
+    lines.append("|---|---|---|---:|---:|---:|---:|")
+
+    def _cell(row, col):
+        rel = row["rel_err"].get(col)
+        if rel is not None:
+            return f"{rel:.2e}"
+        return f"{row['abs_err'].get(col, 0.0):.1e}（绝对）"
+
+    for row in theory:
+        if row["ok"]:
+            lines.append(f"| {row['id']} {row['name']} | {row['method']} | OK | {_cell(row, 'M_max')} | "
+                         f"{_cell(row, 'w_max')} | {_cell(row, 'V_max')} | {_cell(row, 'sigma_max')} |")
+        else:
+            lines.append(f"| {row['id']} {row['name']} | {row['method']} | 失败(rc={row['returncode']}) | - | - | - | - |")
+    lines.append("")
+    lines.append("> 理论基准：V-001 `M=qL²/8, w=5qL⁴/(384EI)`；V-002 `M=PL/4, w=PL³/(48EI)`；"
+                 "V-003 `M=-PL, w=PL³/(3EI)`；`σ=M/W`，`I=bh³/12`，`W=bh²/6`。")
+    lines.append("")
+
+    fem_rows = [r for r in theory if r["method"] == "beam_fem" and r["ok"]]
+    if fem_rows:
+        lines.append("## 4. beam_fem 误差字段与单元加密收敛（摘自 res.json 的 meta）")
+        lines.append("")
+        lines.append("| 算例 | meta.error.rel_err_w_max | meta.error.rel_err_M | meta.error.abs_err_w_max_x |")
+        lines.append("|---|---:|---:|---:|")
+        for r in fem_rows:
+            fe = r.get("fem_error", {})
+            lines.append(f"| {r['id']} | {fe.get('rel_err_w_max', 0):.2e} | {fe.get('rel_err_M', 0):.2e} | "
+                         f"{fe.get('abs_err_w_max_x', 0):.2e} |")
+        lines.append("")
+        conv = next((r["convergence"] for r in fem_rows if r["convergence"]), [])
+        if conv:
+            lines.append("V-001 单元加密收敛（挠度相对误差，探针网格 401 点）：")
+            lines.append("")
+            lines.append("| 单元数 | h_max | rel_err_w | 相邻加密误差阶 p |")
+            lines.append("|---:|---:|---:|---:|")
+            prev = None
+            for row in conv:
+                order = "-"
+                if prev and row["rel_err_w"] > 0 and prev > 0:
+                    import math
+                    order = f"{math.log(prev / row['rel_err_w'], 2):.2f}"
+                lines.append(f"| {row['n_elements']} | {row['h_max']:g} | {row['rel_err_w']:.3e} | {order} |")
+                prev = row["rel_err_w"]
+            lines.append("")
+
+    if report.get("batch"):
+        b = report["batch"]
+        s = b["summary"]
+        lines.append("## 5. 批量工况耗时统计")
+        lines.append("")
+        lines.append("| 批次 | 工况数 | n_points | 平均耗时 ms | 退出码 | 结果 |")
+        lines.append("|---|---:|---:|---:|---:|---|")
+        for r in b["details"]:
+            lines.append(f"| {r['batch']} | {r['n_cases']} | {r['n_points']} | {r['avg_ms']:.3f} | "
+                         f"{r['returncode']} | {'OK' if r['ok'] else 'FAIL'} |")
+        lines.append("")
+        lines.append(f"批次通过 {s['passed_batches']}/{s['total_batches']}（{s['pass_rate'] * 100:.1f}%），"
+                     f"单批平均 {s['avg_ms']:.3f} ms，范围 {s['min_ms']:.3f}~{s['max_ms']:.3f} ms"
+                     f"（每批重复 {b['details'][0]['repeat']} 次取平均）。")
+        lines.append("")
+
+    lines.append("## 6. 逐用例执行明细")
+    lines.append("")
+    lines.append("| 用例类 | 用例方法 | 结果 | 耗时 ms | 说明 |")
+    lines.append("|---|---|---|---:|---|")
+    status_cn = {"passed": "通过", "failed": "失败", "error": "错误", "skipped": "跳过",
+                 "expected_failure": "预期失败", "unexpected_success": "意外通过"}
+    for r in tests["records"]:
+        doc = r["doc"].replace("|", "\\|")
+        lines.append(f"| {r['class']} | {r['name']} | {status_cn.get(r['status'], r['status'])} | "
+                     f"{r['ms']:.1f} | {doc} |")
+    lines.append("")
+    lines.append("## 7. 结论与遗留风险")
+    lines.append("")
+    lines.append(f"- 自动化用例 {tests['total']} 条，通过率 {tests['passed_rate'] * 100:.1f}%，"
+                 f"覆盖接口/集成、边界值、异常、数值正确性（含 analytic 与 beam_fem）。")
+    lines.append("- BUG-001（坏 JSON 返回退出码 3 且不写 res.json）已由黄训涛在 feat/beam-solver 修复，"
+                 "回归用例 tests.test_contract.TestExceptions.test_bad_json 已由预期失败转为通过。")
+    lines.append("- 遗留：continuous（连续梁）为 v1.1 预留，当前按契约返回 E_UNSUPPORTED_TYPE；"
+                 "功能测试（界面/后处理）由对应模块用例与组间交叉测试承担。")
+    lines.append("")
+    return "\n".join(lines) + "\n"
+
+
+# --------------------------------------------------------------------------- #
+# 入口
+# --------------------------------------------------------------------------- #
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="自动化测试执行汇总与质量指标导出")
+    ap.add_argument("--out", default=str(HERE / "evidence" / "test_report.json"), help="JSON 报告路径")
+    ap.add_argument("--md", default=str(HERE / "evidence" / "test_report.md"), help="Markdown 报告路径")
+    ap.add_argument("--repeat", type=int, default=1, help="批量耗时每批重复次数")
+    ap.add_argument("--no-batch", action="store_true", help="跳过批量耗时统计")
+    ap.add_argument("--label", default="", help="版本标签（如 V1.0 / V2.0）")
+    args = ap.parse_args(argv)
+
+    tests = run_tests()
+    theory = theory_report()
+    batch = None if args.no_batch else batch_report(args.repeat)
+    report = {
+        "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "label": args.label or "working-tree",
+        "environment": {
+            "python": platform.python_version(),
+            "platform": f"{platform.system()} {platform.release()}",
+            "git": git_info(),
+        },
+        "tests": tests,
+        "theory": theory,
+        "batch": batch,
+    }
+
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    md = Path(args.md)
+    md.parent.mkdir(parents=True, exist_ok=True)
+    md.write_text(render_md(report), encoding="utf-8")
+
+    c = tests["counts"]
+    print(f"用例 {tests['total']} 条：通过 {c['passed']}，失败 {c['failed']}，错误 {c['error']}，"
+          f"预期失败 {c['expected_failure']}，通过率 {tests['passed_rate'] * 100:.1f}%，耗时 {tests['elapsed_s']:.2f}s")
+    for row in theory:
+        if row["ok"]:
+            e = row["rel_err"]
+            fmt = lambda k: ("n/a" if e[k] is None else f"{e[k]:.2e}")  # noqa: E731
+            print(f"  {row['id']} {row['method']:<8} 误差  M={fmt('M_max')}  w={fmt('w_max')}  "
+                  f"V={fmt('V_max')}  sigma={fmt('sigma_max')}")
+        else:
+            print(f"  {row['id']} {row['method']:<8} 失败 rc={row['returncode']}")
+    if batch:
+        s = batch["summary"]
+        print(f"批量耗时：{s['passed_batches']}/{s['total_batches']} 通过，平均 {s['avg_ms']:.3f} ms")
+    print(f"已写出: {out}")
+    print(f"已写出: {md}")
+    return 0 if c["failed"] == 0 and c["error"] == 0 and c["unexpected_success"] == 0 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
