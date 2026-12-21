@@ -1,0 +1,764 @@
+# -*- coding: utf-8 -*-
+"""ui_params 参数/工况校验、命令行、本地表单与求解器联调测试。
+
+运行（在仓库根目录）：
+    python -m unittest discover -s ui_params/tests -v
+"""
+from __future__ import annotations
+
+import copy
+import json
+import math
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from ui_params import param_ui, presets, req_cli  # noqa: E402
+from ui_params.validator import (  # noqa: E402
+    E_INVALID_LOAD_X,
+    E_INVALID_VALUE,
+    E_MISSING_FIELD,
+    E_UNSUPPORTED_TYPE,
+    ValidationError,
+    build_request,
+    validate,
+)
+
+SOLVE = ROOT / "model_solver" / "solve.py"
+FIXTURES = ROOT / "fixtures"
+
+
+def base_raw():
+    return {
+        "schema_version": "1.0",
+        "project": "SPQ-2026-G08 梁桥受力分析",
+        "bridge": {
+            "type": "simply_supported",
+            "L": 20.0,
+            "b": 0.3,
+            "h": 0.8,
+            "E": 3.0e10,
+            "nu": 0.2,
+        },
+        "cases": [
+            {"id": "LC1", "name": "全跨均布", "kind": "uniform", "q": 10000.0},
+        ],
+        "solver": {"method": "analytic", "n_points": 11},
+    }
+
+
+def point_raw(**case_overrides):
+    raw = base_raw()
+    case = {"id": "LC2", "name": "跨中集中力", "kind": "point", "P": 100000.0, "x": 10.0}
+    case.update(case_overrides)
+    raw["cases"] = [case]
+    return raw
+
+
+def issues(raw):
+    return validate(raw)
+
+
+def codes(raw):
+    return [i.code for i in issues(raw)]
+
+
+def fields(raw):
+    return [i.field for i in issues(raw)]
+
+
+def run_cmd(args, cwd=ROOT):
+    return subprocess.run(
+        [sys.executable, *args],
+        cwd=str(cwd),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+
+
+class TestValidRequests(unittest.TestCase):
+    def test_all_presets_are_valid(self):
+        for name in presets.PRESETS:
+            with self.subTest(preset=name):
+                raw = presets.preset_raw(name)
+                self.assertEqual(validate(raw), [])
+                req = build_request(raw)
+                self.assertEqual(req["schema_version"], "1.0")
+                self.assertEqual(
+                    list(req.keys()),
+                    ["schema_version", "project", "bridge", "cases", "solver", "meta"],
+                )
+                self.assertGreaterEqual(len(req["cases"]), 1)
+                self.assertIn(req["bridge"]["type"], ("simply_supported", "cantilever"))
+                self.assertIsInstance(req["solver"]["n_points"], int)
+                self.assertTrue(math.isfinite(req["bridge"]["E"]))
+
+    def test_fixture_requests_round_trip_exactly(self):
+        """界面校验/规范化后的结构与只读样例 req_*.json 完全一致。"""
+        for name in ("req_simple_uniform.json", "req_simple_midpoint.json"):
+            with self.subTest(fixture=name):
+                raw = json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+                self.assertEqual(validate(raw), [])
+                self.assertEqual(build_request(raw), raw)
+
+    def test_defaults_when_optional_sections_missing(self):
+        raw = base_raw()
+        raw.pop("solver")
+        raw.pop("project")
+        del raw["bridge"]["nu"]
+        req = build_request(raw)
+        self.assertEqual(req["solver"], {"method": "analytic", "n_points": 101})
+        self.assertEqual(req["project"], "SPQ-2026-G08 梁桥受力分析")
+        self.assertNotIn("nu", req["bridge"])
+        self.assertEqual(req["meta"]["author"], "马法镇")
+
+    def test_numeric_strings_from_form_inputs_are_normalized(self):
+        raw = {
+            "schema_version": "1.0",
+            "bridge": {"type": "simply_supported", "L": "20", "b": "0.3", "h": "0.8", "E": "3e10", "nu": "0.2"},
+            "cases": [
+                {"id": "LC1", "kind": "uniform", "q": "10000"},
+                {"id": "LC2", "kind": "point", "P": "100000", "x": "10"},
+            ],
+            "solver": {"method": "analytic", "n_points": "11"},
+        }
+        self.assertEqual(validate(raw), [])
+        req = build_request(raw)
+        self.assertEqual(req["bridge"]["L"], 20.0)
+        self.assertEqual(req["bridge"]["E"], 3.0e10)
+        self.assertEqual(req["cases"][0]["q"], 10000.0)
+        self.assertEqual(req["cases"][1]["P"], 100000.0)
+        self.assertEqual(req["cases"][1]["x"], 10.0)
+        self.assertEqual(req["solver"]["n_points"], 11)
+        self.assertIsInstance(req["solver"]["n_points"], int)
+
+    def test_boundary_values_are_accepted(self):
+        # nu = 0 与靠近 0.5 的下侧
+        for nu in (0, 0.0, 0.499999):
+            with self.subTest(nu=nu):
+                raw = base_raw()
+                raw["bridge"]["nu"] = nu
+                self.assertEqual(validate(raw), [])
+                self.assertEqual(build_request(raw)["bridge"]["nu"], float(nu))
+        # x = 0 与 x = L
+        for x in (0.0, 20.0, 20):
+            with self.subTest(x=x):
+                self.assertEqual(validate(point_raw(x=x)), [])
+                self.assertEqual(build_request(point_raw(x=x))["cases"][0]["x"], float(x))
+        # n_points = 5 与 10001
+        for n in (5, 10001, 101.0, "101"):
+            with self.subTest(n_points=n):
+                raw = base_raw()
+                raw["solver"]["n_points"] = n
+                self.assertEqual(validate(raw), [])
+                self.assertIsInstance(build_request(raw)["solver"]["n_points"], int)
+        # id 长度 16，字符集边界
+        for cid in ("A", "L" * 16, "LC_1-a"):
+            with self.subTest(cid=cid):
+                raw = base_raw()
+                raw["cases"][0]["id"] = cid
+                self.assertEqual(validate(raw), [])
+
+    def test_meta_passthrough_and_empty_nu_omitted(self):
+        raw = base_raw()
+        raw["meta"] = {"author": "tester", "note": "评审", "extra": [1, 2]}
+        req = build_request(raw)
+        self.assertEqual(req["meta"], {"author": "tester", "note": "评审", "extra": [1, 2]})
+        raw = base_raw()
+        raw["bridge"]["nu"] = ""
+        req = build_request(raw)
+        self.assertNotIn("nu", req["bridge"])
+
+    def test_output_only_keeps_contract_keys(self):
+        raw = point_raw()
+        raw["cases"][0]["q"] = 10000.0  # point 工况多余的 q 不应带入输出
+        raw["cases"][0]["unknown"] = "x"
+        req = build_request(raw)
+        self.assertEqual(set(req["cases"][0]), {"id", "name", "kind", "P", "x"})
+
+        raw = base_raw()
+        raw["cases"][0]["P"] = 100.0
+        raw["cases"][0]["x"] = 1.0
+        req = build_request(raw)
+        self.assertEqual(set(req["cases"][0]), {"id", "name", "kind", "q"})
+
+    def test_beam_fem_method_is_accepted(self):
+        raw = base_raw()
+        raw["solver"]["method"] = "beam_fem"
+        self.assertEqual(validate(raw), [])
+        self.assertEqual(build_request(raw)["solver"]["method"], "beam_fem")
+
+
+class TestBridgeValidation(unittest.TestCase):
+    def test_positive_fields_reject_zero_and_negative(self):
+        for key in ("L", "b", "h", "E"):
+            for bad in (0, 0.0, -1, -0.001):
+                with self.subTest(key=key, value=bad):
+                    raw = base_raw()
+                    raw["bridge"][key] = bad
+                    found = issues(raw)
+                    self.assertEqual(len(found), 1)
+                    self.assertEqual(found[0].code, E_INVALID_VALUE)
+                    self.assertEqual(found[0].field, f"bridge.{key}")
+                    self.assertIn("大于 0", found[0].message)
+                    with self.assertRaises(ValidationError):
+                        build_request(raw)
+
+    def test_positive_fields_missing(self):
+        for key in ("L", "b", "h", "E"):
+            with self.subTest(key=key):
+                raw = base_raw()
+                del raw["bridge"][key]
+                found = issues(raw)
+                self.assertEqual([(i.field, i.code) for i in found], [(f"bridge.{key}", E_MISSING_FIELD)])
+
+    def test_positive_fields_reject_non_numeric_and_non_finite(self):
+        for key in ("L", "b", "h", "E"):
+            # 空白 / None 视为未填写
+            for blank in ("", "   ", None):
+                with self.subTest(key=key, blank=blank):
+                    raw = base_raw()
+                    raw["bridge"][key] = blank
+                    found = issues(raw)
+                    self.assertEqual([(i.field, i.code) for i in found], [(f"bridge.{key}", E_MISSING_FIELD)])
+            for bad in ("abc", True, float("nan"), float("inf"), "NaN", "1e999", [1]):
+                with self.subTest(key=key, value=bad):
+                    raw = base_raw()
+                    raw["bridge"][key] = bad
+                    found = issues(raw)
+                    self.assertEqual(len(found), 1)
+                    self.assertEqual(found[0].code, E_INVALID_VALUE)
+                    self.assertEqual(found[0].field, f"bridge.{key}")
+
+    def test_nu_out_of_range_or_invalid(self):
+        for bad in (-0.001, -1, 0.5, 0.500001, 1):
+            with self.subTest(nu=bad):
+                raw = base_raw()
+                raw["bridge"]["nu"] = bad
+                found = issues(raw)
+                self.assertEqual(len(found), 1)
+                self.assertEqual(found[0].code, E_INVALID_VALUE)
+                self.assertEqual(found[0].field, "bridge.nu")
+                self.assertIn("0 ≤ nu < 0.5", found[0].message)
+        for bad in ("abc", True, float("nan"), float("inf"), [0.2]):
+            with self.subTest(nu=bad):
+                raw = base_raw()
+                raw["bridge"]["nu"] = bad
+                found = issues(raw)
+                self.assertEqual([(i.field, i.code) for i in found], [("bridge.nu", E_INVALID_VALUE)])
+
+    def test_continuous_is_unsupported_with_contract_code(self):
+        raw = base_raw()
+        raw["bridge"]["type"] = "continuous"
+        found = issues(raw)
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0].code, E_UNSUPPORTED_TYPE)
+        self.assertEqual(found[0].field, "bridge.type")
+        self.assertIn("v1.1", found[0].message)
+
+    def test_unknown_or_missing_type(self):
+        raw = base_raw()
+        raw["bridge"]["type"] = "truss"
+        self.assertEqual(codes(raw), [E_INVALID_VALUE])
+        raw = base_raw()
+        del raw["bridge"]["type"]
+        self.assertEqual(codes(raw), [E_MISSING_FIELD])
+
+    def test_bridge_missing_or_wrong_type(self):
+        raw = base_raw()
+        del raw["bridge"]
+        found = issues(raw)
+        self.assertIn((("bridge"), E_MISSING_FIELD), [(i.field, i.code) for i in found])
+        raw = base_raw()
+        raw["bridge"] = ["not", "an", "object"]
+        found = issues(raw)
+        self.assertEqual([(i.field, i.code) for i in found], [("bridge", E_INVALID_VALUE)])
+
+    def test_schema_version_must_be_1_0(self):
+        raw = base_raw()
+        raw["schema_version"] = "2.0"
+        found = issues(raw)
+        self.assertEqual([(i.field, i.code) for i in found], [("schema_version", E_INVALID_VALUE)])
+
+    def test_non_object_root(self):
+        for bad in ([], "text", 3, None):
+            with self.subTest(bad=bad):
+                found = issues(bad)
+                self.assertEqual(found[0].code, "E_INVALID_JSON")
+
+
+class TestCaseValidation(unittest.TestCase):
+    def test_cases_empty_or_missing(self):
+        raw = base_raw()
+        raw["cases"] = []
+        found = issues(raw)
+        self.assertEqual([(i.field, i.code) for i in found], [("cases", E_MISSING_FIELD)])
+        self.assertIn("至少", found[0].message)
+
+        raw = base_raw()
+        del raw["cases"]
+        self.assertEqual([(i.field, i.code) for i in issues(raw)], [("cases", E_MISSING_FIELD)])
+
+        raw = base_raw()
+        raw["cases"] = {"id": "LC1"}
+        self.assertEqual([(i.field, i.code) for i in issues(raw)], [("cases", E_INVALID_VALUE)])
+
+    def test_case_item_not_object(self):
+        raw = base_raw()
+        raw["cases"] = ["LC1"]
+        found = issues(raw)
+        self.assertEqual([(i.field, i.code) for i in found], [("cases[0]", E_INVALID_VALUE)])
+
+    def test_uniform_missing_q_and_non_positive_q(self):
+        raw = base_raw()
+        del raw["cases"][0]["q"]
+        found = issues(raw)
+        self.assertEqual([(i.field, i.code) for i in found], [("cases[0].q", E_MISSING_FIELD)])
+
+        for bad in (0, 0.0, -1, -10000):
+            with self.subTest(q=bad):
+                raw = base_raw()
+                raw["cases"][0]["q"] = bad
+                found = issues(raw)
+                self.assertEqual([(i.field, i.code) for i in found], [("cases[0].q", E_INVALID_VALUE)])
+                self.assertIn("q", found[0].message)
+
+        for bad in ("abc", "nan", float("nan"), float("inf"), True, [1]):
+            with self.subTest(q=bad):
+                raw = base_raw()
+                raw["cases"][0]["q"] = bad
+                found = issues(raw)
+                self.assertEqual(found[0].code, E_INVALID_VALUE)
+                self.assertEqual(found[0].field, "cases[0].q")
+
+        for blank in ("", "  ", None):
+            with self.subTest(q=blank):
+                raw = base_raw()
+                raw["cases"][0]["q"] = blank
+                found = issues(raw)
+                self.assertEqual([(i.field, i.code) for i in found], [("cases[0].q", E_MISSING_FIELD)])
+
+    def test_point_missing_P_or_x(self):
+        raw = point_raw()
+        del raw["cases"][0]["P"]
+        found = issues(raw)
+        self.assertEqual([(i.field, i.code) for i in found], [("cases[0].P", E_MISSING_FIELD)])
+
+        raw = point_raw()
+        del raw["cases"][0]["x"]
+        found = issues(raw)
+        self.assertEqual([(i.field, i.code) for i in found], [("cases[0].x", E_MISSING_FIELD)])
+
+        raw = point_raw()
+        raw["cases"][0]["P"] = ""
+        self.assertEqual([(i.field, i.code) for i in issues(raw)], [("cases[0].P", E_MISSING_FIELD)])
+
+        # 两者都缺 → 两条问题都报出
+        raw = point_raw()
+        del raw["cases"][0]["P"]
+        del raw["cases"][0]["x"]
+        self.assertEqual(
+            {(i.field, i.code) for i in issues(raw)},
+            {("cases[0].P", E_MISSING_FIELD), ("cases[0].x", E_MISSING_FIELD)},
+        )
+
+    def test_point_non_positive_P(self):
+        for bad in (0, -1, -100000):
+            with self.subTest(P=bad):
+                found = issues(point_raw(P=bad))
+                self.assertEqual([(i.field, i.code) for i in found], [("cases[0].P", E_INVALID_VALUE)])
+
+    def test_point_x_out_of_range(self):
+        for bad in (-0.001, -1, 20.0001, 25, 100):
+            with self.subTest(x=bad):
+                found = issues(point_raw(x=bad))
+                self.assertEqual([(i.field, i.code) for i in found], [("cases[0].x", E_INVALID_LOAD_X)])
+                self.assertIn("超出梁长范围", found[0].message)
+
+        found = issues(point_raw(x="abc"))
+        self.assertEqual([(i.field, i.code) for i in found], [("cases[0].x", E_INVALID_VALUE)])
+
+        # 非简支桥型同样以该桥型的 L 判定
+        raw = point_raw(x=25.0)
+        raw["bridge"]["type"] = "cantilever"
+        self.assertEqual([(i.field, i.code) for i in issues(raw)], [("cases[0].x", E_INVALID_LOAD_X)])
+
+    def test_kind_missing_or_invalid(self):
+        raw = base_raw()
+        del raw["cases"][0]["kind"]
+        found = issues(raw)
+        self.assertEqual([(i.field, i.code) for i in found], [("cases[0].kind", E_MISSING_FIELD)])
+
+        raw = base_raw()
+        raw["cases"][0]["kind"] = "distributed"
+        found = issues(raw)
+        self.assertEqual([(i.field, i.code) for i in found], [("cases[0].kind", E_INVALID_VALUE)])
+
+    def test_id_rules(self):
+        # 缺失 / 空
+        for missing in (None, "", "   "):
+            with self.subTest(missing=missing):
+                raw = base_raw()
+                if missing is None:
+                    del raw["cases"][0]["id"]
+                else:
+                    raw["cases"][0]["id"] = missing
+                found = issues(raw)
+                self.assertIn(("cases[0].id", E_MISSING_FIELD), [(i.field, i.code) for i in found])
+
+        # 格式不合法
+        for bad in ("A" * 17, "LC 1", "工况1", "LC.1", "LC/1", "LC@1", 123, "LC\n1"):
+            with self.subTest(bad=bad):
+                raw = base_raw()
+                raw["cases"][0]["id"] = bad
+                found = issues(raw)
+                self.assertEqual([(i.field, i.code) for i in found], [("cases[0].id", E_INVALID_VALUE)])
+
+    def test_duplicate_case_ids(self):
+        raw = base_raw()
+        raw["cases"] = [
+            {"id": "LC1", "kind": "uniform", "q": 10000.0},
+            {"id": "LC2", "kind": "uniform", "q": 5000.0},
+            {"id": "LC1", "kind": "point", "P": 1000.0, "x": 5.0},
+        ]
+        found = issues(raw)
+        self.assertEqual([(i.field, i.code) for i in found], [("cases[2].id", E_INVALID_VALUE)])
+        self.assertIn("重复", found[0].message)
+        self.assertIn("LC1", found[0].message)
+        self.assertIn("第 1 个工况", found[0].message)
+
+    def test_name_must_be_text_when_present(self):
+        raw = base_raw()
+        raw["cases"][0]["name"] = 123
+        found = issues(raw)
+        self.assertEqual([(i.field, i.code) for i in found], [("cases[0].name", E_INVALID_VALUE)])
+
+    def test_collects_multiple_issues_at_once(self):
+        raw = {
+            "schema_version": "1.0",
+            "bridge": {"type": "simply_supported", "L": -1, "b": 0, "h": 0.8, "E": -3e10, "nu": 0.6},
+            "cases": [],
+            "solver": {"method": "fdm", "n_points": 3},
+        }
+        found = issues(raw)
+        pairs = {(i.field, i.code) for i in found}
+        self.assertEqual(
+            pairs,
+            {
+                ("bridge.L", E_INVALID_VALUE),
+                ("bridge.b", E_INVALID_VALUE),
+                ("bridge.E", E_INVALID_VALUE),
+                ("bridge.nu", E_INVALID_VALUE),
+                ("cases", E_MISSING_FIELD),
+                ("solver.method", E_INVALID_VALUE),
+                ("solver.n_points", E_INVALID_VALUE),
+            },
+        )
+
+    def test_invalid_point_still_reports_kind_and_id(self):
+        raw = base_raw()
+        raw["cases"] = [{"id": "LC9", "kind": "point", "P": 0, "x": 99}]
+        self.assertEqual(
+            {(i.field, i.code) for i in issues(raw)},
+            {("cases[0].P", E_INVALID_VALUE), ("cases[0].x", E_INVALID_LOAD_X)},
+        )
+
+
+class TestSolverValidation(unittest.TestCase):
+    def test_n_points_out_of_range(self):
+        for bad in (4, 0, -1, 10002, 100000):
+            with self.subTest(n_points=bad):
+                raw = base_raw()
+                raw["solver"]["n_points"] = bad
+                found = issues(raw)
+                self.assertEqual([(i.field, i.code) for i in found], [("solver.n_points", E_INVALID_VALUE)])
+
+    def test_n_points_must_be_integer(self):
+        for bad in (11.5, "11.5", "abc", True, [11]):
+            with self.subTest(n_points=bad):
+                raw = base_raw()
+                raw["solver"]["n_points"] = bad
+                found = issues(raw)
+                self.assertEqual([(i.field, i.code) for i in found], [("solver.n_points", E_INVALID_VALUE)])
+
+    def test_method_invalid_or_solver_wrong_type(self):
+        raw = base_raw()
+        raw["solver"]["method"] = "fdm"
+        found = issues(raw)
+        self.assertEqual([(i.field, i.code) for i in found], [("solver.method", E_INVALID_VALUE)])
+
+        raw = base_raw()
+        raw["solver"] = ["analytic"]
+        found = issues(raw)
+        self.assertEqual([(i.field, i.code) for i in found], [("solver", E_INVALID_VALUE)])
+
+
+class TestCommandLine(unittest.TestCase):
+    def test_list_presets(self):
+        proc = run_cmd(["ui_params/req_cli.py", "--list-presets"])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        for name in presets.PRESETS:
+            self.assertIn(name, proc.stdout)
+
+    def test_presets_export_and_solver_accepts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            for name in presets.PRESETS:
+                with self.subTest(preset=name):
+                    out = tmp / f"req_{name}.json"
+                    proc = run_cmd(["ui_params/req_cli.py", "--preset", name, "--out", str(out)])
+                    self.assertEqual(proc.returncode, 0, proc.stderr)
+                    self.assertIn("[OK]", proc.stdout)
+                    self.assertTrue(out.exists())
+                    req = json.loads(out.read_text(encoding="utf-8"))
+                    self.assertEqual(req, build_request(presets.preset_raw(name)))
+
+                    res_path = tmp / f"res_{name}.json"
+                    solved = run_cmd([
+                        "model_solver/solve.py", "--in", str(out), "--out", str(res_path),
+                    ])
+                    self.assertEqual(solved.returncode, 0, solved.stderr)
+                    res = json.loads(res_path.read_text(encoding="utf-8"))
+                    self.assertTrue(res["ok"])
+                    self.assertEqual(len(res["results"]), len(req["cases"]))
+                    self.assertTrue(all(r["ok"] for r in res["results"]))
+
+    def test_invalid_spec_exits_2_and_writes_nothing(self):
+        raw = base_raw()
+        raw["bridge"]["L"] = -1.0
+        raw["cases"] = []
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            spec = tmp / "spec.json"
+            spec.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+            out = tmp / "req.json"
+            proc = run_cmd(["ui_params/req_cli.py", "--spec", str(spec), "--out", str(out)])
+            self.assertEqual(proc.returncode, 2)
+            self.assertFalse(out.exists())
+            self.assertIn("校验失败", proc.stderr)
+            self.assertIn("bridge.L", proc.stderr)
+            self.assertIn("cases", proc.stderr)
+
+    def test_bad_json_spec_exits_2(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            spec = tmp / "bad.json"
+            spec.write_text("{not json", encoding="utf-8")
+            out = tmp / "req.json"
+            proc = run_cmd(["ui_params/req_cli.py", "--spec", str(spec), "--out", str(out)])
+            self.assertEqual(proc.returncode, 2)
+            self.assertFalse(out.exists())
+            self.assertIn("不是合法的 JSON", proc.stderr)
+
+    def test_check_fixture_passes(self):
+        proc = run_cmd(["ui_params/req_cli.py", "--check", "fixtures/req_simple_uniform.json"])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("校验通过", proc.stdout)
+
+    def test_check_invalid_exits_2(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            raw = base_raw()
+            raw["bridge"]["nu"] = 0.5
+            path = Path(tmp) / "req.json"
+            path.write_text(json.dumps(raw), encoding="utf-8")
+            proc = run_cmd(["ui_params/req_cli.py", "--check", str(path)])
+            self.assertEqual(proc.returncode, 2)
+            self.assertIn("bridge.nu", proc.stderr)
+
+
+class TestExamples(unittest.TestCase):
+    EXAMPLES = ROOT / "ui_params" / "examples"
+
+    def load(self, name):
+        return json.loads((self.EXAMPLES / name).read_text(encoding="utf-8"))
+
+    def test_valid_examples_run_through_solver(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            for name in ("valid_cantilever_tip.json", "valid_boundary.json"):
+                with self.subTest(example=name):
+                    raw = self.load(name)
+                    self.assertEqual(validate(raw), [])
+                    out = tmp / ("req_" + name)
+                    res = tmp / ("res_" + name)
+                    export = run_cmd(["ui_params/req_cli.py", "--spec", str(self.EXAMPLES / name), "--out", str(out)])
+                    self.assertEqual(export.returncode, 0, export.stderr)
+                    solved = run_cmd(["model_solver/solve.py", "--in", str(out), "--out", str(res)])
+                    self.assertEqual(solved.returncode, 0, solved.stderr)
+                    payload = json.loads(res.read_text(encoding="utf-8"))
+                    self.assertTrue(payload["ok"])
+                    self.assertTrue(all(r["ok"] for r in payload["results"]))
+
+    def test_invalid_example_reports_all_expected_rules(self):
+        raw = self.load("invalid_multi_errors.json")
+        found = issues(raw)
+        pairs = {(i.field, i.code) for i in found}
+        self.assertEqual(
+            pairs,
+            {
+                ("bridge.type", E_UNSUPPORTED_TYPE),
+                ("bridge.nu", E_INVALID_VALUE),
+                ("cases[0].q", E_INVALID_VALUE),
+                ("cases[1].id", E_INVALID_VALUE),
+                ("cases[1].x", E_INVALID_LOAD_X),
+                ("solver.n_points", E_INVALID_VALUE),
+            },
+        )
+        # 问题清单一次性全部给出，且不生成 req.json
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "req.json"
+            proc = run_cmd(["ui_params/req_cli.py", "--spec", str(self.EXAMPLES / "invalid_multi_errors.json"), "--out", str(out)])
+            self.assertEqual(proc.returncode, 2)
+            self.assertFalse(out.exists())
+            self.assertIn("共 6 项问题", proc.stderr)
+
+
+def http_request(url, payload=None, raw_body=None, method=None):
+    if raw_body is not None:
+        data = raw_body
+    elif payload is not None:
+        data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    else:
+        data = None
+    request = urllib.request.Request(url, data=data, method=method or ("POST" if data is not None else "GET"))
+    if data is not None:
+        request.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            return response.status, response.headers.get("Content-Type", ""), response.read()
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.headers.get("Content-Type", ""), exc.read()
+
+
+class TestWebUI(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        cls.tmp_path = Path(cls._tmp.name)
+        cls.output_path = cls.tmp_path / "out" / "req.json"
+        cls.server = param_ui.make_server("127.0.0.1", 0, output_path=cls.output_path)
+        cls.port = cls.server.server_address[1]
+        cls.base = f"http://127.0.0.1:{cls.port}"
+        cls.thread = threading.Thread(target=cls.server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join(timeout=5)
+        cls._tmp.cleanup()
+
+    def test_index_page(self):
+        status, ctype, body = http_request(self.base + "/")
+        self.assertEqual(status, 200)
+        self.assertIn("text/html", ctype)
+        html = body.decode("utf-8")
+        self.assertIn("参数与工况设置", html)
+        self.assertIn("bridge.type", html)
+        self.assertIn("/api/export", html)
+
+    def test_bootstrap_contains_fields_and_placeholder(self):
+        status, ctype, body = http_request(self.base + "/api/bootstrap")
+        self.assertEqual(status, 200)
+        self.assertIn("application/json", ctype)
+        data = json.loads(body.decode("utf-8"))
+        keys = [f["key"] for f in data["bridge_fields"]]
+        self.assertEqual(keys, ["L", "b", "h", "E", "nu"])
+        types = {t["value"]: t for t in data["bridge_types"]}
+        self.assertTrue(types["simply_supported"]["enabled"])
+        self.assertTrue(types["cantilever"]["enabled"])
+        self.assertFalse(types["continuous"]["enabled"])
+        self.assertIn("simple_uniform", data["presets"])
+        placeholder = data["placeholder"]
+        self.assertTrue(placeholder["ok"])
+        self.assertEqual(placeholder["source"], "fixtures/res_simple_uniform.json")
+        self.assertAlmostEqual(placeholder["extrema"]["M_max"], 500000.0)
+
+    def test_fixture_result_endpoint(self):
+        status, _, body = http_request(self.base + "/api/fixture-result")
+        self.assertEqual(status, 200)
+        data = json.loads(body.decode("utf-8"))
+        self.assertTrue(data["ok"])
+        self.assertEqual(set(data["extrema"]), {
+            "M_max", "M_max_x", "M_min", "M_min_x", "V_max", "V_min",
+            "w_max", "w_max_x", "sigma_max",
+        })
+
+    def test_validate_valid_and_invalid(self):
+        raw = presets.preset_raw("combo")
+        status, _, body = http_request(self.base + "/api/validate", payload=raw)
+        self.assertEqual(status, 200)
+        data = json.loads(body.decode("utf-8"))
+        self.assertTrue(data["ok"])
+        self.assertEqual(data["req"], build_request(raw))
+        self.assertEqual(data["issues"], [])
+
+        bad = base_raw()
+        bad["cases"] = [{"id": "LC1", "kind": "point", "P": 1000.0, "x": 25.0}]
+        status, _, body = http_request(self.base + "/api/validate", payload=bad)
+        self.assertEqual(status, 200)
+        data = json.loads(body.decode("utf-8"))
+        self.assertFalse(data["ok"])
+        self.assertIsNone(data["req"])
+        self.assertEqual(data["issues"][0]["code"], E_INVALID_LOAD_X)
+        self.assertEqual(data["issues"][0]["field"], "cases[0].x")
+        self.assertIn("超出梁长范围", data["issues"][0]["message"])
+
+    def test_export_invalid_writes_nothing(self):
+        if self.output_path.exists():
+            self.output_path.unlink()
+        bad = base_raw()
+        bad["bridge"]["L"] = 0
+        status, _, body = http_request(self.base + "/api/export", payload=bad)
+        self.assertEqual(status, 200)
+        data = json.loads(body.decode("utf-8"))
+        self.assertFalse(data["ok"])
+        self.assertEqual(data["issues"][0]["field"], "bridge.L")
+        self.assertFalse(self.output_path.exists())
+
+    def test_export_valid_writes_req_and_solver_accepts(self):
+        raw = presets.preset_raw("combo")
+        status, _, body = http_request(self.base + "/api/export", payload=raw)
+        self.assertEqual(status, 200)
+        data = json.loads(body.decode("utf-8"))
+        self.assertTrue(data["ok"], data)
+        self.assertEqual(data["req"], build_request(raw))
+        self.assertTrue(self.output_path.exists())
+        written = json.loads(self.output_path.read_text(encoding="utf-8"))
+        self.assertEqual(written, build_request(raw))
+
+        res_path = self.tmp_path / "res_combo.json"
+        proc = run_cmd(["model_solver/solve.py", "--in", str(self.output_path), "--out", str(res_path)])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        res = json.loads(res_path.read_text(encoding="utf-8"))
+        self.assertTrue(res["ok"])
+        self.assertEqual([r["case_id"] for r in res["results"]], ["LC1", "LC2", "LC3", "LC4"])
+
+    def test_malformed_and_unknown(self):
+        status, _, body = http_request(self.base + "/api/export", raw_body=b"{bad json", method="POST")
+        self.assertEqual(status, 400)
+        data = json.loads(body.decode("utf-8"))
+        self.assertFalse(data["ok"])
+        self.assertEqual(data["issues"][0]["code"], "E_INVALID_JSON")
+        self.assertIn("不是合法 JSON", data["issues"][0]["message"])
+
+        status, _, _ = http_request(self.base + "/api/not-exist", payload={})
+        self.assertEqual(status, 404)
+        status, _, _ = http_request(self.base + "/nope")
+        self.assertEqual(status, 404)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
