@@ -3,6 +3,6 @@
 
 对外只产出一份符合 docs/data_contract.md v1.0 的 req.json。
 """
-from .validator import Issue, ValidationError, build_request, validate
+from .validator import Issue, ValidationError, build_request, validate, validate_form
 
-__all__ = ["Issue", "ValidationError", "build_request", "validate"]
+__all__ = ["Issue", "ValidationError", "build_request", "validate", "validate_form"]

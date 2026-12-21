@@ -98,11 +98,12 @@ def main(argv=None) -> int:
         if error:
             print(f"[错误] {error}", file=sys.stderr)
             return 2
-        issues = validate(raw)
+        # --check 针对已有 req.json：严格口径，与 model_solver/solve.py 入口校验一致
+        issues = validate(raw, strict=True)
         if issues:
             print_issues(issues, f"{check_path} 校验未通过")
             return 2
-        req = build_request(raw)
+        req = build_request(raw, strict=True)
         print(f"[OK] 校验通过：{check_path}")
         print(f"     {summarize_request(req)}")
         return 0
