@@ -4,7 +4,7 @@
 
 - 课程要求：见《工程软件过程与质量课程设计要求.pdf》（群文件）
 - 仓库：<https://github.com/wpb0589/spq-course-design-2026>（public；`main` 已启用 `protect-main` 规则集：必须经 PR 合入且至少 1 名**非作者** Approve，禁止删除与强推）
-- 当前基线：`main` @ `dee27a1`（2026-12-21），各模块交付物均已合入，详见下文“当前状态”
+- 当前基线：`main` @ `11ce8f5`（2026-12-21），各模块交付物均已合入，详见下文“当前状态”
 
 ## 快速开始（任何成员克隆后先跑这两条）
 
@@ -18,7 +18,7 @@ python -m unittest discover -s tests
 其他模块测试：
 
 ```bat
-python -m unittest discover -s ui_params/tests        :: 47 个用例
+python -m unittest discover -s ui_params/tests        :: 49 个用例
 python -m unittest discover -s post_export/tests -t .  :: 29 个用例
 ```
 
@@ -27,7 +27,7 @@ python -m unittest discover -s post_export/tests -t .  :: 29 个用例
 | 模块 / 事项 | 状态 |
 |---|---|
 | `model_solver/` 求解器 | 解析解基线 + `beam_fem` 2 节点 Euler-Bernoulli 梁单元有限元内核；V-001~V-003 验证与单元加密收敛报告可复现；仅依赖 Python 标准库 |
-| `ui_params/` 参数/工况与校验 | 校验核心、CLI、本地 Web 表单、47 项测试已合入；`req_cli.py` 可生成合法 `req.json` |
+| `ui_params/` 参数/工况与校验 | 校验核心、CLI、本地 Web 表单、49 项测试已合入（`--check` 严格口径已与 `solve.py` 对齐）；`req_cli.py` 可生成合法 `req.json` |
 | `post_export/` 后处理与导出 | 结果读取校验、SVG 曲线与极值标注、CSV 导出、6 类异常用例、29 项测试已合入；`fastcae/` 为 `FITKPlotWindow` 对接源码（未编译，待集成） |
 | `tests/` 测试与度量 | 53 条自动化用例（接口与集成 5、边界值 16、异常 10、数值正确性 22，覆盖 analytic 与 `beam_fem`）、独立 oracle、批量耗时统计、报告导出与交叉测试模板已合入；执行证据见 `tests/evidence/` |
 | `plugin_core/` FastCAE 骨架 | `AppBeamBridge` 33 工程 sln 已生成本机可编译 `FITKCore`/`FITKAppFramework`/`AppBeamBridge`；`-nogui` 端到端回归通过（fixtures 输出一致，忽略 `meta.elapsed_ms`）；主窗口当前为自带 `BeamBridgeMainWindow` 骨架 |
@@ -41,13 +41,14 @@ python -m unittest discover -s post_export/tests -t .  :: 29 个用例
 |---|---|---|
 | `docs/data_contract.md` | 组长维护 | **接口契约 v1.0**：`req.json` / `res.json` 字段、单位、符号、错误码，所有模块的唯一依据 |
 | `docs/01_需求与设计说明书.md`、`docs/质量计划.md` | 组长统稿 / 编制 | 需求与设计说明书初稿、质量计划（供设计评审①评审） |
+| `docs/02_软件评审报告.md` | 马法镇主笔 | 02 软件评审报告模板（设计评审①、代码评审②记录与 R-xxx 台账，现场填写） |
 | `docs/d1_morning_checklist.md` | 组长维护 | D1 上午操作清单与并行开工验收标准 |
 | `docs/env_setup.md` | 组长维护 | 本地环境准备：Qt 5.14.2、VS Build Tools、FastCAE 源码与子模块 |
 | `docs/collaboration_guide.md` | 组长维护 | 小组协作流程指南（分工、协作流程、分支约定、测试要求；与 Word 版同步） |
 | `fixtures/` | 只读，全员遵守 | 联调样例：`req_simple_uniform.json` / `res_simple_uniform.json`、`req_simple_midpoint.json` / `res_simple_midpoint.json` |
 | `model_solver/` | 黄训涛 | 求解器与命令行入口 `solve.py`（解析解基线 + `beam_fem` 梁单元有限元内核）、`verify_convergence.py` 与验证报告 |
 | `plugin_core/` | 王鹏博（组长） | FastCAE 应用 `AppBeamBridge` 骨架、主流程（读 `req.json` → 调 `solve.py` → 读 `res.json`）、`-nogui` 回归、部署/构建脚本与集成打包 |
-| `ui_params/` | 马法镇 | 参数与工况表单/CLI、输入校验与 `req.json` 生成（47 项模块测试） |
+| `ui_params/` | 马法镇 | 参数与工况表单/CLI、输入校验与 `req.json` 生成（49 项模块测试） |
 | `post_export/` | 王嘉程 | 结果读取校验、SVG 曲线与极值标注、CSV 导出、运行期异常处理；`fastcae/` 为 `FITKPlotWindow` 对接源码（待编译，29 项模块测试） |
 | `tests/` | 杨喆 | 53 条自动化用例、独立理论解 oracle、批量耗时统计、测试报告导出与交叉测试模板 |
 
