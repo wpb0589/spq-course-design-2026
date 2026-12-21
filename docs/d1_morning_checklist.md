@@ -10,7 +10,7 @@
 | 样例文件 | ✅ 已生成 | `fixtures/req_simple_uniform.json` / `res_simple_uniform.json`、`fixtures/req_simple_midpoint.json` / `res_simple_midpoint.json` |
 | 求解器独立入口（桩） | ✅ 已能跑 | `python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/res.json`，支持简支/悬臂的均布与集中力解析解，含可选 `--vtk` |
 | 契约与理论基准测试 | ✅ 11 个用例全过 | `python -m unittest discover -s tests`；含 V-001 / V-002 / V-003、越界、连续梁未支持等 |
-| 各模块边界说明 | ✅ 已建 | `plugin_core/README.md`（成员 1）、`ui_params/README.md`（成员 2）、`post_export/README.md`（成员 4）、`tests/`（成员 5）、`model_solver/`（成员 3） |
+| 各模块边界说明 | ✅ 已建 | `plugin_core/README.md`（王鹏博）、`ui_params/README.md`（马法镇）、`post_export/README.md`（王嘉程）、`tests/`（杨喆）、`model_solver/`（黄训涛） |
 | Qt 5.14.2 | ✅ 已装 | `C:\Qt\5.14.2\msvc2017_64`，`qmake -v` 输出 Qt 5.14.2；smoke 工程与 `FITKCore.dll` 已编译验证 |
 | FastCAE 源码子模块 | ✅ 已拉 | `D:\FastCAE\FastCAECodeBase` 一级 50/50，`APPRadioss` 嵌套 34/34 |
 | 示例解决方案 | ✅ 已生成 | `output/APPRadioss_sln/APPRadioss.sln`（42 个工程），用作建 `AppBeamBridge` 的参照 |
@@ -43,23 +43,23 @@
 ## 2. 上午 1~2 小时：组长主持的三件“冻结”事（其余人旁听、当场确认）
 
 1. **逐字段过一遍 `docs/data_contract.md`**：确认 `req.json` / `res.json` 字段、单位、正负号（`w` 向下为正、`M` 下缘受拉为正、`V=dM/dx`、`sigma=M/W`）。有异议当场改，**改完再散会**；散会后改动只能走 PR + 群通知。
-2. **认领样例与桩**：全员确认以 `fixtures/` 四个文件为唯一联调数据；成员 3 确认 `model_solver/solve.py` 的 CLI 签名 `--in/--out/--vtk` 与退出码 `0/2/3` 不变；成员 1 确认调用方式为外部进程驱动。
-3. **确认各线独立可跑**：成员 2 能仅凭契约写出 `req.json`；成员 4 能仅凭 `res_simple_uniform.json` 画图/导出；成员 5 能仅凭公式写 oracle；三条线都**不需要等**成员 1/3 的代码。
+2. **认领样例与桩**：全员确认以 `fixtures/` 四个文件为唯一联调数据；黄训涛确认 `model_solver/solve.py` 的 CLI 签名 `--in/--out/--vtk` 与退出码 `0/2/3` 不变；王鹏博确认调用方式为外部进程驱动。
+3. **确认各线独立可跑**：马法镇能仅凭契约写出 `req.json`；王嘉程能仅凭 `res_simple_uniform.json` 画图/导出；杨喆能仅凭公式写 oracle；三条线都**不需要等**王鹏博/黄训涛的代码。
 
 ## 3. 上午收尾：各线“开工就绪”验收标准（下午起并行）
 
 | 成员 | 上午产出的验收物 | 下午第一条分支（建议名） |
 |---|---|---|
-| 1 组长 | 复制 `APPRadioss` 结构建 `FITK_Apps\AppBeamBridge`（去 Radioss 子工程）、改名 `Create_BeamBridge_Sln.bat`、生成 sln；`plugin_core` 骨架可启动空主窗口 | `feat/app-skeleton` |
-| 2 界面/工况 | 按 `ui_params/README.md` 列好表单字段与校验规则清单；先用独立脚本/最小界面产出合法 `req.json` | `feat/param-ui` |
-| 3 求解/驱动 | 确认 `solve.py` 桩输出与 `fixtures/res_*.json` 一致；列好 FEM 内核替换计划（单元刚度、组装、回代） | `feat/beam-solver` |
-| 4 后处理 | 用 `res_simple_uniform.json` 读出曲线数据并画出/导出 CSV 原型（可先用独立脚本验证） | `feat/post-plot` |
-| 5 测试/质量 | 把 `tests/test_contract.py` 扩成 ≥15 用例清单（边界值、异常、并发/耗时）；准备组间交叉测试对接人 | `test/test-cases` |
+| 王鹏博（组长） | 复制 `APPRadioss` 结构建 `FITK_Apps\AppBeamBridge`（去 Radioss 子工程）、改名 `Create_BeamBridge_Sln.bat`、生成 sln；`plugin_core` 骨架可启动空主窗口 | `feat/app-skeleton` |
+| 马法镇（界面/工况） | 按 `ui_params/README.md` 列好表单字段与校验规则清单；先用独立脚本/最小界面产出合法 `req.json` | `feat/param-ui` |
+| 黄训涛（求解/驱动） | 确认 `solve.py` 桩输出与 `fixtures/res_*.json` 一致；列好 FEM 内核替换计划（单元刚度、组装、回代） | `feat/beam-solver` |
+| 王嘉程（后处理） | 用 `res_simple_uniform.json` 读出曲线数据并画出/导出 CSV 原型（可先用独立脚本验证） | `feat/post-plot` |
+| 杨喆（测试/质量） | 把 `tests/test_contract.py` 扩成 ≥15 用例清单（边界值、异常、并发/耗时）；准备组间交叉测试对接人 | `test/test-cases` |
 
 ## 4. 会议与提交纪律（上午宣布、全程执行）
 
 - 提交规范：`feat(scope): ...` / `fix(scope): ...` / `docs(scope): ...` / `test(scope): ...`。
 - 每人只改自己目录；公共文件（`docs/`、`fixtures/`、根 `README.md`、`.gitignore`、主 `.pro`）只能通过 PR 修改，合并需另一人 Approve。
-- 代码评审结对：成员 2 ↔ 成员 4，成员 3 ↔ 成员 5，组长主审架构与集成日。
+- 代码评审结对：马法镇 ↔ 王嘉程，黄训涛 ↔ 杨喆，组长主审架构与集成日。
 - 每日下班前（建议 21:30）群里同步三条：今天做了什么、明天做什么、被什么卡住（@ 对应人）。
 - 缺陷编号 `BUG-xxx` / 评审项 `R-xxx` 填进 Issue 与对应报告，一物一号。

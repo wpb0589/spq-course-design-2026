@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""数据契约与解析解基线测试（D1 骨架，成员 5 负责扩充为完整用例集）。
+"""数据契约与解析解基线测试（D1 骨架，杨喆负责扩充为完整用例集）。
 
 运行: python -m unittest discover -s tests -v
 """
@@ -34,6 +34,15 @@ def run_req(req, vtk=False):
         return proc, res
 
 
+def strip_elapsed(case):
+    """忽略随运行波动的 meta.elapsed_ms，再比较其余结果字段。"""
+    case = json.loads(json.dumps(case))
+    meta = case.get("meta")
+    if isinstance(meta, dict):
+        meta.pop("elapsed_ms", None)
+    return case
+
+
 def base_req(type_="simply_supported", cases=None, n_points=11):
     return {
         "schema_version": "1.0",
@@ -54,7 +63,8 @@ class TestFixtures(unittest.TestCase):
                     proc, got = run_solver(req, out)
                 self.assertEqual(proc.returncode, 0, proc.stderr)
                 self.assertTrue(got["ok"], got)
-                self.assertEqual(got["results"], expected["results"])
+                self.assertEqual([strip_elapsed(c) for c in got["results"]],
+                                 [strip_elapsed(c) for c in expected["results"]])
 
     def test_result_arrays_shape(self):
         res = json.loads((FIXTURES / "res_simple_uniform.json").read_text(encoding="utf-8"))
@@ -70,7 +80,7 @@ class TestFixtures(unittest.TestCase):
 
 
 class TestTheory(unittest.TestCase):
-    """V-001 / V-002 / V-003 解析解基准（成员 5 的 oracle 起点）。"""
+    """V-001 / V-002 / V-003 解析解基准（杨喆的 oracle 起点）。"""
 
     L, b, h, E = 20.0, 0.3, 0.8, 3.0e10
     I = b * h ** 3 / 12.0

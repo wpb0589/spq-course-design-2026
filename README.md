@@ -21,11 +21,11 @@ python -m unittest discover -s tests
 | `docs/data_contract.md` | 组长维护 | **接口契约 v1.0**：`req.json` / `res.json` 字段、单位、符号、错误码，所有模块的唯一依据 |
 | `docs/d1_morning_checklist.md` | 组长维护 | D1 上午操作清单与并行开工验收标准 |
 | `fixtures/` | 只读，全员遵守 | 联调样例：`req_simple_uniform.json` / `res_simple_uniform.json`、`req_simple_midpoint.json` / `res_simple_midpoint.json` |
-| `model_solver/` | 成员 3 | 求解器与命令行入口 `solve.py`（当前为解析解桩实现，D2 替换为梁单元有限元内核） |
-| `plugin_core/` | 成员 1 | FastCAE 应用 `AppBeamBridge` 骨架、主流程、集成打包 |
-| `ui_params/` | 成员 2 | 参数与工况界面、输入校验，输出 `req.json` |
-| `post_export/` | 成员 4 | 曲线/云图、极值标注、CSV 导出、运行期异常处理 |
-| `tests/` | 成员 5 | 契约测试、理论解 oracle、回归与耗时统计 |
+| `model_solver/` | 黄训涛 | 求解器与命令行入口 `solve.py`（当前为解析解桩实现，D2 替换为梁单元有限元内核） |
+| `plugin_core/` | 王鹏博（组长） | FastCAE 应用 `AppBeamBridge` 骨架、主流程、集成打包 |
+| `ui_params/` | 马法镇 | 参数与工况界面、输入校验，输出 `req.json` |
+| `post_export/` | 王嘉程 | 曲线/云图、极值标注、CSV 导出、运行期异常处理 |
+| `tests/` | 杨喆 | 契约测试、理论解 oracle、回归与耗时统计 |
 
 ## 数据流（所有模块通过文件解耦，可并行开发）
 
@@ -43,7 +43,7 @@ python -m unittest discover -s tests
 - 缺陷编号 `BUG-xxx`，评审意见 `R-xxx`，与 Issue 一一对应。
 - 版本标签：D3 末打 `v1.0`，D6 末打 `v2.0`。
 
-## 理论验证基准（成员 5 的 oracle）
+## 理论验证基准（杨喆的 oracle）
 
 | 编号 | 工况 | 闭式解 |
 |---|---|---|

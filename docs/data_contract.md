@@ -1,6 +1,6 @@
 # 数据契约（data_contract v1.0）
 
-本文件冻结梁桥求解链路各模块之间的输入输出格式。**接口一旦冻结，改字段/改单位/改符号必须走 PR 并在群里通知全员**；否则界面（成员 2）、后处理（成员 4）、测试（成员 5）的工作都要返工。
+本文件冻结梁桥求解链路各模块之间的输入输出格式。**接口一旦冻结，改字段/改单位/改符号必须走 PR 并在群里通知全员**；否则界面（马法镇）、后处理（王嘉程）、测试（杨喆）的工作都要返工。
 
 适用范围：`ui_params`（产出 `req.json`）→ `model_solver`（读取 `req.json`，产出 `res.json`）→ `post_export`（读取 `res.json`）→ `tests`（读两份文件做校验与理论对比）。
 
@@ -119,7 +119,7 @@ python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/res
 
 - 不启动 FastCAE 界面也能独立运行，这是并行开发与自动化测试的基础。
 - FastCAE 侧 `BeamSolverDriver` 通过外部进程驱动调用同一条命令，只认 `req.json` / `res.json`，不直接依赖求解器内部函数。
-- 成员 4 的 `post_export` 只读 `res.json` 与 `req.json`，不依赖求解器内部数据结构；成员 5 的测试直接 import 或子进程调用本入口。
+- 王嘉程的 `post_export` 只读 `res.json` 与 `req.json`，不依赖求解器内部数据结构；杨喆的测试直接 import 或子进程调用本入口。
 
 ## 5. 样例文件（只读，全员以它们为准）
 

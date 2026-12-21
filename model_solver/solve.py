@@ -6,9 +6,9 @@
     python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/res.json [--vtk out/res.vtu]
 
 说明:
-- 这是成员 3 在 D1 提供的“可独立运行的桩入口”，先覆盖 simply_supported 与 cantilever
+- 这是黄训涛在 D1 提供的“可独立运行的桩入口”，先覆盖 simply_supported 与 cantilever
   的 right 解析解（uniform / point），用来冻结接口、跑通链路、给后处理与测试提供样例。
-- 后续 D2 由成员 3 替换/扩展为 2 节点 Euler-Bernoulli 梁单元有限元内核（support continuous 等），
+- 后续 D2 由黄训涛替换/扩展为 2 节点 Euler-Bernoulli 梁单元有限元内核（support continuous 等），
   命令行参数与 JSON 字段保持不变。
 - 单位、符号约定见 docs/data_contract.md：m / N / Pa；x 从左端 0 到 L；
   w 向下为正；M 下缘受拉为正；V = dM/dx；sigma = M/W，W = b*h^2/6。
