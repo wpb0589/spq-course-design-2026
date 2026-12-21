@@ -1,0 +1,463 @@
+# -*- coding: utf-8 -*-
+"""
+res.json 读取、校验与极值整理（只依赖标准库）。
+
+设计要点：
+- 全局错误（文件缺失、JSON 损坏、顶层 ok=false 等）抛出 PostExportError，
+  错误信息均为中文可读说明，并带稳定的错误码，供 CLI / FastCAE 侧统一展示。
+- 单个工况失败（ok=false、数组长度不一致等）不中断整体流程：
+  记录中文警告到 LoadResult.warnings，跳过该工况，其余工况继续。 
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+ARRAY_FIELDS: Tuple[str, ...] = ("x", "M", "V", "w", "sigma")
+
+EXTREMA_KEYS: Tuple[str, ...] = (
+    "M_max",
+    "M_max_x",
+    "M_min",
+    "M_min_x",
+    "V_max",
+    "V_min",
+    "w_max",
+    "w_max_x",
+    "sigma_max",
+)
+
+# 便于界面显示的工况/字段中文名
+FIELD_LABELS: Dict[str, str] = {
+    "x": "位置 x",
+    "M": "弯矩 M",
+    "V": "剪力 V",
+    "w": "挠度 w",
+    "sigma": "应力 sigma",
+}
+
+
+class PostExportError(Exception):
+    """后处理输入/输出错误基类，message 为中文可读提示。"""
+
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+    def __str__(self) -> str:  # pragma: no cover - 简单转发
+        return self.message
+
+
+class CaseDataError(PostExportError):
+    """单个工况数据错误（内部使用，由加载器转为警告并跳过该工况）。"""
+
+
+@dataclass
+class CaseData:
+    """单个成功工况的曲线数据与极值。"""
+
+    case_id: str
+    x: List[float]
+    M: List[float]
+    V: List[float]
+    w: List[float]
+    sigma: List[float]
+    extrema: Dict[str, float]
+    meta: Dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def n_points(self) -> int:
+        return len(self.x)
+
+    @property
+    def M_max(self) -> float:
+        return self.extrema["M_max"]
+
+    @property
+    def M_max_x(self) -> float:
+        return self.extrema["M_max_x"]
+
+    @property
+    def M_min(self) -> float:
+        return self.extrema["M_min"]
+
+    @property
+    def M_min_x(self) -> float:
+        return self.extrema["M_min_x"]
+
+    @property
+    def V_max(self) -> float:
+        return self.extrema["V_max"]
+
+    @property
+    def V_min(self) -> float:
+        return self.extrema["V_min"]
+
+    @property
+    def w_max(self) -> float:
+        return self.extrema["w_max"]
+
+    @property
+    def w_max_x(self) -> float:
+        return self.extrema["w_max_x"]
+
+    @property
+    def sigma_max(self) -> float:
+        return self.extrema["sigma_max"]
+
+    @property
+    def sigma_max_x(self) -> float:
+        """sigma_max 对应位置：契约未提供 sigma_max_x，按采样点 |sigma| 最大处确定。"""
+        if "sigma_max_x" in self.extrema:
+            return self.extrema["sigma_max_x"]
+        idx = max(range(len(self.sigma)), key=lambda i: abs(self.sigma[i]))
+        return self.x[idx]
+
+    @property
+    def V_max_x(self) -> float:
+        return self.extrema.get("V_max_x", self.x[max(range(len(self.V)), key=lambda i: self.V[i])])
+
+    @property
+    def V_min_x(self) -> float:
+        return self.extrema.get("V_min_x", self.x[min(range(len(self.V)), key=lambda i: self.V[i])])
+
+
+@dataclass
+class LoadResult:
+    """整份 res.json 的读取结果。"""
+
+    path: str
+    schema_version: str
+    bridge: Dict[str, Any]
+    cases: List[CaseData] = field(default_factory=list)
+    warnings: List[str] = field(default_factory=list)
+    meta: Dict[str, Any] = field(default_factory=dict)
+    total_cases: int = 0
+
+    @property
+    def skipped_cases(self) -> int:
+        return max(0, self.total_cases - len(self.cases))
+
+
+def _is_number(value: Any) -> bool:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    return math.isfinite(float(value))
+
+
+def _format_error_obj(error: Any) -> str:
+    """把 res.json 的 error 对象转成中文说明。"""
+    if isinstance(error, dict):
+        code = str(error.get("code") or "E_UNKNOWN")
+        message = str(error.get("message") or "").strip()
+        if message:
+            return "错误码 {}：{}".format(code, message)
+        return "错误码 {}".format(code)
+    if isinstance(error, str) and error.strip():
+        return error.strip()
+    return "未提供错误详情"
+
+
+def _read_text(path: Path) -> str:
+    if path.is_dir():
+        raise PostExportError(
+            "E_FILE_NOT_FOUND",
+            "结果文件路径指向的是文件夹而不是文件：{}。请指定 res.json 文件。".format(path),
+        )
+    try:
+        raw = path.read_bytes()
+    except FileNotFoundError:
+        raise PostExportError(
+            "E_FILE_NOT_FOUND",
+            "结果文件不存在：{}。请确认求解已完成，或检查结果文件路径是否正确。".format(path),
+        )
+    except PermissionError:
+        raise PostExportError(
+            "E_FILE_READ_FAILED",
+            "没有权限读取结果文件：{}。请检查文件权限或是否被其他程序占用。".format(path),
+        )
+    except OSError as exc:
+        raise PostExportError(
+            "E_FILE_READ_FAILED",
+            "读取结果文件失败：{}（{}）。请检查磁盘与文件状态。".format(path, exc),
+        )
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise PostExportError(
+            "E_INVALID_JSON",
+            "结果文件不是有效的 UTF-8 文本，可能已损坏：{}。请重新运行求解生成结果文件。".format(path),
+        )
+
+
+def _parse_json(text: str, path: Path) -> Any:
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise PostExportError(
+            "E_INVALID_JSON",
+            "结果文件 JSON 格式损坏，无法解析：{}（第 {} 行第 {} 列：{}）。"
+            "请重新运行求解，或检查文件是否写入完整。".format(path, exc.lineno, exc.colno, exc.msg),
+        )
+    except RecursionError:
+        raise PostExportError(
+            "E_INVALID_JSON",
+            "结果文件 JSON 嵌套层级过深，无法解析：{}。请检查文件内容是否正确。".format(path),
+        )
+
+
+def _derive_extrema(
+    x: List[float],
+    M: List[float],
+    V: List[float],
+    w: List[float],
+    sigma: List[float],
+) -> Dict[str, float]:
+    """按采样点推导极值（仅在 extrema 缺失/非法时作为兜底）。"""
+    i_mmax = max(range(len(M)), key=lambda i: M[i])
+    i_mmin = min(range(len(M)), key=lambda i: M[i])
+    i_vmax = max(range(len(V)), key=lambda i: V[i])
+    i_vmin = min(range(len(V)), key=lambda i: V[i])
+    i_wmax = max(range(len(w)), key=lambda i: w[i])
+    i_smax = max(range(len(sigma)), key=lambda i: abs(sigma[i]))
+    return {
+        "M_max": float(M[i_mmax]),
+        "M_max_x": float(x[i_mmax]),
+        "M_min": float(M[i_mmin]),
+        "M_min_x": float(x[i_mmin]),
+        "V_max": float(V[i_vmax]),
+        "V_max_x": float(x[i_vmax]),
+        "V_min": float(V[i_vmin]),
+        "V_min_x": float(x[i_vmin]),
+        "w_max": float(w[i_wmax]),
+        "w_max_x": float(x[i_wmax]),
+        "sigma_max": float(abs(sigma[i_smax])),
+        "sigma_max_x": float(x[i_smax]),
+    }
+
+
+def _build_extrema(
+    raw_extrema: Any,
+    x: List[float],
+    M: List[float],
+    V: List[float],
+    w: List[float],
+    sigma: List[float],
+) -> Tuple[Dict[str, float], List[str]]:
+    """优先采用契约给出的精确 extrema，缺失字段按采样点兜底并给出警告。"""
+    derived = _derive_extrema(x, M, V, w, sigma)
+    warnings: List[str] = []
+    extrema: Dict[str, float] = dict(derived)
+    if isinstance(raw_extrema, dict):
+        missing: List[str] = []
+        for key in EXTREMA_KEYS:
+            value = raw_extrema.get(key)
+            if _is_number(value):
+                extrema[key] = float(value)
+            else:
+                missing.append(key)
+        # 可选扩展字段：若后续契约补充 sigma_max_x 则直接使用
+        for key in ("sigma_max_x", "V_max_x", "V_min_x"):
+            value = raw_extrema.get(key)
+            if _is_number(value):
+                extrema[key] = float(value)
+        if missing:
+            warnings.append(
+                "extrema 缺少或包含非法字段（{}），已按采样点重新计算。".format("、".join(missing))
+            )
+    else:
+        warnings.append("缺少 extrema 字段，已按采样点重新计算极值。")
+    return extrema, warnings
+
+
+def _validate_arrays(raw: Dict[str, Any], case_id: str) -> Dict[str, List[float]]:
+    missing = [f for f in ARRAY_FIELDS if f not in raw]
+    if missing:
+        raise CaseDataError(
+            "E_MISSING_FIELD",
+            "工况 {} 缺少字段：{}，无法绘图或导出 CSV".format(case_id, "、".join(missing)),
+        )
+
+    arrays: Dict[str, List[float]] = {}
+    for field_name in ARRAY_FIELDS:
+        value = raw[field_name]
+        if not isinstance(value, list):
+            raise CaseDataError(
+                "E_INVALID_VALUE",
+                "工况 {} 的字段 {} 应为数值数组，实际类型为 {}".format(
+                    case_id, field_name, type(value).__name__
+                ),
+            )
+        if len(value) < 2:
+            raise CaseDataError(
+                "E_INVALID_VALUE",
+                "工况 {} 的字段 {} 只有 {} 个采样点，至少需要 2 个才能绘制曲线".format(
+                    case_id, field_name, len(value)
+                ),
+            )
+        numbers: List[float] = []
+        for index, item in enumerate(value):
+            if not _is_number(item):
+                raise CaseDataError(
+                    "E_INVALID_VALUE",
+                    "工况 {} 的字段 {} 第 {} 个元素不是有效数值：{!r}".format(
+                        case_id, field_name, index + 1, item
+                    ),
+                )
+            numbers.append(float(item))
+        arrays[field_name] = numbers
+
+    lengths = {f: len(arrays[f]) for f in ARRAY_FIELDS}
+    if len(set(lengths.values())) != 1:
+        detail = "，".join("{}={}".format(f, lengths[f]) for f in ARRAY_FIELDS)
+        raise CaseDataError(
+            "E_ARRAY_LENGTH_MISMATCH",
+            "工况 {} 数组长度不一致（{}），无法绘图或导出 CSV".format(case_id, detail),
+        )
+
+    x_values = arrays["x"]
+    for index in range(len(x_values) - 1):
+        if x_values[index] >= x_values[index + 1]:
+            raise CaseDataError(
+                "E_INVALID_VALUE",
+                "工况 {} 的 x 坐标未按严格递增顺序排列（第 {} 个点 x={:g}，第 {} 个点 x={:g}）".format(
+                    case_id, index + 1, x_values[index], index + 2, x_values[index + 1]
+                ),
+            )
+    return arrays
+
+
+def _parse_case(raw: Any, index: int) -> Tuple[Optional[CaseData], List[str]]:
+    """解析单个工况；失败时返回 (None, [中文警告])，不抛出到加载器外。"""
+    case_label = "第 {} 个工况".format(index + 1)
+    if not isinstance(raw, dict):
+        return None, ["{}格式错误：应为 JSON 对象，已跳过。".format(case_label)]
+
+    case_id = str(raw.get("case_id") or "CASE_{}".format(index + 1))
+    warnings: List[str] = []
+
+    if raw.get("ok") is False:
+        desc = _format_error_obj(raw.get("error"))
+        warnings.append(
+            "工况 {} 计算失败，已跳过（{}）。其余工况继续处理。".format(case_id, desc)
+        )
+        return None, warnings
+
+    try:
+        arrays = _validate_arrays(raw, case_id)
+        extrema, ext_warnings = _build_extrema(
+            raw.get("extrema"),
+            arrays["x"],
+            arrays["M"],
+            arrays["V"],
+            arrays["w"],
+            arrays["sigma"],
+        )
+    except CaseDataError as exc:
+        prefix = "工况 {} ".format(case_id)
+        if exc.message.startswith(prefix):
+            warnings.append("{}，已跳过。".format(exc.message))
+        else:
+            warnings.append("{}已跳过：{}。".format(prefix, exc.message))
+        return None, warnings
+
+    for message in ext_warnings:
+        warnings.append("工况 {}：{}".format(case_id, message))
+
+    meta = raw.get("meta") if isinstance(raw.get("meta"), dict) else {}
+    case = CaseData(
+        case_id=case_id,
+        x=arrays["x"],
+        M=arrays["M"],
+        V=arrays["V"],
+        w=arrays["w"],
+        sigma=arrays["sigma"],
+        extrema=extrema,
+        meta=meta,
+    )
+    return case, warnings
+
+
+def load_result_file(path: str | Path) -> LoadResult:
+    """
+    读取并校验 res.json。
+
+    - 全局错误抛出 PostExportError（中文 message）。
+    - 单工况错误转为 LoadResult.warnings 并跳过该工况。
+    """
+    path_obj = Path(path)
+    text = _read_text(path_obj)
+    data = _parse_json(text, path_obj)
+
+    if not isinstance(data, dict):
+        raise PostExportError(
+            "E_INVALID_SCHEMA",
+            "结果文件顶层应为 JSON 对象，实际为 {}，无法读取。".format(type(data).__name__),
+        )
+
+    if data.get("ok") is False:
+        raise PostExportError(
+            "E_TOP_LEVEL_NOT_OK",
+            "结果文件标记求解失败（ok=false，{}）。请根据错误提示修正输入后重新求解。".format(
+                _format_error_obj(data.get("error"))
+            ),
+        )
+    if "ok" not in data:
+        raise PostExportError(
+            "E_MISSING_FIELD",
+            "结果文件缺少顶层字段 ok，无法确认求解状态。请重新运行求解生成完整结果文件。",
+        )
+
+    results = data.get("results")
+    if not isinstance(results, list):
+        raise PostExportError(
+            "E_MISSING_FIELD",
+            "结果文件缺少 results 数组（或类型错误），无法读取工况结果。",
+        )
+
+    bridge = data.get("bridge") if isinstance(data.get("bridge"), dict) else {}
+    meta = data.get("meta") if isinstance(data.get("meta"), dict) else {}
+    load_result = LoadResult(
+        path=str(path_obj),
+        schema_version=str(data.get("schema_version") or ""),
+        bridge=bridge,
+        meta=meta,
+        total_cases=len(results),
+    )
+
+    if not results:
+        load_result.warnings.append("结果文件 results 为空，没有可展示的工况。")
+        return load_result
+
+    for index, raw_case in enumerate(results):
+        case, warnings = _parse_case(raw_case, index)
+        load_result.warnings.extend(warnings)
+        if case is not None:
+            load_result.cases.append(case)
+
+    if not load_result.cases:
+        load_result.warnings.append("结果文件中没有可用的工况数据，未生成图表与 CSV。")
+
+    return load_result
+
+
+def summarize_case(case: CaseData) -> str:
+    """生成中文工况摘要（供 CLI / 控制台 / 文档演示使用）。"""
+    return (
+        "工况 {cid}：M_max={m:.4e} N·m @ x={mx:.2f} m；"
+        "w_max={w:.4e} m @ x={wx:.2f} m；"
+        "sigma_max={s:.4e} Pa @ x={sx:.2f} m".format(
+            cid=case.case_id,
+            m=case.M_max,
+            mx=case.M_max_x,
+            w=case.w_max,
+            wx=case.w_max_x,
+            s=case.sigma_max,
+            sx=case.sigma_max_x,
+        )
+    )

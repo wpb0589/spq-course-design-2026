@@ -1,10 +1,115 @@
 # post_export/ — 结果展示与导出（王嘉程负责）
 
-读取 `res.json`（以及 `req.json` 做工况名/参数显示），完成图表、极值标注、CSV 导出与运行期异常提示。
+读取 `res.json`（以及 `req.json` 做工况名/参数显示），完成图表、极值标注、CSV 导出与运行期异常提示。字段、单位与正负号以 `docs/data_contract.md` v1.0 为准（**只读 `res.json`，不修改 `fixtures/`、`docs/`**）。
 
-- D1 下午即可开工：**只依赖 `fixtures/res_simple_uniform.json`**，不等待求解器真实现。
-- FastCAE 内展示：用 `FITKPlotWindow`（`FITKXYPlotWindow` + `FITKXYCurveDrawManager`）画 `M(x)`、`V(x)`、`w(x)` 曲线并标 `extrema`；表格摘要显示 `M_max`、`M_min`、`w_max`、`sigma_max`。
-- 独立可跑通标准：写一个只依赖标准库的导出/检查函数，能把 `res.json` 转成 CSV（列：`x,M,V,w,sigma`）并检查数组长度一致；FastCAE 侧再用同样字段对接。
-- 异常处理（至少 3 个用例）：`res.json` 缺失、JSON 损坏、某工况 `ok=false` 或数组长度不一致 → 用中文提示写入控制台（`FITKMessage` / `FITKCompMessageWidget`），不得崩溃。
-- 对外输入只有 `res.json`；字段与符号以 `docs/data_contract.md` 为准。
-- 配对代码评审：与 `ui_params/`（马法镇）互审。
+## 1. 目录结构
+
+```text
+post_export/
+├── README.md                    # 本文件：用法、输出、异常用例、对接说明
+├── __init__.py
+├── post_export.py               # 独立入口（只依赖标准库）：读 res.json -> 校验 -> CSV + SVG
+├── results.py                   # res.json 读取/校验、极值整理、中文错误（PostExportError）
+├── csv_writer.py                # CSV 导出：列固定 x,M,V,w,sigma
+├── svg_plot.py                  # SVG 曲线绘制：M(x)、V(x)、w(x)、sigma(x)，极值标注
+├── run_error_cases.py           # 异常用例演示脚本（中文提示、不崩溃）
+├── tests/
+│   ├── __init__.py
+│   └── test_post_export.py      # 29 个单元测试（unittest，标准库）
+├── testcases/                   # 异常用例集（见 testcases/README.md）
+│   ├── README.md
+│   ├── bad_json.json            # E-02 JSON 损坏（截断）
+│   ├── ok_false.json            # E-03a 顶层 ok=false
+│   ├── array_length_mismatch.json  # E-03b 数组长度不一致
+│   ├── case_failed.json         # E-03c 单工况 ok=false（其余工况继续）
+│   └── missing_field.json       # E-04 缺少字段 sigma
+└── fastcae/                     # FastCAE 侧 FITKPlotWindow 对接源码（未在本机编译，见其 README）
+    ├── FITKPostExportData.h/.cpp
+    ├── FITKPostExportWidget.h/.cpp
+    ├── post_export.pri
+    └── README.md
+```
+
+## 2. 快速开始（只依赖标准库，无需装 matplotlib / Qt）
+
+在仓库根目录执行：
+
+```bat
+:: ① 用样例结果生成 CSV + 4 张曲线图（输出到 out/post_export/）
+python post_export/post_export.py --res fixtures/res_simple_uniform.json --outdir out/post_export
+
+:: ② 运行全部单元测试（29 个，全部通过）
+python -m unittest discover -s post_export/tests -t . -v
+
+:: ③ 演示 3 类异常用例（中文提示、退出码 2、不崩溃）
+python post_export/run_error_cases.py
+```
+
+命令行参数：
+
+| 参数 | 说明 |
+|---|---|
+| `--res <path>` | 必填，结果文件 `res.json` 路径 |
+| `--outdir <dir>` | 输出目录，默认 `out/post_export` |
+| `--case <case_id>` | 只导出指定工况（默认全部） |
+| `--no-plot` / `--no-csv` | 跳过 SVG 图表 / CSV 导出 |
+
+退出码：`0` 全部成功；`2` 输入异常或存在被跳过的工况（如 E-01~E-04）；`3` 输出文件写入失败。所有异常均输出中文提示，不抛未捕获异常。
+
+## 3. 输出文件（以 `fixtures/res_simple_uniform.json` 的 `LC1` 为例）
+
+| 文件 | 内容 |
+|---|---|
+| `LC1.csv` | 列头固定 `x,M,V,w,sigma`，每行一个采样点（11 行数据）；数值用 12 位有效数字，去二进制浮点尾差。 |
+| `LC1_M.svg` | 弯矩图 M(x)：跨中标注 `M_max = 5.000e+05 N·m  @ x = 10.00 m`；若 `M_min < 0`（如悬臂梁）同时标注 M_min 及位置。 |
+| `LC1_V.svg` | 剪力图 V(x)：标注 `V_max`、`V_min`（如不同）及采样点位置。 |
+| `LC1_w.svg` | 挠度图 w(x)：标注 `w_max = 5.425e-02 m  @ x = 10.00 m`（向下为正）。 |
+| `LC1_sigma.svg` | 弯曲正应力图 σ(x)：标注 `sigma_max = 1.562e+07 Pa  @ x = 10.00 m`。 |
+| `LC1_summary.txt` | 中文摘要：来源、梁型/尺寸、M_max/M_min/V_max/V_min/w_max/sigma_max 及位置、导出文件清单。 |
+
+极值位置口径：
+
+- `M_max_x`、`M_min_x`、`w_max_x` 直接取契约 `extrema` 的精确位置。
+- 契约 `extrema` 没有 `sigma_max_x`，按采样点 `|sigma|` 最大处确定（多处取最靠左），在摘要中注明“采样点”。
+- `V_max_x`、`V_min_x` 同理按采样点确定（契约的 `V_max`/`V_min` 已计入集中力两侧突变）。
+- 每张 SVG 底部均有一行“关键极值”摘要，同时列出 `M_max`、`w_max`、`sigma_max` 及各自位置，满足标注要求。
+- 若 `extrema` 缺失或含非法字段，自动按采样点重算并给出中文警告，不崩溃。
+
+## 4. 异常用例（至少 3 个，均已覆盖）
+
+| 编号 | 场景 | 中文提示要点 | 退出码 | 是否产出文件 |
+|---|---|---|---|---|
+| E-01 | 结果文件缺失 | `结果文件不存在：…。请确认求解已完成，或检查结果文件路径是否正确。` | 2 | 否 |
+| E-02 | JSON 损坏 | `结果文件 JSON 格式损坏，无法解析：…（第 8 行第 1 列：…）。请重新运行求解，或检查文件是否写入完整。` | 2 | 否 |
+| E-03a | 顶层 `ok=false` | `结果文件标记求解失败（ok=false，错误码 E_INVALID_VALUE：…）。请根据错误提示修正输入后重新求解。` | 2 | 否 |
+| E-03b | 数组长度不一致 | `工况 LC1 数组长度不一致（x=11，M=10，V=11，w=11，sigma=11），无法绘图或导出 CSV，已跳过。` | 2 | 否 |
+| E-03c | 单工况 `ok=false` | `工况 LC2 计算失败，已跳过（错误码 E_INVALID_LOAD_X：…）。其余工况继续处理。` | 2 | 正常工况照常导出 |
+| E-04 | 缺少字段（sigma） | `工况 LC1 缺少字段：sigma，无法绘图或导出 CSV，已跳过。` | 2 | 否 |
+
+运行 `python post_export/run_error_cases.py` 可一次看到全部中文提示与产出文件核对结果（当前实测：全部通过）。自动化断言见 `tests/test_post_export.py`。
+
+## 5. FastCAE 内展示（FITKPlotWindow）
+
+`fastcae/` 下已按 `D:\fastcaeee\FITK_Component\FITKPlotWindow` 头文件写好对接代码：
+
+- `FITKPostExportWidget` 内含 `FITKXYPlotWindow + FITKXYCurveDrawManager`：工况下拉框、曲线下拉框（M/V/w/σ）、极值摘要表（`M_max`、`M_min`、`w_max`、`sigma_max` 及位置）、“导出 CSV...”按钮；
+- 极值用单点曲线符号标注（`setLineType(0)` + `setSymbol(1)`），标题/坐标轴用 `FITKXYPlotProperty`；
+- 异常通过 `FITKMessageError/Warning`（`FITKCompMessageWidget` 控制台）+ 控件内提示条输出中文提示，不崩溃；
+- 接入 `AppBeamBridge` 需要组长在 `plugin_core/` 侧加 4 个源文件并链接 `FITKPlotWindow`（含 Qwt），详细步骤见 `fastcae/README.md` 第 3 节。
+
+> 验证状态如实说明：**Python 独立脚本与异常用例已在本机实测通过（29 个单元测试 + 异常演示全部通过）；`fastcae/` 的 C++ 代码本机未编译**（当前机器没有 `C:\Qt` 与 FastCAE 构建树，`Tools/Win64.zip` 为 LFS 指针缺少 Qwt 等第三方库），需在集成机按 `fastcae/README.md` 编译确认。
+
+## 6. D1 下午任务对照（王嘉程）
+
+| 任务卡要求 | 完成情况 |
+|---|---|
+| ① 用 `fixtures/res_simple_uniform.json` 写独立脚本：画 M(x)、V(x)、w(x) 并标注极值（M_max、w_max、sigma_max 及位置），导出 CSV（列 x,M,V,w,sigma） | `post_export.py`（标准库实现）已跑通，产出 `LC1.csv`、`LC1_M/V/w/sigma.svg`（额外画 σ(x) 便于核对 sigma_max）及摘要；每张图以及摘要都标注三类极值及位置。 |
+| ② 接 FastCAE 的 `FITKPlotWindow`（参考头文件与组件说明） | `fastcae/FITKPostExportWidget.*` + `FITKPostExportData.*` 已完成源码对接与接入文档；受本机环境限制未编译运行，待集成机验证。 |
+| ③ 3 个异常用例：结果文件缺失、JSON 损坏、ok=false 或数组长度不一致，中文提示且不崩溃 | `testcases/` 下 6 个用例文件 + `run_error_cases.py` 演示 + `tests/` 断言，全部通过。 |
+| 只改 `post_export/`，提交推送并发 PR | 改动仅位于 `post_export/`，提交到 `feat/post-plot` 并推送，PR 说明见提交记录。 |
+
+## 7. 已知限制与后续
+
+- `fastcae/` 未在真实 FastCAE 构建环境中编译；需组长在 `AppBeamBridge.pro` 补 `FITKPlotWindow` 依赖后验证（必要时按编译报错微调 include 路径/链接项）。
+- 独立脚本用 SVG 输出（不依赖 matplotlib），浏览器可直接打开；若后续需要 PNG，可在 FastCAE 侧用 `FITKXYPlotWindow::saveImage()` 导出，或另装绘图库生成。
+- 配对代码评审：与 `ui_params/`（马法镇）互审；本次新增的契约外字段仅为内部推导的 `sigma_max_x`（未改契约、未改 `fixtures/`）。
