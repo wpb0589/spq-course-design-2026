@@ -1,0 +1,406 @@
+# -*- coding: utf-8 -*-
+"""
+post_export 单元测试（只依赖标准库 unittest）。
+
+运行：
+    python -m unittest discover -s post_export/tests -t . -v
+"""
+
+from __future__ import annotations
+
+import csv
+import io
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from post_export.csv_writer import CSV_HEADER, export_csv  # noqa: E402
+from post_export.post_export import run_export  # noqa: E402
+from post_export.results import PostExportError, load_result_file  # noqa: E402
+from post_export.svg_plot import render_all_plots, render_curve_svg  # noqa: E402
+
+FIXTURE = REPO_ROOT / "fixtures" / "res_simple_uniform.json"
+TESTCASES = REPO_ROOT / "post_export" / "testcases"
+CLI = REPO_ROOT / "post_export" / "post_export.py"
+
+
+def _fixture_data() -> dict:
+    return json.loads(FIXTURE.read_text(encoding="utf-8"))
+
+
+def _write_json(directory: Path, name: str, payload: object) -> Path:
+    path = directory / name
+    path.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    return path
+
+
+class TestLoadResult(unittest.TestCase):
+    def test_fixture_loads_successfully(self):
+        loaded = load_result_file(FIXTURE)
+        self.assertEqual(loaded.warnings, [])
+        self.assertEqual(len(loaded.cases), 1)
+        self.assertEqual(loaded.total_cases, 1)
+        self.assertEqual(loaded.skipped_cases, 0)
+        case = loaded.cases[0]
+        self.assertEqual(case.case_id, "LC1")
+        self.assertEqual(case.n_points, 11)
+        self.assertEqual(
+            len({len(case.x), len(case.M), len(case.V), len(case.w), len(case.sigma)}), 1
+        )
+        self.assertAlmostEqual(case.M_max, 500000.0, places=6)
+        self.assertAlmostEqual(case.M_max_x, 10.0, places=6)
+        self.assertAlmostEqual(case.w_max, 0.054253472222, places=9)
+        self.assertAlmostEqual(case.w_max_x, 10.0, places=6)
+        self.assertAlmostEqual(case.sigma_max, 15624999.999999996, places=3)
+        self.assertAlmostEqual(case.sigma_max_x, 10.0, places=6)
+        self.assertEqual(loaded.bridge.get("type"), "simply_supported")
+
+    def test_missing_file_raises_chinese_error(self):
+        with self.assertRaises(PostExportError) as ctx:
+            load_result_file(TESTCASES / "not_exists_res.json")
+        self.assertEqual(ctx.exception.code, "E_FILE_NOT_FOUND")
+        self.assertIn("结果文件不存在", ctx.exception.message)
+        self.assertIn("请确认求解已完成", ctx.exception.message)
+
+    def test_corrupted_json_raises_chinese_error(self):
+        with self.assertRaises(PostExportError) as ctx:
+            load_result_file(TESTCASES / "bad_json.json")
+        self.assertEqual(ctx.exception.code, "E_INVALID_JSON")
+        self.assertIn("JSON 格式损坏", ctx.exception.message)
+        self.assertIn("第 ", ctx.exception.message)
+
+    def test_top_level_ok_false_raises_chinese_error(self):
+        with self.assertRaises(PostExportError) as ctx:
+            load_result_file(TESTCASES / "ok_false.json")
+        self.assertEqual(ctx.exception.code, "E_TOP_LEVEL_NOT_OK")
+        self.assertIn("ok=false", ctx.exception.message)
+        self.assertIn("E_INVALID_VALUE", ctx.exception.message)
+        self.assertIn("超出梁长范围", ctx.exception.message)
+
+    def test_array_length_mismatch_skips_case_with_warning(self):
+        loaded = load_result_file(TESTCASES / "array_length_mismatch.json")
+        self.assertEqual(loaded.cases, [])
+        self.assertEqual(loaded.total_cases, 1)
+        self.assertEqual(loaded.skipped_cases, 1)
+        joined = "\n".join(loaded.warnings)
+        self.assertIn("LC1", joined)
+        self.assertIn("数组长度不一致", joined)
+        self.assertIn("M=10", joined)
+        self.assertIn("已跳过", joined)
+
+    def test_missing_field_skips_case_with_warning(self):
+        loaded = load_result_file(TESTCASES / "missing_field.json")
+        self.assertEqual(loaded.cases, [])
+        joined = "\n".join(loaded.warnings)
+        self.assertIn("缺少字段", joined)
+        self.assertIn("sigma", joined)
+
+    def test_case_ok_false_skips_only_that_case(self):
+        loaded = load_result_file(TESTCASES / "case_failed.json")
+        self.assertEqual(loaded.total_cases, 2)
+        self.assertEqual([c.case_id for c in loaded.cases], ["LC1"])
+        self.assertEqual(loaded.skipped_cases, 1)
+        joined = "\n".join(loaded.warnings)
+        self.assertIn("工况 LC2 计算失败", joined)
+        self.assertIn("E_INVALID_LOAD_X", joined)
+        self.assertIn("其余工况继续处理", joined)
+
+    def test_non_numeric_and_bool_values_are_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = _fixture_data()
+            data["results"][0]["M"][0] = True
+            path = _write_json(Path(tmp), "bool_value.json", data)
+            loaded = load_result_file(path)
+            self.assertEqual(loaded.cases, [])
+            self.assertIn("不是有效数值", "\n".join(loaded.warnings))
+
+    def test_unsorted_x_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = _fixture_data()
+            data["results"][0]["x"][1], data["results"][0]["x"][2] = (
+                data["results"][0]["x"][2],
+                data["results"][0]["x"][1],
+            )
+            path = _write_json(Path(tmp), "unsorted_x.json", data)
+            loaded = load_result_file(path)
+            self.assertEqual(loaded.cases, [])
+            self.assertIn("严格递增", "\n".join(loaded.warnings))
+
+    def test_missing_extrema_falls_back_to_samples(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = _fixture_data()
+            data["results"][0].pop("extrema")
+            path = _write_json(Path(tmp), "no_extrema.json", data)
+            loaded = load_result_file(path)
+            self.assertEqual(len(loaded.cases), 1)
+            case = loaded.cases[0]
+            self.assertAlmostEqual(case.M_max, 500000.0, places=6)
+            self.assertAlmostEqual(case.w_max_x, 10.0, places=6)
+            self.assertAlmostEqual(case.sigma_max_x, 10.0, places=6)
+            self.assertIn("缺少 extrema 字段", "\n".join(loaded.warnings))
+
+    def test_sigma_max_x_uses_leftmost_position(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = _fixture_data()
+            # 令 |sigma| 在 x=4 与 x=16 同时最大，取最靠左位置 x=4
+            data["results"][0]["sigma"] = [0.0, 5.0, 9.0, 5.0, 9.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+            path = _write_json(Path(tmp), "sigma_leftmost.json", data)
+            loaded = load_result_file(path)
+            self.assertEqual(len(loaded.cases), 1)
+            self.assertAlmostEqual(loaded.cases[0].sigma_max_x, 4.0, places=6)
+
+    def test_not_a_file(self):
+        with self.assertRaises(PostExportError) as ctx:
+            load_result_file(REPO_ROOT / "fixtures")
+        self.assertEqual(ctx.exception.code, "E_FILE_NOT_FOUND")
+        self.assertIn("文件夹而不是文件", ctx.exception.message)
+
+    def test_empty_results_is_handled_with_warning(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = _fixture_data()
+            data["results"] = []
+            path = _write_json(Path(tmp), "empty_results.json", data)
+            loaded = load_result_file(path)
+            self.assertEqual(loaded.cases, [])
+            self.assertIn("results 为空", "\n".join(loaded.warnings))
+
+
+class TestCsvExport(unittest.TestCase):
+    def test_csv_header_and_values(self):
+        case = load_result_file(FIXTURE).cases[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = export_csv(case, Path(tmp) / "LC1.csv")
+            self.assertTrue(path.exists())
+            rows = list(csv.reader(path.read_text(encoding="utf-8").splitlines()))
+        self.assertEqual(tuple(rows[0]), tuple(CSV_HEADER))
+        self.assertEqual(tuple(rows[0]), ("x", "M", "V", "w", "sigma"))
+        self.assertEqual(len(rows), 1 + 11)
+        header = rows[0]
+        for row in rows[1:]:
+            record = dict(zip(header, map(float, row)))
+            index = int(round(record["x"] / 2.0))
+            self.assertAlmostEqual(record["x"], case.x[index], places=9)
+            self.assertAlmostEqual(record["M"], case.M[index], delta=abs(case.M[index]) * 1e-9 + 1e-6)
+            self.assertAlmostEqual(record["V"], case.V[index], delta=1e-6)
+            self.assertAlmostEqual(record["w"], case.w[index], delta=1e-11)
+            self.assertAlmostEqual(record["sigma"], case.sigma[index], delta=1e-3)
+        # 跨中一行抽查
+        mid = dict(zip(header, map(float, rows[6])))
+        self.assertAlmostEqual(mid["x"], 10.0)
+        self.assertAlmostEqual(mid["M"], 500000.0)
+        self.assertAlmostEqual(mid["sigma"], 15625000.0, delta=1.0)
+
+    def test_csv_write_failure_raises_chinese_error(self):
+        case = load_result_file(FIXTURE).cases[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            conflict = Path(tmp) / "blocked.csv"
+            conflict.mkdir()  # 同名目录导致无法写文件
+            with self.assertRaises(PostExportError) as ctx:
+                export_csv(case, conflict)
+        self.assertEqual(ctx.exception.code, "E_WRITE_FAILED")
+        self.assertIn("无法写入 CSV 文件", ctx.exception.message)
+
+
+class TestSvgPlot(unittest.TestCase):
+    def test_all_plots_are_well_formed_and_annotated(self):
+        loaded = load_result_file(FIXTURE)
+        case = loaded.cases[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = render_all_plots(case, Path(tmp), bridge=loaded.bridge)
+            self.assertEqual([p.name for p in paths], ["LC1_M.svg", "LC1_V.svg", "LC1_w.svg", "LC1_sigma.svg"])
+            texts = {p.name: p.read_text(encoding="utf-8") for p in paths}
+            for name, text in texts.items():
+                root = ET.fromstring(text)  # 必须是合法 XML
+                self.assertTrue(text.startswith("<svg "))
+                self.assertIn('width="960"', text)
+                self.assertIn("关键极值", text)
+                self.assertIn("M_max", text)
+                self.assertIn("w_max", text)
+                self.assertIn("sigma_max", text)
+
+            # 各图标题与专属极值标注
+            self.assertIn("弯矩图 M(x)", texts["LC1_M.svg"])
+            self.assertIn("M_max = 5.000e+05 N·m  @ x = 10.00 m", texts["LC1_M.svg"])
+            self.assertIn("剪力图 V(x)", texts["LC1_V.svg"])
+            self.assertIn("V_max = 1.000e+05 N", texts["LC1_V.svg"])
+            self.assertIn("V_min = -1.000e+05 N", texts["LC1_V.svg"])
+            self.assertIn("挠度图 w(x)", texts["LC1_w.svg"])
+            self.assertIn("w_max = 5.425e-02 m  @ x = 10.00 m", texts["LC1_w.svg"])
+            self.assertIn("弯曲正应力图 σ(x)", texts["LC1_sigma.svg"])
+            self.assertIn("sigma_max = 1.562e+07 Pa  @ x = 10.00 m", texts["LC1_sigma.svg"])
+            # 底部摘要包含三个关键极值及位置
+            for text in texts.values():
+                self.assertIn("M_max = 5.000e+05 N·m @ x = 10.00 m", text)
+                self.assertIn("w_max = 5.425e-02 m @ x = 10.00 m", text)
+                self.assertIn("sigma_max = 1.562e+07 Pa @ x = 10.00 m", text)
+
+    def test_negative_moment_chart_annotates_m_min(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = _fixture_data()
+            case_raw = data["results"][0]
+            # 改写为悬臂梁负弯矩形态
+            case_raw["M"] = [0.0, -2.0, -4.0, -6.0, -8.0, -10.0, -12.0, -14.0, -16.0, -18.0, -20.0]
+            case_raw["extrema"]["M_max"] = 0.0
+            case_raw["extrema"]["M_max_x"] = 0.0
+            case_raw["extrema"]["M_min"] = -20.0
+            case_raw["extrema"]["M_min_x"] = 20.0
+            path = _write_json(Path(tmp), "neg_moment.json", data)
+            case = load_result_file(path).cases[0]
+            svg_path = render_curve_svg(case, "M", Path(tmp) / "M.svg")
+            text = svg_path.read_text(encoding="utf-8")
+            self.assertIn("M_min = -2.000e+01 N·m  @ x = 20.00 m", text)
+            ET.fromstring(text)
+
+    def test_unsupported_field_raises_chinese_error(self):
+        case = load_result_file(FIXTURE).cases[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(PostExportError) as ctx:
+                render_curve_svg(case, "Q", Path(tmp) / "bad.svg")
+        self.assertEqual(ctx.exception.code, "E_INVALID_VALUE")
+        self.assertIn("不支持的曲线类型", ctx.exception.message)
+
+
+class TestRunExport(unittest.TestCase):
+    def test_success_exports_all_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = io.StringIO()
+            err = io.StringIO()
+            code = run_export(FIXTURE, tmp, stream=out, err_stream=err)
+            self.assertEqual(code, 0)
+            self.assertEqual(err.getvalue(), "")
+            names = sorted(p.name for p in Path(tmp).iterdir())
+            self.assertEqual(
+                names,
+                ["LC1.csv", "LC1_M.svg", "LC1_V.svg", "LC1_sigma.svg", "LC1_summary.txt", "LC1_w.svg"],
+            )
+            self.assertIn("M_max=5.0000e+05", out.getvalue())
+            summary = (Path(tmp) / "LC1_summary.txt").read_text(encoding="utf-8")
+            self.assertIn("工况 LC1 结果摘要", summary)
+            self.assertIn("sigma_max", summary)
+            self.assertIn("x,M,V,w,sigma", summary)
+
+    def test_missing_file_returns_2_without_crash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = io.StringIO()
+            err = io.StringIO()
+            code = run_export(TESTCASES / "not_exists_res.json", tmp, stream=out, err_stream=err)
+            self.assertEqual(code, 2)
+            self.assertIn("结果文件不存在", err.getvalue())
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+
+    def test_corrupted_json_returns_2_without_crash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = io.StringIO()
+            err = io.StringIO()
+            code = run_export(TESTCASES / "bad_json.json", tmp, stream=out, err_stream=err)
+            self.assertEqual(code, 2)
+            self.assertIn("JSON 格式损坏", err.getvalue())
+
+    def test_ok_false_returns_2_without_crash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = io.StringIO()
+            err = io.StringIO()
+            code = run_export(TESTCASES / "ok_false.json", tmp, stream=out, err_stream=err)
+            self.assertEqual(code, 2)
+            self.assertIn("ok=false", err.getvalue())
+
+    def test_length_mismatch_returns_2_and_no_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = io.StringIO()
+            err = io.StringIO()
+            code = run_export(TESTCASES / "array_length_mismatch.json", tmp, stream=out, err_stream=err)
+            self.assertEqual(code, 2)
+            self.assertIn("数组长度不一致", err.getvalue())
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+
+    def test_partial_case_failure_exports_valid_case_and_returns_2(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = io.StringIO()
+            err = io.StringIO()
+            code = run_export(TESTCASES / "case_failed.json", tmp, stream=out, err_stream=err)
+            self.assertEqual(code, 2)
+            self.assertIn("工况 LC2 计算失败", err.getvalue())
+            self.assertIn("E_INVALID_LOAD_X", err.getvalue())
+            self.assertTrue((Path(tmp) / "LC1.csv").exists())
+            self.assertFalse((Path(tmp) / "LC2.csv").exists())
+            self.assertIn("LC1", out.getvalue())
+
+    def test_case_filter(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = io.StringIO()
+            err = io.StringIO()
+            code = run_export(FIXTURE, tmp, case_filter="LC1", stream=out, err_stream=err)
+            self.assertEqual(code, 0)
+            self.assertTrue((Path(tmp) / "LC1.csv").exists())
+        with tempfile.TemporaryDirectory() as tmp:
+            out = io.StringIO()
+            err = io.StringIO()
+            code = run_export(FIXTURE, tmp, case_filter="LC99", stream=out, err_stream=err)
+            self.assertEqual(code, 2)
+            self.assertIn("未找到工况 LC99", err.getvalue())
+            self.assertIn("LC1", err.getvalue())
+
+    def test_outdir_is_file_returns_3(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            blocker = Path(tmp) / "not_a_dir"
+            blocker.write_text("x", encoding="utf-8")
+            out = io.StringIO()
+            err = io.StringIO()
+            code = run_export(FIXTURE, blocker, stream=out, err_stream=err)
+            self.assertEqual(code, 3)
+            self.assertIn("无法创建输出目录", err.getvalue())
+
+    def test_no_plot_and_no_csv_options(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = io.StringIO()
+            err = io.StringIO()
+            code = run_export(FIXTURE, tmp, make_plots=False, make_csv=False, stream=out, err_stream=err)
+            self.assertEqual(code, 0)
+            names = sorted(p.name for p in Path(tmp).iterdir())
+            self.assertEqual(names, ["LC1_summary.txt"])
+
+
+class TestCommandLine(unittest.TestCase):
+    def test_script_entry_exit_code_and_outputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proc = subprocess.run(
+                [sys.executable, str(CLI), "--res", str(FIXTURE), "--outdir", tmp],
+                cwd=str(REPO_ROOT),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+            )
+            self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+            self.assertTrue((Path(tmp) / "LC1.csv").exists())
+            self.assertTrue((Path(tmp) / "LC1_M.svg").exists())
+            self.assertIn("[完成] 工况 LC1", proc.stdout)
+            self.assertIn("M_max=5.0000e+05", proc.stdout)
+            self.assertIn("已生成 6 个文件", proc.stdout)
+
+    def test_script_entry_missing_file_chinese_message(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proc = subprocess.run(
+                [sys.executable, str(CLI), "--res", str(TESTCASES / "not_exists_res.json"), "--outdir", tmp],
+                cwd=str(REPO_ROOT),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+            )
+            self.assertEqual(proc.returncode, 2)
+            self.assertIn("结果文件不存在", proc.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
