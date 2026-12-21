@@ -36,7 +36,7 @@ from ui_params.validator import (  # noqa: E402
     ValidationError,
     build_request,
     summarize_request,
-    validate,
+    validate_form,
 )
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -169,7 +169,7 @@ class ParamUIHandler(BaseHTTPRequestHandler):
             return
 
         if route == "/api/validate":
-            issues = validate(raw)
+            issues = validate_form(raw)
             if issues:
                 self._send_json(200, {"ok": False, "issues": [i.as_dict() for i in issues], "req": None})
                 return

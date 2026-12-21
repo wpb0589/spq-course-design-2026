@@ -22,6 +22,7 @@ PRESETS: dict[str, dict] = {
         "title": "简支梁 · 全跨均布（V-001）",
         "description": "与 fixtures/req_simple_uniform.json 同参数：L=20 m，q=10 kN/m，n_points=11",
         "raw": {
+            "schema_version": "1.0",
             "bridge": dict(SAMPLE_BRIDGE),
             "cases": [
                 {"id": "LC1", "name": "全跨均布", "kind": "uniform", "q": 10000.0},
@@ -33,6 +34,7 @@ PRESETS: dict[str, dict] = {
         "title": "简支梁 · 跨中集中力（V-002）",
         "description": "与 fixtures/req_simple_midpoint.json 同参数：P=100 kN，x=10 m，n_points=11",
         "raw": {
+            "schema_version": "1.0",
             "bridge": dict(SAMPLE_BRIDGE),
             "cases": [
                 {"id": "LC2", "name": "跨中集中力", "kind": "point", "P": 100000.0, "x": 10.0},
@@ -44,6 +46,7 @@ PRESETS: dict[str, dict] = {
         "title": "悬臂梁 · 自由端集中力（V-003）",
         "description": "悬臂梁 x=0 固端、x=L 自由端，P=50 kN 作用于 x=20 m，n_points=11",
         "raw": {
+            "schema_version": "1.0",
             "bridge": {**SAMPLE_BRIDGE, "type": "cantilever"},
             "cases": [
                 {"id": "LC3", "name": "自由端集中力", "kind": "point", "P": 50000.0, "x": 20.0},
@@ -55,6 +58,7 @@ PRESETS: dict[str, dict] = {
         "title": "悬臂梁 · 全跨均布",
         "description": "悬臂梁 q=8 kN/m，L=20 m，n_points=21",
         "raw": {
+            "schema_version": "1.0",
             "bridge": {**SAMPLE_BRIDGE, "type": "cantilever"},
             "cases": [
                 {"id": "LC4", "name": "全跨均布", "kind": "uniform", "q": 8000.0},
@@ -66,6 +70,7 @@ PRESETS: dict[str, dict] = {
         "title": "简支梁 · 多工况组合（4 个工况）",
         "description": "均布 + 跨中集中力 + 非跨中集中力 + 小均布，演示工况增删与唯一 id",
         "raw": {
+            "schema_version": "1.0",
             "bridge": dict(SAMPLE_BRIDGE),
             "cases": [
                 {"id": "LC1", "name": "全跨均布", "kind": "uniform", "q": 10000.0},

@@ -31,6 +31,7 @@ from ui_params.validator import (  # noqa: E402
     ValidationError,
     build_request,
     validate,
+    validate_form,
 )
 
 SOLVE = ROOT / "model_solver" / "solve.py"
@@ -133,7 +134,7 @@ class TestValidRequests(unittest.TestCase):
             ],
             "solver": {"method": "analytic", "n_points": "11"},
         }
-        self.assertEqual(validate(raw), [])
+        self.assertEqual(validate_form(raw), [])
         req = build_request(raw)
         self.assertEqual(req["bridge"]["L"], 20.0)
         self.assertEqual(req["bridge"]["E"], 3.0e10)
@@ -156,12 +157,12 @@ class TestValidRequests(unittest.TestCase):
             with self.subTest(x=x):
                 self.assertEqual(validate(point_raw(x=x)), [])
                 self.assertEqual(build_request(point_raw(x=x))["cases"][0]["x"], float(x))
-        # n_points = 5 与 10001
+        # n_points = 5 与 10001；表单路径下 101.0 与 "101" 也接受并规范化为 int
         for n in (5, 10001, 101.0, "101"):
             with self.subTest(n_points=n):
                 raw = base_raw()
                 raw["solver"]["n_points"] = n
-                self.assertEqual(validate(raw), [])
+                self.assertEqual(validate_form(raw), [])
                 self.assertIsInstance(build_request(raw)["solver"]["n_points"], int)
         # id 长度 16，字符集边界
         for cid in ("A", "L" * 16, "LC_1-a"):
@@ -758,6 +759,90 @@ class TestWebUI(unittest.TestCase):
         self.assertEqual(status, 404)
         status, _, _ = http_request(self.base + "/nope")
         self.assertEqual(status, 404)
+
+
+class TestStrictCheckMatchesSolver(unittest.TestCase):
+    """issue #7：validate() / --check 与 model_solver/solve.py 入口校验严格一致。"""
+
+    def test_missing_or_non_string_schema_version_rejected(self):
+        # 缺失 / null / 数值 / 其它字符串：一律 E_INVALID_VALUE（与 solve.py 一致）
+        raw = base_raw()
+        del raw["schema_version"]
+        self.assertEqual(
+            [(i.field, i.code) for i in validate(raw)],
+            [("schema_version", E_INVALID_VALUE)],
+        )
+        for bad in (None, 1.0, 1, "2.0"):
+            with self.subTest(schema_version=bad):
+                raw = base_raw()
+                raw["schema_version"] = bad
+                found = validate(raw)
+                self.assertEqual([(i.field, i.code) for i in found], [("schema_version", E_INVALID_VALUE)])
+                self.assertIn('"1.0"', found[0].message)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            req_path = tmp / "req_missing_schema.json"
+            raw = base_raw()
+            del raw["schema_version"]
+            req_path.write_text(json.dumps(raw), encoding="utf-8")
+
+            # --check：退出码 2，不写文件，报 E_INVALID_VALUE
+            proc = run_cmd(["ui_params/req_cli.py", "--check", str(req_path)])
+            self.assertEqual(proc.returncode, 2)
+            self.assertIn("schema_version", proc.stderr)
+            self.assertIn(E_INVALID_VALUE, proc.stderr)
+
+            # solve.py 对同一请求同样是退出码 2 + E_INVALID_VALUE，确认口径一致
+            out = tmp / "res.json"
+            solved = run_cmd(["model_solver/solve.py", "--in", str(req_path), "--out", str(out)])
+            self.assertEqual(solved.returncode, 2)
+            payload = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual(payload["error"]["code"], E_INVALID_VALUE)
+
+            # 表单路径仍宽松：缺省 schema_version 由 build_request 补 "1.0"
+            self.assertEqual(validate_form(raw), [])
+            self.assertEqual(build_request(raw)["schema_version"], "1.0")
+
+    def test_n_points_strict_int_only_and_form_normalizes(self):
+        # 严格路径只接受 int：bool、整值 float 11.0、字符串、越界值均拒绝
+        for bad in (11.0, 101.0, True, False, "11", "11.5", 11.5, None, [], 3):
+            with self.subTest(n_points=bad):
+                raw = base_raw()
+                raw["solver"]["n_points"] = bad
+                found = validate(raw)
+                self.assertEqual([(i.field, i.code) for i in found], [("solver.n_points", E_INVALID_VALUE)])
+        raw = base_raw()
+        raw["solver"]["n_points"] = 11
+        self.assertEqual(validate(raw), [])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            req_path = tmp / "req_float_n.json"
+            raw = base_raw()
+            raw["solver"]["n_points"] = 11.0
+            req_path.write_text(json.dumps(raw), encoding="utf-8")
+
+            proc = run_cmd(["ui_params/req_cli.py", "--check", str(req_path)])
+            self.assertEqual(proc.returncode, 2)
+            self.assertIn("solver.n_points", proc.stderr)
+            self.assertIn(E_INVALID_VALUE, proc.stderr)
+
+            out = tmp / "res.json"
+            solved = run_cmd(["model_solver/solve.py", "--in", str(req_path), "--out", str(out)])
+            self.assertEqual(solved.returncode, 2)
+            payload = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual(payload["error"]["code"], E_INVALID_VALUE)
+
+        # 界面/表单路径保留宽松解析：11.0 / "11" 规范化为 int 11，不改变交互
+        for form_value in (11.0, "11"):
+            with self.subTest(form_n_points=form_value):
+                raw = base_raw()
+                raw["solver"]["n_points"] = form_value
+                self.assertEqual(validate_form(raw), [])
+                built = build_request(raw)
+                self.assertEqual(built["solver"]["n_points"], 11)
+                self.assertIsInstance(built["solver"]["n_points"], int)
 
 
 if __name__ == "__main__":

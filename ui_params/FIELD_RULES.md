@@ -35,8 +35,8 @@
 | 界面控件 | req.json 字段 | 必填 | 默认值 | 约束规则 | 非法错误码 |
 |---|---|---|---|---|---|
 | 求解方法下拉 | `solver.method` | 否 | `analytic` | 仅 `analytic` 或 `beam_fem` | `E_INVALID_VALUE` |
-| 采样点数输入框 | `solver.n_points` | 否 | `101` | **整数**且 `5 ≤ n_points ≤ 10001`（`11.5`、`abc`、`true` 均非法） | `E_INVALID_VALUE` |
-| 无（由程序固定写出） | `schema_version` | 是 | `"1.0"` | 固定 `"1.0"` | `E_INVALID_VALUE` |
+| 采样点数输入框 | `solver.n_points` | 否 | `101` | **整数**且 `5 ≤ n_points ≤ 10001`（表单路径把 `"11"` / `11.0` 规范化为 int；`11.5`、`"abc"`、`true` 非法；`--check` 严格口径只接受 int，`11.0` 也拒绝） | `E_INVALID_VALUE` |
+| 无（由程序固定写出） | `schema_version` | 是 | `"1.0"` | 固定 `"1.0"`；表单路径缺省自动补，`--check` 严格口径要求必须存在且为字符串 `"1.0"` | `E_INVALID_VALUE` |
 | 无（默认项目名） | `project` | 否 | `SPQ-2026-G08 梁桥受力分析` | 文本 | `E_INVALID_VALUE` |
 | 无（默认作者信息） | `meta` | 否 | `{"author":"马法镇","note":"ui_params 参数/工况界面生成"}` | JSON 对象，原样透传，不参与计算 | `E_INVALID_VALUE` |
 
@@ -63,12 +63,16 @@
 | U-17 | `cases[i].x` | `kind=point` 必填且有限数值 | 第 1 个工况（LC2）缺少集中力作用位置 x（m） | `E_MISSING_FIELD` / `E_INVALID_VALUE` |
 | U-18 | `cases[i].x` | `0 ≤ x ≤ L`，`x<0` 或 `x>L` 拒绝 | 集中力位置 x=25 超出梁长范围 [0, 20]（m） | `E_INVALID_LOAD_X` |
 | U-19 | `solver.method` | 缺省 `analytic`，仅 `analytic` / `beam_fem` | solver.method 只能是 analytic 或 beam_fem，当前为 “fdm” | `E_INVALID_VALUE` |
-| U-20 | `solver.n_points` | 缺省 101，整数且 `5 ≤ n ≤ 10001` | 采样点数 n_points 必须在 5~10001 之间，当前为 3 | `E_INVALID_VALUE` |
-| U-21 | `schema_version` | 出现时必须为 `"1.0"` | schema_version 必须为 "1.0"，当前为 “2.0” | `E_INVALID_VALUE` |
+| U-20 | `solver.n_points` | 缺省 101，整数且 `5 ≤ n ≤ 10001`；表单路径接受 `"11"` / `11.0` 并规范化为 int | 采样点数 n_points 必须在 5~10001 之间，当前为 3 | `E_INVALID_VALUE` |
+| U-21 | `schema_version` | 表单路径出现时必须为 `"1.0"`（缺省补 `"1.0"`）；严格口径见 U-26 | schema_version 必须为 "1.0"，当前为 “2.0” | `E_INVALID_VALUE` |
 | U-22 | `meta` | 出现时必须为对象，原样透传 | meta 必须是对象 | `E_INVALID_VALUE` |
 | U-23 | 全部字段 | 一次性收集并提示**所有**问题，不 fail-fast | 校验未通过：共 N 项问题 | — |
 | U-24 | 输出 | 存在任一问题时**不生成 / 不覆盖** `req.json`，CLI 退出码 2、HTTP 返回 `ok=false` | 校验失败，未生成 req.json（共 N 项问题） | — |
 | U-25 | 文本输入 | 空白串（`""` / 纯空格）与 `null` 视为“未填写”，必填项报 `E_MISSING_FIELD`；未要求必填的 `nu` 空白则省略该字段 | 缺少必填参数 跨径 L（bridge.L） | `E_MISSING_FIELD` |
+| U-26 | `schema_version`（严格口径：`validate()` / `req_cli.py --check`） | 必须存在且为字符串 `"1.0"`；缺失、`null`、数值 `1.0`、其它字符串一律拒绝（与 `solve.py` 一致） | 缺少 schema_version，必须为字符串 "1.0" | `E_INVALID_VALUE` |
+| U-27 | `solver.n_points`（严格口径：`validate()` / `req_cli.py --check`） | 只接受 `int`，拒绝 `bool`、整值 float（`11.0`）与数字字符串；缺省仍取 101（与 `solve.py` 一致） | solver.n_points 必须是 5~10001 的整数，当前为 11（不接受小数、布尔或文本） | `E_INVALID_VALUE` |
+
+> 两档口径的边界（issue #7）：**严格口径**用于校验已有 `req.json`（`validate()` 默认、`req_cli.py --check`、`--check` 内部 `build_request(strict=True)`），必须与 `model_solver/solve.py` 的入口校验完全一致；**宽松口径**用于界面/表单原始输入（`validate_form()`、`build_request()` 默认、`param_ui.py`），保留字符串数值、整值浮点解析并规范化为 int，避免把界面输入误判为非法。
 
 ## 3. 边界值清单（与 `ui_params/tests/test_validator.py` 对应）
 
@@ -86,7 +90,8 @@
 | 工况 id 长度 | 1 位、16 位通过；17 位拒绝 | 通过 / `E_INVALID_VALUE` | `test_id_rules` |
 | 工况 id 字符 | 字母数字 `_` `-` 通过；空格、中文、`.`、`/`、`@` 拒绝 | 通过 / `E_INVALID_VALUE` | `test_id_rules` |
 | 工况 id 重复 | `LC1, LC2, LC1` | 第 3 条报重复 `E_INVALID_VALUE` | `test_duplicate_case_ids` |
-| `n_points` | `5`、`10001` 通过；`4`、`10002`、`11.5`、`"abc"`、`true` 拒绝 | 通过 / `E_INVALID_VALUE` | `TestSolverValidation` |
+| `n_points` | 表单路径：`5`、`10001`、`"101"`、`101.0` 通过并转 int；`4`、`10002`、`11.5`、`"abc"`、`true` 拒绝。严格口径：`11.0`、`"11"`、`true` 拒绝 | 通过 / `E_INVALID_VALUE` | `TestSolverValidation`、`TestStrictCheckMatchesSolver` |
+| `schema_version` 严格口径 | 缺失、`null`、`1.0`、`1`、`"2.0"` 拒绝；`"1.0"` 通过 | 拒绝 `E_INVALID_VALUE`；`--check` 退出码 2 且与 `solve.py` 一致 | `TestStrictCheckMatchesSolver.test_missing_or_non_string_schema_version_rejected` |
 | 桥型 | `simply_supported`、`cantilever` 通过；`continuous` → `E_UNSUPPORTED_TYPE`；`truss` → `E_INVALID_VALUE` | 见左 | `test_continuous_is_unsupported_with_contract_code` |
 | 多问题并发 | 同时含桥型、nu、q、重复 id、x 越界、n_points 越界 | 一次返回 6 项问题且不写文件 | `TestExamples.test_invalid_example_reports_all_expected_rules` |
 
@@ -100,8 +105,9 @@
 
 | 验证项 | 命令 | 结果 |
 |---|---|---|
-| 模块单元测试（校验规则、CLI、Web 接口、求解器联调） | `python -m unittest discover -s ui_params/tests` | `Ran 47 tests … OK` |
-| 仓库基线测试（未改动 `tests/`） | `python -m unittest discover -s tests` | `Ran 11 tests … OK` |
+| 模块单元测试（校验规则、CLI、Web 接口、求解器联调） | `python -m unittest discover -s ui_params/tests` | `Ran 47 tests … OK`（D1 基线）；修复 issue #7 后 `Ran 49 tests … OK` |
+| 仓库基线测试（未改动 `tests/`） | `python -m unittest discover -s tests` | `Ran 11 tests … OK`（D1 基线）；修复 issue #7 后随 `main` 同步为 `Ran 53 tests … OK` |
+| 严格口径一致性（issue #7） | `req_cli.py --check` 分别校验缺 `schema_version` 与 `n_points: 11.0` 的请求 → 对比 `solve.py` | `--check` 退出码 2 报 `E_INVALID_VALUE`；`solve.py` 同样退出码 2 / `E_INVALID_VALUE` |
 | 预设工况导出并求解（5 个预设） | `python ui_params/req_cli.py --preset <name> --out out/req_x.json` → `python model_solver/solve.py --in out/req_x.json --out out/res_x.json` | 全部退出码 0，`res.ok=true`，各工况 `ok=true` |
 | 非法输入不生成文件 | `python ui_params/req_cli.py --spec ui_params/examples/invalid_multi_errors.json --out out/should_not_exist.json` | 退出码 2，列出 6 项中文问题，文件未生成 |
 | 与只读样例一致 | `python ui_params/req_cli.py --check fixtures/req_simple_uniform.json` | 退出码 0，校验通过 |

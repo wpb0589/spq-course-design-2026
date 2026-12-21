@@ -9,6 +9,12 @@
   便于界面逐项高亮，也便于设计评审 / 边界值测试逐条对照。
 - 校验不通过时 build_request 抛 ValidationError，调用方不得写出 req.json，
   保证“绝不产出非法请求”。
+- 两档口径（见 validate / validate_form / build_request 的 strict 参数）：
+  * 严格口径（validate() 默认、req_cli.py --check）：与 model_solver/solve.py 的入口
+    校验一致——schema_version 必须存在且为字符串 "1.0"；solver.n_points 只接受 int，
+    拒绝 bool、整值 float（如 11.0）与文本。
+  * 宽松口径（validate_form()、build_request() 默认）：面向界面/表单原始输入，
+    schema_version 可缺省（输出补 "1.0"），n_points 接受 "11" / 11.0 并规范化为 int。
 
 字段路径约定
 ------------
@@ -48,6 +54,7 @@ SOLVER_METHODS = ("analytic", "beam_fem")
 ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,16}$")
 NUMBER_PATTERN = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$")
 INT_PATTERN = re.compile(r"^[+-]?\d+$")
+_ABSENT = object()  # 区分“字段缺省”与“字段值为 null”
 
 N_POINTS_MIN = 5
 N_POINTS_MAX = 10001
@@ -175,7 +182,13 @@ def _normalize_float(value: float) -> float:
     return 0.0 if value == 0 else float(value)
 
 
-def _check(raw: Any) -> tuple[dict | None, list[Issue]]:
+def _check(raw: Any, *, strict: bool = False) -> tuple[dict | None, list[Issue]]:
+    """校验并规范化请求。
+
+    strict=False：宽松口径（界面/表单原始输入），缺省 schema_version 可接受、
+    n_points 接受整值 float 与数字字符串并规范化为 int。
+    strict=True：严格口径（--check / 已有 req.json），与 solve.py 的入口校验一致。
+    """
     issues: list[Issue] = []
 
     def add(field: str, code: str, message: str) -> None:
@@ -186,9 +199,19 @@ def _check(raw: Any) -> tuple[dict | None, list[Issue]]:
         add("", E_INVALID_JSON, "请求内容必须是 JSON 对象")
         return None, issues
 
-    schema_version = raw.get("schema_version")
-    if schema_version is not None and schema_version != SCHEMA_VERSION:
-        add("schema_version", E_INVALID_VALUE, f'schema_version 必须为 "{SCHEMA_VERSION}"，当前为 {_fmt(schema_version)}')
+    schema_raw = raw.get("schema_version", _ABSENT)
+    if strict:
+        # 与 solve.py 一致：req.get("schema_version") 必须严格等于字符串 "1.0"
+        if schema_raw is _ABSENT or schema_raw is None:
+            add("schema_version", E_INVALID_VALUE, f'缺少 schema_version，必须为字符串 "{SCHEMA_VERSION}"')
+        elif not isinstance(schema_raw, str) or schema_raw != SCHEMA_VERSION:
+            add(
+                "schema_version",
+                E_INVALID_VALUE,
+                f'schema_version 必须为字符串 "{SCHEMA_VERSION}"，当前为 {_fmt(schema_raw)}',
+            )
+    elif schema_raw is not _ABSENT and schema_raw is not None and schema_raw != SCHEMA_VERSION:
+        add("schema_version", E_INVALID_VALUE, f'schema_version 必须为 "{SCHEMA_VERSION}"，当前为 {_fmt(schema_raw)}')
 
     project_raw = raw.get("project")
     if project_raw is None:
@@ -435,24 +458,47 @@ def _check(raw: Any) -> tuple[dict | None, list[Issue]]:
         else:
             method_out = method_raw
 
-        n_raw = solver_raw.get("n_points")
-        n_value, n_reason = _parse_int(n_raw)
-        if n_reason == "missing":
-            n_points_out = N_POINTS_DEFAULT
-        elif n_reason is not None:
-            add(
-                "solver.n_points",
-                E_INVALID_VALUE,
-                f"采样点数 n_points 必须是 {N_POINTS_MIN}~{N_POINTS_MAX} 的整数，当前为 {_fmt(n_raw)}",
-            )
-        elif not (N_POINTS_MIN <= n_value <= N_POINTS_MAX):
-            add(
-                "solver.n_points",
-                E_INVALID_VALUE,
-                f"采样点数 n_points 必须在 {N_POINTS_MIN}~{N_POINTS_MAX} 之间，当前为 {n_value}",
-            )
+        if strict:
+            # 与 solve.py 一致：n_points 必须是 int（bool 是 int 子类需单独排除），
+            # 整值 float（11.0）与数字字符串均拒绝；缺省仍取 101。
+            if "n_points" not in solver_raw:
+                n_points_out = N_POINTS_DEFAULT
+            else:
+                n_raw = solver_raw.get("n_points")
+                if isinstance(n_raw, bool) or not isinstance(n_raw, int):
+                    add(
+                        "solver.n_points",
+                        E_INVALID_VALUE,
+                        f"solver.n_points 必须是 {N_POINTS_MIN}~{N_POINTS_MAX} 的整数，"
+                        f"当前为 {_fmt(n_raw)}（不接受小数、布尔或文本）",
+                    )
+                elif not (N_POINTS_MIN <= n_raw <= N_POINTS_MAX):
+                    add(
+                        "solver.n_points",
+                        E_INVALID_VALUE,
+                        f"采样点数 n_points 必须在 {N_POINTS_MIN}~{N_POINTS_MAX} 之间，当前为 {n_raw}",
+                    )
+                else:
+                    n_points_out = n_raw
         else:
-            n_points_out = n_value
+            n_raw = solver_raw.get("n_points")
+            n_value, n_reason = _parse_int(n_raw)
+            if n_reason == "missing":
+                n_points_out = N_POINTS_DEFAULT
+            elif n_reason is not None:
+                add(
+                    "solver.n_points",
+                    E_INVALID_VALUE,
+                    f"采样点数 n_points 必须是 {N_POINTS_MIN}~{N_POINTS_MAX} 的整数，当前为 {_fmt(n_raw)}",
+                )
+            elif not (N_POINTS_MIN <= n_value <= N_POINTS_MAX):
+                add(
+                    "solver.n_points",
+                    E_INVALID_VALUE,
+                    f"采样点数 n_points 必须在 {N_POINTS_MIN}~{N_POINTS_MAX} 之间，当前为 {n_value}",
+                )
+            else:
+                n_points_out = n_value
 
     if issues:
         return None, issues
@@ -468,15 +514,30 @@ def _check(raw: Any) -> tuple[dict | None, list[Issue]]:
     return req, []
 
 
-def validate(raw: Any) -> list[Issue]:
-    """校验表单/请求原始内容，返回全部问题；空列表表示合法。"""
-    _, issues = _check(raw)
+def validate(raw: Any, *, strict: bool = True) -> list[Issue]:
+    """校验请求原始内容，返回全部问题；空列表表示合法。
+
+    默认 strict=True，与 model_solver/solve.py 的入口校验一致：
+    - schema_version 缺失 / 为 null / 非字符串 / 不等于 "1.0" → E_INVALID_VALUE；
+    - solver.n_points 只接受 int（拒绝 bool、整值 float 11.0、数字字符串）。
+    界面/表单原始输入请调用 validate_form(raw)（等价于 strict=False）。
+    """
+    _, issues = _check(raw, strict=strict)
     return issues
 
 
-def build_request(raw: Any) -> dict:
-    """校验通过则返回规范化的 req.json 字典；不通过抛 ValidationError（不生成非法请求）。"""
-    req, issues = _check(raw)
+def validate_form(raw: Any) -> list[Issue]:
+    """界面/表单路径的宽松校验：schema_version 可缺省，n_points 接受 "11" / 11.0。"""
+    return validate(raw, strict=False)
+
+
+def build_request(raw: Any, *, strict: bool = False) -> dict:
+    """校验通过则返回规范化的 req.json 字典；不通过抛 ValidationError（不生成非法请求）。
+
+    默认 strict=False，面向界面/表单原始输入（n_points 接受 "11"/11.0 并规范化为 int）。
+    校验已有 req.json（如 req_cli.py --check）应传 strict=True，与 solve.py 一致。
+    """
+    req, issues = _check(raw, strict=strict)
     if issues:
         raise ValidationError(issues)
     assert req is not None
