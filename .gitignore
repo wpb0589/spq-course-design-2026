@@ -66,3 +66,37 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# 本地输出目录（solve.py --out 等）
+out/
+
+# IDE / 编辑器
+.idea/
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Qt / qmake 与 VS 生成文件（不入库，需要时用 qmake 重新生成）
+*.sln
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+*.qmake.stash
+Makefile.Debug
+Makefile.Release
+ui_*.h
+moc_*.cpp
+qrc_*.cpp
+debug/
+release/
