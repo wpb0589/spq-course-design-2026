@@ -1,0 +1,5 @@
+$ python post_export/post_export.py --res post_export/testcases/ok_false.json --outdir out/demo/err_e03a_okfalse
+[exit code] 2
+----- stdout -----
+----- stderr -----
+[错误] 结果文件标记求解失败（ok=false，错误码 E_INVALID_VALUE：工况 LC2 的跨中集中力位置 x=25.0 超出梁长范围 [0, 20.0]）。请根据错误提示修正输入后重新求解。（E_TOP_LEVEL_NOT_OK）

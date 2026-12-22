@@ -1,0 +1,41 @@
+$ python ui_params/req_cli.py --case-map C:/Users/王嘉诚/WorkBuddy/2026-12-21-16-16-06/spq-course-design-2026\out\d5_manual\preset_combo\req.json
+[exit code] 0
+----- stdout -----
+{
+  "schema_version": "1.0",
+  "module": "ui_params",
+  "ok": true,
+  "source": "C:\\Users\\王嘉诚\\WorkBuddy\\2026-12-21-16-16-06\\spq-course-design-2026\\out\\d5_manual\\preset_combo\\req.json",
+  "cases": [
+    {
+      "id": "LC1",
+      "name": "全跨均布",
+      "display_name": "全跨均布",
+      "kind": "uniform"
+    },
+    {
+      "id": "LC2",
+      "name": "跨中集中力",
+      "display_name": "跨中集中力",
+      "kind": "point"
+    },
+    {
+      "id": "LC3",
+      "name": "非跨中集中力",
+      "display_name": "非跨中集中力",
+      "kind": "point"
+    },
+    {
+      "id": "LC4",
+      "name": "附加均布",
+      "display_name": "附加均布",
+      "kind": "uniform"
+    }
+  ],
+  "case_map": {
+    "LC1": "全跨均布",
+    "LC2": "跨中集中力",
+    "LC3": "非跨中集中力",
+    "LC4": "附加均布"
+  }
+}

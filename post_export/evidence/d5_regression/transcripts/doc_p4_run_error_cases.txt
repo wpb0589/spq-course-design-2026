@@ -1,0 +1,38 @@
+$ python post_export/run_error_cases.py
+[exit code] 0
+----- stdout -----
+========================================================================
+post_export 异常用例演示（中文提示、不崩溃）
+========================================================================
+
+[E-01] 结果文件缺失 -> 退出码 2（期望 2，通过）
+  输入：C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\post_export\testcases\not_exists_res.json
+  [错误] 结果文件不存在：C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\post_export\testcases\not_exists_res.json。请确认求解已完成，或检查结果文件路径是否正确。（E_FILE_NOT_FOUND）
+
+[E-02] JSON 文件损坏 -> 退出码 2（期望 2，通过）
+  输入：C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\post_export\testcases\bad_json.json
+  [错误] 结果文件 JSON 格式损坏，无法解析：C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\post_export\testcases\bad_json.json（第 8 行第 1 列：Expecting value）。请重新运行求解，或检查文件是否写入完整。（E_INVALID_JSON）
+
+[E-03a] 顶层 ok=false -> 退出码 2（期望 2，通过）
+  输入：C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\post_export\testcases\ok_false.json
+  [错误] 结果文件标记求解失败（ok=false，错误码 E_INVALID_VALUE：工况 LC2 的跨中集中力位置 x=25.0 超出梁长范围 [0, 20.0]）。请根据错误提示修正输入后重新求解。（E_TOP_LEVEL_NOT_OK）
+
+[E-03b] 数组长度不一致 -> 退出码 2（期望 2，通过）
+  输入：C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\post_export\testcases\array_length_mismatch.json
+  [警告] 工况 LC1 数组长度不一致（x=11，M=10，V=11，w=11，sigma=11），无法绘图或导出 CSV，已跳过。
+  [警告] 结果文件中没有可用的工况数据，未生成图表与 CSV。
+
+[E-03c] 单工况 ok=false（其余工况继续） -> 退出码 2（期望 2，通过）
+  输入：C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\post_export\testcases\case_failed.json
+  [完成] 工况 LC1：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=5.4253e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m
+  [输出] 工况 LC1：已生成 6 个文件 -> out\error_demo\E-03c
+  [警告] 工况 LC2 计算失败，已跳过（错误码 E_INVALID_LOAD_X：集中力位置 x=25.0 超出梁长范围 [0, 20.0]）。其余工况继续处理。
+  已产出文件：LC1.csv、LC1_M.svg、LC1_V.svg、LC1_sigma.svg、LC1_summary.txt、LC1_w.svg
+
+[E-04] 缺少字段 sigma -> 退出码 2（期望 2，通过）
+  输入：C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\post_export\testcases\missing_field.json
+  [警告] 工况 LC1 缺少字段：sigma，无法绘图或导出 CSV，已跳过。
+  [警告] 结果文件中没有可用的工况数据，未生成图表与 CSV。
+
+========================================================================
+演示结果：全部通过

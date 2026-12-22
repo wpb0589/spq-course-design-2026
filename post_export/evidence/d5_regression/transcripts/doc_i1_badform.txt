@@ -1,0 +1,7 @@
+$ python ui_params/req_cli.py --spec out/demo/form_bad_L5_nu06.json --out out/demo/req_bad.json
+[exit code] 2
+----- stdout -----
+----- stderr -----
+[校验失败] out\demo\form_bad_L5_nu06.json 校验未通过（共 2 项问题）：
+  1. [E_INVALID_VALUE] bridge.L：跨径 L 必须大于 0（单位 m），当前为 -5
+  2. [E_INVALID_VALUE] bridge.nu：泊松比 nu 必须满足 0 ≤ nu < 0.5，当前为 0.6

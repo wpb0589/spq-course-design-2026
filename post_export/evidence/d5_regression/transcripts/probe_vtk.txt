@@ -1,0 +1,12 @@
+$ python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/d5_manual/quick/res_vtk.json --vtk out/d5_manual/quick/res.vtk
+[exit code] 0
+----- stdout -----
+(solve 静默) out/d5_manual/quick/res.vtk 前 8 行：
+# vtk DataFile Version 3.0
+BeamBridge LC1
+ASCII
+DATASET UNSTRUCTURED_GRID
+POINTS 11 float
+0.000000 0 0
+2.000000 0 0
+4.000000 0 0

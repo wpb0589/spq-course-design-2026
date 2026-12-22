@@ -1,0 +1,6 @@
+$ python post_export/post_export.py --res post_export/testcases/missing_field.json --outdir out/d5_manual/err_E-04
+[exit code] 2
+----- stdout -----
+----- stderr -----
+[警告] 工况 LC1 缺少字段：sigma，无法绘图或导出 CSV，已跳过。
+[警告] 结果文件中没有可用的工况数据，未生成图表与 CSV。

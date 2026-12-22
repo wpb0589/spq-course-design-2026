@@ -1,0 +1,9 @@
+$ python ui_params/param_ui.py --no-browser --port 8765  →  GET http://127.0.0.1:8765/
+[exit code] 0
+----- stdout -----
+启动日志：
+[OK] 参数/工况界面已启动：http://127.0.0.1:8765/
+     导出 req.json 默认路径：C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\out\req.json
+     按 Ctrl+C 停止。
+
+HTTP 探测：status=200, 页面长度=38506 字节, 含“梁桥”=True
