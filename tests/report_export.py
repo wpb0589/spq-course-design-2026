@@ -345,30 +345,57 @@ def label_text(report):
     return str(label)
 
 
-def run_other_suites():
-    """实跑模块套件（ui_params / post_export），返回用例数与结果；供 --all-suites 全量口径说明。"""
+def suite_output_tail(output, limit=2000):
+    """子套件输出尾部（默认最后 2000 字符），失败时写入报告便于定位（R-033）。"""
+    text = (output or "").strip()
+    return text[-limit:] if len(text) > limit else text
+
+
+def _run_suite(args, timeout=300):
+    """执行一个模块套件子进程，返回 (returncode, 合并输出, 耗时秒)。"""
+    t0 = time.perf_counter()
+    try:
+        proc = subprocess.run(
+            [sys.executable, *args], cwd=str(ROOT), capture_output=True, text=True,
+            encoding="utf-8", errors="replace", timeout=timeout,
+        )
+        rc = proc.returncode
+        output = (proc.stderr or "") + (proc.stdout or "")
+    except Exception as exc:  # noqa: BLE001 - 子套件执行异常也要如实记录
+        rc = -1
+        output = str(exc)
+    return rc, output, round(time.perf_counter() - t0, 3)
+
+
+def run_other_suites(retry_on_fail=True):
+    """实跑模块套件（ui_params / post_export），返回用例数与结果；供 --all-suites 全量口径说明。
+
+    R-033/BUG-022 整改：rc != 0 时保留输出尾部（output_tail）写入 JSON 并在 Markdown/终端展示，
+    默认自动重跑一次并在返回行标注 retried/first_returncode，避免偶发失败无法定位。
+    """
     rows = []
     for suite, args in OTHER_SUITES:
-        t0 = time.perf_counter()
-        try:
-            proc = subprocess.run(
-                [sys.executable, *args], cwd=str(ROOT), capture_output=True, text=True,
-                encoding="utf-8", errors="replace", timeout=300,
-            )
-            rc = proc.returncode
-            output = (proc.stderr or "") + (proc.stdout or "")
-        except Exception as exc:  # noqa: BLE001 - 子套件执行异常也要如实记录
-            rc = -1
-            output = str(exc)
-        elapsed = time.perf_counter() - t0
+        rc, output, elapsed = _run_suite(args)
+        first_rc = rc
+        retried = False
+        if rc != 0 and retry_on_fail:
+            retried = True
+            rc, output, elapsed2 = _run_suite(args)
+            elapsed = round(elapsed + elapsed2, 3)
         m = re.search(r"Ran (\d+) tests?", output)
-        rows.append({
+        row = {
             "suite": suite,
             "total": int(m.group(1)) if m else None,
             "ok": rc == 0,
             "returncode": rc,
-            "elapsed_s": round(elapsed, 3),
-        })
+            "elapsed_s": elapsed,
+            "retried": retried,
+        }
+        if retried:
+            row["first_returncode"] = first_rc
+        if rc != 0:
+            row["output_tail"] = suite_output_tail(output)
+        rows.append(row)
     return rows
 
 
@@ -414,9 +441,22 @@ def render_md(report):
         lines.append(f"| tests（本报告第 1 节） | {tests['total']} | {'OK' if tests_ok_flag else 'FAIL'} | {tests['elapsed_s']:.2f} |")
         for r in other:
             n = r.get("total")
-            lines.append(f"| {r['suite']} | {n if n is not None else '?'} | {'OK' if r['ok'] else 'FAIL'} | {r['elapsed_s']:.2f} |")
+            res = "OK" if r["ok"] else "FAIL"
+            if r.get("retried"):
+                res += "（重试 1 次后通过）" if r["ok"] else "（重试 1 次仍失败）"
+            lines.append(f"| {r['suite']} | {n if n is not None else '?'} | {res} | {r['elapsed_s']:.2f} |")
         lines.append(f"| 合计 | {total_n} | — | — |")
         lines.append("")
+        failed_rows = [r for r in other if r.get("output_tail")]
+        for r in failed_rows:
+            lines.append(f"**{r['suite']} 失败输出尾部**（returncode={r.get('returncode')}，"
+                         f"首轮 returncode={r.get('first_returncode', r.get('returncode'))}，"
+                         f"共 {len(r['output_tail'])} 字符，取末尾）：")
+            lines.append("")
+            lines.append("```text")
+            lines.append(r["output_tail"])
+            lines.append("```")
+            lines.append("")
         lines.append(f"> 口径说明：第 1 节只统计 `tests/` 套件（{tests['total']} 条）；上表为同次 `--all-suites` 实跑的另两套模块套件，全量合计 {total_n} 条。")
     else:
         lines.append("> 口径说明：第 1 节只统计 `tests/` 套件；全量回归另含 `ui_params`、`post_export` 模块套件，"
@@ -585,8 +625,16 @@ def main(argv=None):
         print(f"批量耗时：{s['passed_batches']}/{s['total_batches']} 通过，平均 {s['avg_ms']:.3f} ms")
     if other:
         total_n = tests["total"] + sum((r.get("total") or 0) for r in other)
-        print("全量回归：" + "、".join(f"{r['suite']} {r.get('total')}（{'OK' if r['ok'] else 'FAIL'}）" for r in other)
+        def _tag(r):
+            t = "OK" if r["ok"] else "FAIL"
+            if r.get("retried"):
+                t += "（重试1次后通过）" if r["ok"] else "（重试1次仍失败）"
+            return t
+        print("全量回归：" + "、".join(f"{r['suite']} {r.get('total')}（{_tag(r)}）" for r in other)
               + f"；合计 {total_n} 条")
+        for r in other:
+            if r.get("output_tail"):
+                print(f"  [{r['suite']}] 失败输出尾部：\n" + "\n".join("    " + ln for ln in r["output_tail"].splitlines()[-20:]))
     print(f"已写出: {out}")
     print(f"已写出: {md}")
     return 0 if tests_ok(c) else 1
