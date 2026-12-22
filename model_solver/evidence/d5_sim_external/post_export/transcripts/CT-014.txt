@@ -1,0 +1,32 @@
+==============================================================================
+CT-014  结果文件不存在：中文错误、退出码 2、不产出文件
+性质：组内模拟外组测试（非真实第三方）
+执行人：黄训涛（模拟外组角色；本人负责 model_solver，不测本人模块）
+被测对象：post_export（王嘉程）    被测版本：main @ 448e079
+执行时间：2026-12-22T14:55:35+08:00    主机：Windows / Python 3.13.14
+命令：python post_export/post_export.py --res out/d5_sim_external/no_such_result.json --outdir out/d5_sim_external/CT-014
+退出码：2
+
+--- stdout ---
+(空)
+--- stderr ---
+[错误] 结果文件不存在：out\d5_sim_external\no_such_result.json。请确认求解已完成，或检查结果文件路径是否正确。（E_FILE_NOT_FOUND）
+--- 输出目录文件 ---
+  （输出目录未创建 / 无文件）
+
+--- 期望（post_export/README.md 公开说明）---
+  - 结果文件不存在 → 退出码 2，stderr [错误] 中文提示（指出路径、确认求解/检查路径），不创建/写入任何文件
+
+--- 附加说明 ---
+  - 请求路径 out/d5_sim_external/no_such_result.json 在运行前已确认不存在
+
+--- 检查项 ---
+  [PASS] 退出码 2：期望=2；实测=2
+  [PASS] stderr 中文错误指出结果文件不存在：期望=[错误] 结果文件不存在：out\d5_sim_external\no_such_result.json。…；实测=[错误] 结果文件不存在：out\d5_sim_external\no_such_result.json。请确认求解已完成，或检查结果文件路径是否正确。（E_FILE_NOT_FOUND）
+  [PASS] 提示确认求解已完成或检查路径：期望=请确认求解已完成，或检查结果文件路径是否正确；实测=存在
+  [PASS] 带契约错误码 E_FILE_NOT_FOUND：期望=（E_FILE_NOT_FOUND）；实测=存在
+  [PASS] stdout 为空：期望=(空)；实测=(空)
+  [PASS] 不创建输出目录、不产出任何文件：期望=out/d5_sim_external/CT-014 不存在；实测=不存在
+
+判定：P（通过）
+==============================================================================
