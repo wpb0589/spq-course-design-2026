@@ -1,0 +1,78 @@
+{
+    "generated_at": "2026-12-22T14:40:04",
+    "mode": "uismoke",
+    "ok": true,
+    "runs": [
+        {
+            "case_count": 1,
+            "case_id": "LC1",
+            "extrema": {
+                "M_max": 500000,
+                "M_max_x": 10,
+                "M_min": 0,
+                "M_min_x": 0,
+                "V_max": 100000,
+                "V_min": -100000,
+                "sigma_max": 15624999.999999996,
+                "w_max": 0.054253472222,
+                "w_max_x": 10
+            },
+            "files_ok": true,
+            "ok": true,
+            "post_dir": "plugin_core/evidence/d5_regression/uismoke/post_simply_uniform",
+            "post_rc": 0,
+            "preset": "simply_uniform",
+            "preset_match_spec": true,
+            "preset_source": "form-spec",
+            "req": "plugin_core/evidence/d5_regression/uismoke/smoke_req_simply_uniform.json",
+            "res": "plugin_core/evidence/d5_regression/uismoke/smoke_res_simply_uniform.json",
+            "screenshot": "C:/Users/wpb/SPQ-course-design-2026/plugin_core/evidence/d5_regression/uismoke/gui_simply_uniform.png",
+            "solver": "analytic-stub-v0",
+            "summary": "工作目录: C:/Users/wpb/SPQ-course-design-2026\n请求文件: plugin_core/evidence/d5_regression/uismoke/smoke_req_simply_uniform.json\n求解命令: python model_solver/solve.py --in plugin_core/evidence/d5_regression/uismoke/smoke_req_simply_uniform.json --out plugin_core/evidence/d5_regression/uismoke/smoke_res_simply_uniform.json\n求解器退出码: 0\n桥型: simply_supported | L=20 m | b=0.3 m | h=0.8 m | E=3e+10 Pa\n工况 LC1: 成功 | M_max=500000 N·m @ x=10 m | w_max=0.05425347222 m @ x=10 m | sigma_max=15625000 Pa\n结论: 主流程完成：成功（退出码 0，耗时 209 ms）"
+        },
+        {
+            "case_count": 1,
+            "case_id": "LC3",
+            "extrema": {
+                "M_max": 0,
+                "M_max_x": 20,
+                "M_min": -1000000,
+                "M_min_x": 0,
+                "V_max": 50000,
+                "V_min": 0,
+                "sigma_max": 31249999.999999993,
+                "w_max": 0.347222222222,
+                "w_max_x": 20
+            },
+            "files_ok": true,
+            "ok": true,
+            "post_dir": "plugin_core/evidence/d5_regression/uismoke/post_cantilever_tip",
+            "post_rc": 0,
+            "preset": "cantilever_tip",
+            "preset_match_spec": true,
+            "preset_source": "form-spec",
+            "req": "plugin_core/evidence/d5_regression/uismoke/smoke_req_cantilever_tip.json",
+            "res": "plugin_core/evidence/d5_regression/uismoke/smoke_res_cantilever_tip.json",
+            "screenshot": "C:/Users/wpb/SPQ-course-design-2026/plugin_core/evidence/d5_regression/uismoke/gui_cantilever_tip.png",
+            "solver": "analytic-stub-v0",
+            "summary": "工作目录: C:/Users/wpb/SPQ-course-design-2026\n请求文件: plugin_core/evidence/d5_regression/uismoke/smoke_req_cantilever_tip.json\n求解命令: python model_solver/solve.py --in plugin_core/evidence/d5_regression/uismoke/smoke_req_cantilever_tip.json --out plugin_core/evidence/d5_regression/uismoke/smoke_res_cantilever_tip.json\n求解器退出码: 0\n桥型: cantilever | L=20 m | b=0.3 m | h=0.8 m | E=3e+10 Pa\n工况 LC3: 成功 | M_max=0 N·m @ x=20 m | w_max=0.3472222222 m @ x=20 m | sigma_max=31250000 Pa\n结论: 主流程完成：成功（退出码 0，耗时 206 ms）"
+        },
+        {
+            "expect_post_fail": true,
+            "ok": true,
+            "post_rc": 3,
+            "preset": "post_fail",
+            "screenshot": "C:/Users/wpb/SPQ-course-design-2026/plugin_core/evidence/d5_regression/uismoke/gui_post_fail.png",
+            "status": "求解成功但后处理失败（退出码 3），详见日志"
+        },
+        {
+            "expect_reject": true,
+            "ok": true,
+            "post_rc": -1,
+            "preset": "invalid_input",
+            "req_written": false,
+            "screenshot": "C:/Users/wpb/SPQ-course-design-2026/plugin_core/evidence/d5_regression/uismoke/gui_invalid_input.png",
+            "summary": "[校验失败] C:\\Users\\wpb\\SPQ-course-design-2026\\out\\ui_form.json 校验未通过（共 2 项问题）：\r\n  1. [E_INVALID_VALUE] bridge.L：跨径 L 必须大于 0（单位 m），当前为 -5\r\n  2. [E_INVALID_VALUE] bridge.nu：泊松比 nu 必须满足 0 ≤ nu < 0.5，当前为 0.6"
+        }
+    ]
+}

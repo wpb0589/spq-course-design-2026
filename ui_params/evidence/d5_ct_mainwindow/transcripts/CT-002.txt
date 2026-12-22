@@ -1,0 +1,89 @@
+# 组内模拟外组测试（非真实第三方）— 马法镇 → 主窗口 / plugin_core
+# 被测基线：main @ 448e079（干净克隆）
+# 执行人：马法镇（模拟外组）
+# 执行时间(UTC)：2026-12-22 07:09:33 UTC
+# 依据：docs/05_操作说明.md 初稿 v0.1、根 README.md、plugin_core/README.md、docs/data_contract.md v1.0
+# CT-002 主窗口闭环②：悬臂梁自由端集中力（V-003）— 生成 req → 校验 → 求解 → 极值/SVG → 导出 CSV
+# 关联缺陷：BUG-023（Issue #86）V_min=0 与 V 序列/曲线不一致
+========================================================================
+
+$ python ui_params/req_cli.py --preset cantilever_tip --out out/ct_mw/req_ct.json --report out/ct_mw/report_ct.json
+[exit 0]
+--- stdout ---
+[OK] 已生成 <clean>\out\ct_mw\req_ct.json
+     桥型：悬臂梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=11；method=analytic
+
+$ python ui_params/req_cli.py --check out/ct_mw/req_ct.json
+[exit 0]
+--- stdout ---
+[OK] 校验通过：out\ct_mw\req_ct.json
+     桥型：悬臂梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=11；method=analytic
+
+$ python ui_params/req_cli.py --case-map out/ct_mw/req_ct.json
+[exit 0]
+--- stdout ---
+{
+  "schema_version": "1.0",
+  "module": "ui_params",
+  "ok": true,
+  "source": "out\\ct_mw\\req_ct.json",
+  "cases": [
+    {
+      "id": "LC3",
+      "name": "自由端集中力",
+      "display_name": "自由端集中力",
+      "kind": "point"
+    }
+  ],
+  "case_map": {
+    "LC3": "自由端集中力"
+  }
+}
+
+$ python model_solver/solve.py --in out/ct_mw/req_ct.json --out out/ct_mw/res_ct.json
+[exit 0]
+
+$ python post_export/post_export.py --res out/ct_mw/res_ct.json --outdir out/ct_mw/post_ct
+[exit 0]
+--- stdout ---
+[完成] 工况 LC3：M_max=0.0000e+00 N·m @ x=20.00 m；w_max=3.4722e-01 m @ x=20.00 m；sigma_max=3.1250e+07 Pa @ x=0.00 m
+[输出] 工况 LC3：已生成 6 个文件 -> out\ct_mw\post_ct
+
+$ python post_export/post_export.py --res out/ct_mw/res_ct.json --outdir out/ct_mw/export_lc3 --case LC3
+[exit 0]
+--- stdout ---
+[完成] 工况 LC3：M_max=0.0000e+00 N·m @ x=20.00 m；w_max=3.4722e-01 m @ x=20.00 m；sigma_max=3.1250e+07 Pa @ x=0.00 m
+[输出] 工况 LC3：已生成 6 个文件 -> out\ct_mw\export_lc3
+
+[PASS] steps_rc: 6 步退出码均为 0 | expected=[0, 0, 0, 0, 0, 0] | actual=[0, 0, 0, 0, 0, 0]
+[PASS] req_fields: req.json：悬臂梁，LC3 point P=50000 x=20，analytic n=11 | expected=cantilever / LC3 / P=50000 / x=20 / n=11 | actual={'schema_version': '1.0', 'project': 'SPQ-2026-G08 梁桥受力分析', 'bridge': {'type': 'cantilever', 'L': 20.0, 'b': 0.3, 'h': 0.8, 'E': 30000000000.0, 'nu': 0.2}, 'cases': [{'id': 'LC3', 'name': '自由端集中力', 'kind': 'point', 'P': 50000.0, 'x': 20.0}], 'solver': {'method': 'analytic', 'n_points': 11}, 'meta': {'author': '马法镇', 'note': 'ui_params 参数/工况界面生成'}}
+[PASS] case_map: --case-map LC3 -> 自由端集中力 | expected={'LC3': '自由端集中力'} | actual={'LC3': '自由端集中力'}
+[PASS] solve_silent_ok: solve.py 退出码 0、静默、res.ok=true | expected=rc=0 静默 ok=true | actual={'rc': 0, 'ok': True}
+[PASS] post_stdout: post_export 输出 LC3 极值行 | expected=M_max=0, w_max=0.34722, sigma_max=3.125e7, 6 文件 | actual=[完成] 工况 LC3：M_max=0.0000e+00 N·m @ x=20.00 m；w_max=3.4722e-01 m @ x=20.00 m；sigma_max=3.1250e+07 Pa @ x=0.00 m | [输出] 工况 LC3：已生成 6 个文件 -> out\ct_mw\post_ct
+[PASS] arrays_ok: res.json 数组长度=11、x 递增 0..20、9 键极值齐全 | expected=11 点/递增/9 键 | actual={'n': 11, 'keys': ['M_max', 'M_max_x', 'M_min', 'M_min_x', 'V_max', 'V_min', 'sigma_max', 'w_max', 'w_max_x']}
+[PASS] extrema_theory_v003: V-003 主极值与闭式理论一致（M_min=-PL, w_max=PL³/3EI, sigma_max=PL/W） | expected={'M_max': 0.0, 'M_max_x': 20.0, 'M_min': -1000000.0, 'M_min_x': 0.0, 'V_max': 50000.0, 'w_max': 0.347222222222, 'w_max_x': 20.0, 'sigma_max': 31249999.999999993} | actual={'actual': {'M_max': 0.0, 'M_max_x': 20.0, 'M_min': -1000000.0, 'M_min_x': 0.0, 'V_max': 50000.0, 'V_min': 0.0, 'w_max': 0.347222222222, 'w_max_x': 20.0, 'sigma_max': 31249999.999999993}, 'mismatch': {}}
+[PASS] post_files: 后处理生成 6 个文件（CSV+4 SVG+summary） | expected=['LC3.csv', 'LC3_M.svg', 'LC3_V.svg', 'LC3_sigma.svg', 'LC3_summary.txt', 'LC3_w.svg'] | actual=['LC3.csv', 'LC3_M.svg', 'LC3_V.svg', 'LC3_sigma.svg', 'LC3_summary.txt', 'LC3_w.svg']
+[PASS] csv_nobom: CSV 为 UTF-8 无 BOM | expected=无 BOM | actual=无 BOM
+[PASS] csv_header: CSV 表头为 x,M,V,w,sigma | expected=x,M,V,w,sigma | actual=x,M,V,w,sigma
+[PASS] csv_rows: CSV 数据行数=11（n_points） | expected=11 | actual=11
+[PASS] csv_values: CSV 逐格数值与 res.json 一致（12 位有效数字内） | expected=全部一致 | actual=max_rel=2.98e-16, bad=[]
+[PASS] svg_M_xml: LC3_M.svg 为合法 XML | expected=True | actual=True
+[PASS] svg_M_size: LC3_M.svg 尺寸 960×540 | expected=width=960 height=540 viewBox='0 0 960 540' | actual=width=960 height=540 viewBox=0 0 960 540
+[PASS] svg_M_safe: LC3_M.svg 无脚本/外链 | expected=无 <script>/外链 | actual=无
+[PASS] svg_M_annotation: LC3_M.svg 含极值标注与关键极值 | expected=含 M_max/关键极值/工况 LC3 | actual=M_max=True, 关键极值=True
+[PASS] svg_V_xml: LC3_V.svg 为合法 XML | expected=True | actual=True
+[PASS] svg_V_size: LC3_V.svg 尺寸 960×540 | expected=width=960 height=540 viewBox='0 0 960 540' | actual=width=960 height=540 viewBox=0 0 960 540
+[PASS] svg_V_safe: LC3_V.svg 无脚本/外链 | expected=无 <script>/外链 | actual=无
+[PASS] svg_V_annotation: LC3_V.svg 含极值标注与关键极值 | expected=含 V_max/关键极值/工况 LC3 | actual=V_max=True, 关键极值=True
+[PASS] svg_w_xml: LC3_w.svg 为合法 XML | expected=True | actual=True
+[PASS] svg_w_size: LC3_w.svg 尺寸 960×540 | expected=width=960 height=540 viewBox='0 0 960 540' | actual=width=960 height=540 viewBox=0 0 960 540
+[PASS] svg_w_safe: LC3_w.svg 无脚本/外链 | expected=无 <script>/外链 | actual=无
+[PASS] svg_w_annotation: LC3_w.svg 含极值标注与关键极值 | expected=含 w_max/关键极值/工况 LC3 | actual=w_max=True, 关键极值=True
+[PASS] svg_sigma_xml: LC3_sigma.svg 为合法 XML | expected=True | actual=True
+[PASS] svg_sigma_size: LC3_sigma.svg 尺寸 960×540 | expected=width=960 height=540 viewBox='0 0 960 540' | actual=width=960 height=540 viewBox=0 0 960 540
+[PASS] svg_sigma_safe: LC3_sigma.svg 无脚本/外链 | expected=无 <script>/外链 | actual=无
+[PASS] svg_sigma_annotation: LC3_sigma.svg 含极值标注与关键极值 | expected=含 sigma_max/关键极值/工况 LC3 | actual=sigma_max=True, 关键极值=True
+[PASS] summary: summary 含工况编号与 6 项极值 | expected=True | actual=True
+[PASS] summary_no_display_name: summary 仅用 case_id（不含中文显示名） | expected=工况 LC3 | actual=ok
+[PASS] export_case_files: --case LC3 单工况导出 6 文件且 CSV 与全量一致 | expected=6 文件 + CSV 相同 | actual={'files': ['LC3.csv', 'LC3_M.svg', 'LC3_V.svg', 'LC3_sigma.svg', 'LC3_summary.txt', 'LC3_w.svg'], 'csv_equal': True}
+[FAIL] v_min_consistency: 极值表 V_min 与 V(x) 序列/曲线/摘要标注一致（BUG-023） | expected=V_min 与 V 序列一致，或按契约含自由端外侧突变时位置标 x=20 m（不得把 0 标在 x=0 采样点） | actual={'extrema_V_min': 0.0, 'V_array_min': 50000.0, 'V_array_max': 50000.0, 'V_array_all_values': [50000.0], 'summary_V_min_line': 'V_min     = 0 N     @ x = 0.00 m（采样点）', 'svg_V_min_annotation': 'V_min = 0 N  @ x = 0.00 m', 'mainwindow_table_V_min': 0.0}
