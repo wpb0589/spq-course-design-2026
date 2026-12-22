@@ -4,7 +4,7 @@
 
 - 课程要求：见《工程软件过程与质量课程设计要求.pdf》（群文件）
 - 仓库：<https://github.com/wpb0589/spq-course-design-2026>（public；`main` 已启用 `protect-main` 规则集：必须经 PR 合入且至少 1 名**非作者** Approve，禁止删除与强推）
-- 当前基线：`v1.0`（annotated tag，D3 收尾，2026-12-22；主线已合入 D3 集成与证据 PR #24/#25/#29~#38，R-001~R-003 复验关闭）
+- 当前基线：`v1.0`（annotated tag，D3 收尾，2026-12-22；主线已合入 D3 集成与证据 PR #24/#25/#29~#38 及 V1.0 证据 PR #41、文档 PR #39/#42，最新 `main` @ `232025c`）；D4 代码评审②进行中（组长主审 16 个 PR 留 Review，登记 R-006~R-015，见 `docs/d4_code_review_record.md`）
 - D3 界面结论：**走路线 A（原生 Qt 控件闭环）**。`Tools/Win64.zip` 已用 `git lfs pull` 恢复、`FITKPlotWindow` 已补编成功，但 `GUIFrame`/`GUIWidget` 仍依赖已删除的 Radioss 组件不可编译；主窗口用 Qt 原生控件 + `QSvgWidget` 接入 `ui_params` 与 `post_export`，详见 `plugin_core/README.md` 第 6 节；三样接口约定汇总见 `docs/d3_interface_conventions.md`
 
 ## 快速开始（任何成员克隆后先跑这两条）
@@ -32,10 +32,10 @@ python -m unittest discover -s post_export/tests -t .  :: 31 个用例
 | `post_export/` 后处理与导出 | 结果读取校验、SVG 曲线与极值标注、CSV 导出、6 类异常用例、31 项测试已合入；稳定调用约定与异常路径证据见 `post_export/README.md` §3.1 与 `post_export/evidence/d3_r002/`；`fastcae/` 为 `FITKPlotWindow` 对接源码（未编译，路线 B 后续可选） |
 | `tests/` 测试与度量 | 53 条自动化用例（接口与集成 5、边界值 16、异常 10、数值正确性 22，覆盖 analytic 与 `beam_fem`）、独立 oracle、批量耗时统计、报告导出与交叉测试模板已合入；执行证据见 `tests/evidence/` |
 | `plugin_core/` FastCAE 骨架 | `AppBeamBridge` 33 工程 sln 已生成本机可编译 `FITKCore`/`FITKAppFramework`/`AppBeamBridge`；`-nogui` 端到端回归通过（fixtures 输出一致，忽略 `meta.elapsed_ms`）；D3 主窗口（已合入 `main`）按路线 A 落地“参数/工况表单 → `req_cli.py --spec` 校验生成 `req.json` → `BeamRunController` 求解 → 极值表 + M/V/w/sigma SVG 曲线（`QSvgWidget`）+ 导出 CSV”两页闭环，新增 `-uismoke` 自动化冒烟（简支均布、悬臂端部集中力、非法输入拒绝三用例，`out/ui_smoke/ui_smoke_report.json` `ok=true`），`-nogui` 回归仍与 fixtures 一致 |
-| 文档与评审 | `docs/01` 需求与设计说明书（v0.7）、`docs/质量计划.md`（v0.6）、`docs/d3_interface_conventions.md`（三样接口约定 v1.0）已合入；`docs/02_软件评审报告.md` v0.7：设计评审①结论“有条件通过”，R-005（D2）与 R-001/R-002/R-003（D3 复验 2026-12-22）已关闭，R-004 待杨喆在 `v1.0` 上按 `--label V1.0` 重生成测试报告后关闭，签字栏待各成员本人手签 |
-| 集成与流程 | D2 已完成（Issue #7~#11 全部关闭）；D3 集成（Issue #6）PR #24/#25/#29~#38 已合入，`v1.0` annotated tag 已打；D3 基线探针 BUG-002（Issue #26）已由 PR #35 修复关闭，BUG-003/004（Issue #27/#28，低）已指派责任人转入 D4/D5 整改；`v2.0`（D6 末）待打 |
+| 文档与评审 | `docs/01` 需求与设计说明书（v0.7）、`docs/质量计划.md`（v0.6）、`docs/d3_interface_conventions.md`（三样接口约定 v1.0）已合入；`docs/02_软件评审报告.md` v0.9：设计评审①结论“有条件通过”，R-001~R-004 均已关闭（R-004 由 PR #41 在 `v1.0` 上重生成 V1.0 测试报告后关闭）；D4 代码评审②工作记录见 `docs/d4_code_review_record.md`（组长主审 16 个 PR、R-006~R-015 台账、过程合规检查），第 4 节由主笔马法镇汇总填写，签字栏待各成员本人手签 |
+| 集成与流程 | D2 已完成（Issue #7~#11 全部关闭）；D3 集成（Issue #6）PR #24/#25/#29~#38 已合入，`v1.0` annotated tag 已打；D4 代码评审②已登记 R-006~R-015（Issue #43~#52：中 3 低 7，另重开被误关闭的 #28），待责任人整改与组长复验关闭；BUG-002（#26）已修复关闭，BUG-003（#27）/BUG-004（#28）待 D4/D5 修复；`v2.0`（D6 末）待打 |
 
-已知限制：`Tools/Win64.zip` 已恢复、`FITKPlotWindow` 可单独编译，但 `GUIFrame` / `GUIWidget` 仍引用已删除的 Radioss 组件不可编译，`GUIDialog` / `Operators*` 未编译，主窗口为项目自带的 Qt 原生控件实现（路线 A，降级方案）；`continuous` 连续梁返回 `E_UNSUPPORTED_TYPE`（退出码 2）；D3 基线探针缺陷 #27/#28（低）待 D4/D5 修复。
+已知限制：`Tools/Win64.zip` 已恢复、`FITKPlotWindow` 可单独编译，但 `GUIFrame` / `GUIWidget` 仍引用已删除的 Radioss 组件不可编译，`GUIDialog` / `Operators*` 未编译，主窗口为项目自带的 Qt 原生控件实现（路线 A，降级方案）；`continuous` 连续梁返回 `E_UNSUPPORTED_TYPE`（退出码 2）；D4 评审新登记 R-006~R-015（中 3 低 7，Issue #43~#52）待整改，另 BUG-003/004（#27/#28）待 D4/D5 修复。
 
 ## 目录约定
 
@@ -44,7 +44,8 @@ python -m unittest discover -s post_export/tests -t .  :: 31 个用例
 | `docs/data_contract.md` | 组长维护 | **接口契约 v1.0**：`req.json` / `res.json` 字段、单位、符号、错误码，所有模块的唯一依据 |
 | `docs/d3_interface_conventions.md` | 组长维护 | **D3 三样接口约定 v1.0（冻结）**：表单字段/约束以 `ui_params/form_spec.py` 为准、`post_export` 输出文件名与 SVG/CSV 约定、`solve.py` 调用与 `-nogui`/`-uismoke` 约定；全员及 AI 助手以此为准 |
 | `docs/01_需求与设计说明书.md`、`docs/质量计划.md` | 组长统稿 / 编制 | 需求与设计说明书、质量计划（初稿，已提交设计评审①；随后续里程碑更新） |
-| `docs/02_软件评审报告.md` | 马法镇主笔 | 02 软件评审报告：设计评审①记录与 R-xxx 台账（v0.7，已合入；结论“有条件通过”；代码评审② 待 D4 填写，签字待成员本人手签） |
+| `docs/02_软件评审报告.md` | 马法镇主笔 | 02 软件评审报告：设计评审①记录与 R-xxx 台账（v0.9；R-001~R-004 已关闭；D4 代码评审②记录表由主笔按 `docs/d4_code_review_record.md` 汇总填写，签字待成员本人手签） |
+| `docs/d4_code_review_record.md` | 组长维护 | D4 代码评审②工作记录：评审范围/配对/期限、组长主审 16 个 PR 的 Review 链接、R-006~R-015 台账、过程合规检查与过程质量指标取数（供 02 第 4 节与 04 报告） |
 | `docs/d1_morning_checklist.md` | 组长维护 | D1 上午操作清单与并行开工验收标准 |
 | `docs/env_setup.md` | 组长维护 | 本地环境准备：Qt 5.14.2、VS Build Tools、FastCAE 源码与子模块 |
 | `docs/collaboration_guide.md` | 组长维护 | 小组协作流程指南（分工、协作流程、分支约定、测试要求；与 Word 版同步） |
