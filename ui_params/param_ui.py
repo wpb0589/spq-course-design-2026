@@ -225,6 +225,10 @@ class ParamUIHandler(BaseHTTPRequestHandler):
             return None, f"请求体不是 UTF-8 文本：{exc}"
         except json.JSONDecodeError as exc:
             return None, f"请求体不是合法 JSON：第 {exc.lineno} 行第 {exc.colno} 列，{exc.msg}"
+        except RecursionError:
+            return None, "请求体不是合法 JSON：嵌套层数过深，无法解析"
+        except ValueError as exc:
+            return None, f"请求体不是合法 JSON：数值或内容超出可解析范围（{exc}）"
 
 
 def make_server(

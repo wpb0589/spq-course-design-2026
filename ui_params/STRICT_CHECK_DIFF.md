@@ -45,21 +45,20 @@
 > 两档退出码均为 2 且不产生结果文件，差异只在“错误码/字段路径”文本；`ui_params` 的字段路径
 > 可直接映射主窗口控件高亮，因此保留现有分类，不在本轮修改 `solve.py`。
 
-### 2.2 solve 侧偏宽（`ui_params` 严格拒绝；`solve.py` 修复前放行）
+### 2.2 solve 侧偏宽（`ui_params` 严格拒绝；11~13 已随 PR #61 对齐，14~15 仍偏宽）
 
 | # | 输入 | `ui_params` `field` / `code` | `solve.py`（`main @ 232025c`） | 以谁为准 / 跟踪 |
 |---|---|---|---|---|
-| 11 | `cases[].id = "工况1"`（Unicode 字母数字） | `cases[0].id` / `E_INVALID_VALUE` | 退出码 0（`str.isalnum()` 接受）；**PR #61 已改为 ASCII `fullmatch`，合入后 `E_INVALID_VALUE`** | 契约 `id` 仅 ASCII 字母/数字/`_`/`-`，以 `ui_params` 为准；**#27 BUG-003** |
-| 12 | `meta: "x"` / `meta: []` | `meta` / `E_INVALID_VALUE` | 退出码 0（忽略 `meta`）；**PR #61 合入后顶层 `E_INVALID_VALUE`** | 契约 `meta` 必须为对象，以 `ui_params` 为准；**#28 BUG-004** |
-| 13 | `solver: []` / `solver: 0` / `solver: false` | `solver` / `E_INVALID_VALUE` | 退出码 0（`or {}` 把 falsy 当缺省）；**PR #61 合入后 `E_INVALID_VALUE`** | 契约 `solver` 出现时必须为对象，以 `ui_params` 为准；**#43 R-006** |
+| 11 | `cases[].id = "工况1"`（Unicode 字母数字） | `cases[0].id` / `E_INVALID_VALUE` | 退出码 2 + `E_INVALID_VALUE`（PR #61 已改为 ASCII `fullmatch`） | 已对齐；以 `ui_params` 为准；**#27 BUG-003 已关闭** |
+| 12 | `meta: "x"` / `meta: []` | `meta` / `E_INVALID_VALUE` | 退出码 2 + `E_INVALID_VALUE`（PR #61 已校验） | 已对齐；以 `ui_params` 为准；**#28 BUG-004 已关闭** |
+| 13 | `solver: []` / `solver: 0` / `solver: false` | `solver` / `E_INVALID_VALUE` | 退出码 2 + `E_INVALID_VALUE`（PR #61 已校验） | 已对齐；以 `ui_params` 为准；**#43 R-006 已关闭** |
 | 14 | `project: 123` | `project` / `E_INVALID_VALUE` | 退出码 0（忽略 `project`） | 契约 `project` 为展示用文本；以 `ui_params` 严格口径为准，建议契约明确类型或 solve 同步校验 |
 | 15 | `cases[].name: 123` | `cases[0].name` / `E_INVALID_VALUE` | 退出码 0（忽略 `name`） | `name` 为可选展示文本；以 `ui_params` 严格口径为准，建议契约明确或 solve 同步校验 |
 
-> 以上 11~15 为 `solve.py` 侧校验漏项，本轮 `ui_params` 不改他人模块；其中 11~13 已由
-> 黄训涛 PR #61（`fix/d4-solver-review`）并行修复，14~15 仍待契约/solve 明确。
-> `TestStrictSolverDiffMatrix` 对 11~15 采用**两态断言**：solve 返回 `0`（修复前）或
-> `2 + E_INVALID_VALUE`（修复后）均通过，避免并行 PR 合入顺序互相卡测试；待 #61 合入后
-> 可按需将 11~13 收敛为与 §2.1 同款的精确断言，并同步本表。
+> 上表 11~13 已由黄训涛 PR #61（`fix/d4-solver-review`，合入 `1cc3390`）修复，D6 复核
+> 已收敛为与 §2.1 同款的精确断言（`rc=2` + `E_INVALID_VALUE`）；14~15（`project`/`name`
+> 非文本）仍为 `solve.py` 侧偏宽，待契约或 solve 侧明确，`TestStrictSolverDiffMatrix`
+> 对这两项保留“solve 退出码 0”的现状断言并在变化时提示同步本表。
 
 ### 2.3 已对齐项（回归用例）
 
@@ -82,3 +81,6 @@ python -m unittest discover -s ui_params/tests -p test_validator.py -k StrictSol
 
 差分矩阵只在 `ui_params/tests/` 内维护，不修改 `model_solver/solve.py`；若 solve 侧修复了
 §2.2 的任一项，请同时更新本文件与 `TestStrictSolverDiffMatrix` 对应行。
+
+> D6 复核（2026-12-22，`main @ d754b63`）：PR #61 已合入，11~13 断言收敛为精确匹配；
+> 同日 BUG-024（#94）补充极端数值/超长数字串/深层 JSON 回归见 `ui_params/tests/test_validator.py::TestExtremeInputRobustness`（不影响本表口径）。
