@@ -86,7 +86,7 @@ AppBeamBridge.exe -uismoke out/ui_smoke [-workdir <仓库根目录>]
 ```bat
 python -m unittest discover -s tests                       :: 53 项
 python -m unittest discover -s ui_params/tests             :: 53 项
-python -m unittest discover -s post_export/tests -t .      :: 29 项
+python -m unittest discover -s post_export/tests -t .      :: 31 项
 D:\FastCAE\build_AppBeamBridge\output\bin\AppBeamBridge.exe -nogui -in fixtures/req_simple_uniform.json -out out/res.json
 D:\FastCAE\build_AppBeamBridge\output\bin\AppBeamBridge.exe -uismoke out/ui_smoke
 ```

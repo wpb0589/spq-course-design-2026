@@ -4,7 +4,7 @@
 
 - 课程要求：见《工程软件过程与质量课程设计要求.pdf》（群文件）
 - 仓库：<https://github.com/wpb0589/spq-course-design-2026>（public；`main` 已启用 `protect-main` 规则集：必须经 PR 合入且至少 1 名**非作者** Approve，禁止删除与强推）
-- 当前基线：`main` @ `7ecc6e8`（2026-12-22，D3 集成 PR #25 合入：路线 A 主窗口两页闭环；此前 PR #24 合入 `ui_params` D3 集成接口）
+- 当前基线：`v1.0`（D3 收尾，2026-12-22；D3 集成 PR #24/#25/#29/#30 及 #32/#33 已合入 `main`，R-001~R-003 复验关闭）
 - D3 界面结论：**走路线 A（原生 Qt 控件闭环）**。`Tools/Win64.zip` 已用 `git lfs pull` 恢复、`FITKPlotWindow` 已补编成功，但 `GUIFrame`/`GUIWidget` 仍依赖已删除的 Radioss 组件不可编译；主窗口用 Qt 原生控件 + `QSvgWidget` 接入 `ui_params` 与 `post_export`，详见 `plugin_core/README.md` 第 6 节；三样接口约定汇总见 `docs/d3_interface_conventions.md`
 
 ## 快速开始（任何成员克隆后先跑这两条）
@@ -20,22 +20,22 @@ python -m unittest discover -s tests
 
 ```bat
 python -m unittest discover -s ui_params/tests        :: 53 个用例
-python -m unittest discover -s post_export/tests -t .  :: 29 个用例
+python -m unittest discover -s post_export/tests -t .  :: 31 个用例
 ```
 
-## 当前状态（2026-12-22，`main` @ `7ecc6e8`）
+## 当前状态（2026-12-22，D3 收尾 `v1.0`）
 
 | 模块 / 事项 | 状态 |
 |---|---|
 | `model_solver/` 求解器 | 解析解基线 + `beam_fem` 2 节点 Euler-Bernoulli 梁单元有限元内核；V-001~V-003 验证与单元加密收敛报告可复现；工况 id 判重提前到求值前（失败工况亦计入）；仅依赖 Python 标准库，README 已注明 Python ≥ 3.9 与 `python` 在 PATH |
 | `ui_params/` 参数/工况与校验 | 校验核心、CLI、本地 Web 表单、D3 集成接口（`--form-spec` 元数据、`--spec --out --report` 结构化校验导出、`--check --report`、`--case-map`）、53 项测试已合入；`req_cli.py --spec` 供主窗口生成合法 `req.json`；接口说明见 `ui_params/D3_INTEGRATION.md` |
-| `post_export/` 后处理与导出 | 结果读取校验、SVG 曲线与极值标注、CSV 导出、6 类异常用例、29 项测试已合入；`fastcae/` 为 `FITKPlotWindow` 对接源码（未编译，待集成） |
+| `post_export/` 后处理与导出 | 结果读取校验、SVG 曲线与极值标注、CSV 导出、6 类异常用例、31 项测试已合入；稳定调用约定与异常路径证据见 `post_export/README.md` §3.1 与 `post_export/evidence/d3_r002/`；`fastcae/` 为 `FITKPlotWindow` 对接源码（未编译，路线 B 后续可选） |
 | `tests/` 测试与度量 | 53 条自动化用例（接口与集成 5、边界值 16、异常 10、数值正确性 22，覆盖 analytic 与 `beam_fem`）、独立 oracle、批量耗时统计、报告导出与交叉测试模板已合入；执行证据见 `tests/evidence/` |
 | `plugin_core/` FastCAE 骨架 | `AppBeamBridge` 33 工程 sln 已生成本机可编译 `FITKCore`/`FITKAppFramework`/`AppBeamBridge`；`-nogui` 端到端回归通过（fixtures 输出一致，忽略 `meta.elapsed_ms`）；D3 主窗口（已合入 `main`）按路线 A 落地“参数/工况表单 → `req_cli.py --spec` 校验生成 `req.json` → `BeamRunController` 求解 → 极值表 + M/V/w/sigma SVG 曲线（`QSvgWidget`）+ 导出 CSV”两页闭环，新增 `-uismoke` 自动化冒烟（简支均布、悬臂端部集中力、非法输入拒绝三用例，`out/ui_smoke/ui_smoke_report.json` `ok=true`），`-nogui` 回归仍与 fixtures 一致 |
-| 文档与评审 | `docs/01` 需求与设计说明书（v0.4）、`docs/质量计划.md`（v0.4）、`docs/d3_interface_conventions.md`（三样接口约定 v1.0）已合入/待合入；`docs/02_软件评审报告.md` v0.5：设计评审①结论“有条件通过”，R-005 已关闭，R-001（走路线 A）/R-002（两页闭环）/R-003（`id→name` 映射）为“已整改待验证”，R-004 待 `v1.0` tag 后重生成测试报告，签字栏待各成员本人手签 |
-| 集成与流程 | D2 已完成（Issue #7~#11 全部关闭）；D3 集成（Issue #6）PR #25 已经 ma24577 Approve 合入（`7ecc6e8`），待复验关闭 R-001~R-003 并打 `v1.0` tag；`v2.0`（D6 末）待打 |
+| 文档与评审 | `docs/01` 需求与设计说明书（v0.6）、`docs/质量计划.md`（v0.5）、`docs/d3_interface_conventions.md`（三样接口约定 v1.0）已合入；`docs/02_软件评审报告.md` v0.6：设计评审①结论“有条件通过”，R-005（D2）与 R-001/R-002/R-003（D3 复验 2026-12-22）已关闭，R-004 待杨喆在 `v1.0` 上按 `--label V1.0` 重生成测试报告后关闭，签字栏待各成员本人手签 |
+| 集成与流程 | D2 已完成（Issue #7~#11 全部关闭）；D3 集成（Issue #6）PR #24/#25/#29/#30 已合入，D3 交付证据分支 #32/#33 合入后打 `v1.0` annotated tag；D3 基线探针新登记 BUG-002~004（Issue #26~#28，中 1 低 2）已指派责任人，转入 D4/D5 整改；`v2.0`（D6 末）待打 |
 
-已知限制：`Tools/Win64.zip` 已恢复、`FITKPlotWindow` 可单独编译，但 `GUIFrame` / `GUIWidget` 仍引用已删除的 Radioss 组件不可编译，`GUIDialog` / `Operators*` 未编译，主窗口为项目自带的 Qt 原生控件实现（路线 A，降级方案）；`continuous` 连续梁返回 `E_UNSUPPORTED_TYPE`（退出码 2）。
+已知限制：`Tools/Win64.zip` 已恢复、`FITKPlotWindow` 可单独编译，但 `GUIFrame` / `GUIWidget` 仍引用已删除的 Radioss 组件不可编译，`GUIDialog` / `Operators*` 未编译，主窗口为项目自带的 Qt 原生控件实现（路线 A，降级方案）；`continuous` 连续梁返回 `E_UNSUPPORTED_TYPE`（退出码 2）；D3 基线探针缺陷 #26~#28 待 D4/D5 修复。
 
 ## 目录约定
 
