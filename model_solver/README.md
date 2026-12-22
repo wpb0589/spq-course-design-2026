@@ -10,6 +10,7 @@
 | `solve.py` | 命令行入口：校验请求、分派 `analytic` / `beam_fem` 求解、写 `res.json` 与可选 `--vtk`，退出码 0/2/3 |
 | `beam_fem.py` | 2 节点 Euler-Bernoulli 梁单元有限元内核（三次 Hermite 插值、带状 LDL^T、内力回代、极值、误差统计） |
 | `verify_convergence.py` | V-001~V-003 理论解对比与单元加密收敛性验证脚本，可导出 JSON 报告 |
+| `verify_driver_call.py` | D3 外部进程调用验收（与 `AppBeamBridge -nogui` 同构）：fixtures、`beam_fem`、V-003 与异常路径退出码/错误码，可导出 JSON 报告 |
 | `verification_report.json` | `verify_convergence.py` 生成的 V-001~V-003 验证报告样例（供测试报告/汇报引用，可重新生成） |
 
 ## 2. 运行环境与依赖
@@ -140,13 +141,55 @@ python model_solver/verify_convergence.py --out model_solver/verification_report
 - V-002、V-003 解析解为分段三次多项式，集中力作用点布置节点后节点解精确，
   误差为机器精度量级（1e-16~1e-10，随网格加密的舍入累积略有上升，不计算误差阶）。
 
-## 6. 自测清单
+## 6. D3 外部进程调用（AppBeamBridge `-nogui`）验证
+
+`plugin_core` 的 `BeamSolverDriver` 以外部进程调用求解器，约定为：
+
+```text
+工作目录 = 仓库根目录（含 model_solver/solve.py）
+命令     = python model_solver/solve.py --in <req.json> --out <res.json>
+```
+
+- `--in` / `--out` 为相对路径时按工作目录解析；`solver.method` 完全由 `req.json` 决定（缺省 `analytic`，FEM 传 `beam_fem`），求解器不读取界面状态。
+- 与驱动同构的本地验收脚本（不依赖 Qt / FastCAE，cwd=仓库根目录、相对路径调用 `solve.py`）：
+
+```bat
+python model_solver/verify_driver_call.py --out out/d3_driver_check.json
+```
+
+验收项与实测结果（2026-12-22，12/12 通过，报告见 `out/d3_driver_check.json`）：
+
+| 编号 | 场景 | 期望与实测 |
+|---|---|---|
+| DC-01/02 | `fixtures` 简支均布、跨中集中力（`analytic` 缺省） | 退出码 0；与 `fixtures/res_*.json` 逐字段一致（忽略 `elapsed_ms`） |
+| DC-03 | 悬臂梁端部集中力 V-003（`analytic`） | 退出码 0；`M_min=-PL=-1.0e6`、`w_max=PL³/(3EI)=0.347222 m`、`sigma_max=PL/W=31.25 MPa`、`V_max=P`、`V_min=0` |
+| DC-04/05 | `beam_fem` 简支均布 / 跨中集中力 | 退出码 0；`meta.solver=beam-fem-eb2-v1`；`rel_err_w` 分别 1.90e-7、3.31e-12，`rel_err_M_max`、`rel_err_sigma_max` ≤ 3.4e-12 |
+| DC-06 | `beam_fem` 悬臂端部集中力 V-003 | 退出码 0；`rel_err_w=2.35e-11`、`rel_err_sigma_max=2.95e-11`、极值相对偏差 ≤ 3.0e-11 |
+| DC-07 | 目录 / 文件名含空格与中文 | 退出码 0，正常写出 `res.json` |
+| DC-08 | 坏 JSON | 退出码 2，顶层 `ok=false`、`error.code=E_INVALID_JSON`、`results=[]` |
+| DC-09 | `bridge.type=continuous` | 退出码 2，`E_UNSUPPORTED_TYPE` |
+| DC-10 | 部分工况失败（LC2 `x=25 > L`） | 退出码 2，LC1 仍成功保留，LC2 为 `E_INVALID_LOAD_X` |
+| DC-11 | 请求文件缺失（直接调 `solve.py`） | 退出码 2，顶层 `E_INVALID_JSON`（中文说明“无法读取请求文件”） |
+| DC-12 | 输出目录不存在 | 退出码 3，stderr 输出 `[solve.py] 运行异常: ...`，不产生半成品 `res.json` |
+
+驱动层由 `AppBeamBridge.exe` 自行处理、不经过 `solve.py` 的路径（按 `plugin_core` 源码核对，需在带 exe 的环境复验）：
+
+| 场景 | AppBeamBridge `-nogui` 行为 |
+|---|---|
+| 工作目录下无 `model_solver/solve.py` | 启动求解器前退出码 3，中文提示可用 `-workdir` 指定仓库根目录 |
+| `-in` 请求文件不存在 | 启动求解器前退出码 3，提示“请求文件不存在: <路径>” |
+| `req.json` JSON 语法错 | 启动求解器前退出码 2，提示“req.json 解析失败” |
+| 结果目录不存在 | 自动创建（`mkpath`）；创建失败时退出码 3 |
+| `python` 不在 PATH | `BeamSolverDriver` 启动失败，退出码 3，提示求解进程未能正常执行 |
+
+## 7. 自测清单
 
 ```bat
 python -m unittest discover -s tests
 python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/res.json
 python model_solver/solve.py --in fixtures/req_simple_midpoint.json --out out/res.json
 python model_solver/verify_convergence.py
+python model_solver/verify_driver_call.py --out out/d3_driver_check.json
 ```
 
 `beam_fem` 请求示例：
@@ -160,7 +203,7 @@ python model_solver/verify_convergence.py
 }
 ```
 
-## 7. 已知边界与后续计划
+## 8. 已知边界与后续计划
 
 - v1.0 仅支持 `simply_supported` / `cantilever` 与 `uniform` / `point`；`continuous` 预留，仍返回 `E_UNSUPPORTED_TYPE`（退出码 2）。
 - 采用 Euler-Bernoulli 梁（忽略剪切变形）、线弹性小变形；`nu` 不参与弯曲梁计算（契约预留）。
