@@ -30,6 +30,7 @@
 #include <QScrollBar>
 #include <QSet>
 #include <QSignalBlocker>
+#include <QStandardPaths>
 #include <QSplitter>
 #include <QStatusBar>
 #include <QSvgWidget>
@@ -139,6 +140,90 @@ namespace
         label->setWordWrap(true);
         label->setStyleSheet(QStringLiteral("color: #52606d;"));
         return label;
+    }
+
+    // ---- v2.0 改进项（D6）：契约错误码 -> 中文处理建议，集中维护避免提示文案散落 ----
+
+    QString errorCodeHint(const QString &code)
+    {
+        if (code == QLatin1String("E_INVALID_JSON"))
+            return QStringLiteral("请求/结果文件不是合法 JSON 对象，请在页面①重新校验生成 req.json 后重试");
+        if (code == QLatin1String("E_MISSING_FIELD"))
+            return QStringLiteral("缺少必填字段，请对照页面①的字段规则补齐后重新校验");
+        if (code == QLatin1String("E_INVALID_VALUE"))
+            return QStringLiteral("字段取值不符合约束（如 L/b/h/E≤0、nu 越界、q/P≤0、id 重复或非法），请按页面①规则修正");
+        if (code == QLatin1String("E_INVALID_LOAD_X"))
+            return QStringLiteral("集中力位置须满足 0 ≤ x ≤ L，请修正集中力荷载的 x");
+        if (code == QLatin1String("E_UNSUPPORTED_TYPE"))
+            return QStringLiteral("连续梁为 v1.1 预留，请选择简支梁或悬臂梁");
+        if (code == QLatin1String("E_SOLVER_ERROR"))
+            return QStringLiteral("求解器内部错误，请查看日志中 solve.py 的错误输出");
+        if (code == QLatin1String("E_WRITE_FAILED"))
+            return QStringLiteral("结果或后处理文件写出失败，请检查输出路径是否存在且目录可写");
+        return QString();
+    }
+
+    // 从文本（req_cli.py 的问题清单或 solve.py 摘要）提取去重后的契约错误码
+    QStringList errorCodesInText(const QString &text)
+    {
+        QStringList codes;
+        static const QRegularExpression re(QStringLiteral("\\[(E_[A-Z_]+)\\]"));
+        auto it = re.globalMatch(text);
+        while (it.hasNext())
+        {
+            const QString code = it.next().captured(1);
+            if (!code.isEmpty() && !codes.contains(code))
+                codes.append(code);
+        }
+        return codes;
+    }
+
+    // 从 res.json 的顶层 error 与失败工况 error 提取去重后的错误码
+    QStringList errorCodesInRes(const QJsonObject &res)
+    {
+        QStringList codes;
+        auto add = [&codes](const QString &code)
+        {
+            if (!code.isEmpty() && !codes.contains(code))
+                codes.append(code);
+        };
+        add(res.value(QStringLiteral("error")).toObject().value(QStringLiteral("code")).toString());
+        const QJsonArray results = res.value(QStringLiteral("results")).toArray();
+        for (const QJsonValue &v : results)
+        {
+            const QJsonObject r = v.toObject();
+            if (!r.value(QStringLiteral("ok")).toBool(false))
+                add(r.value(QStringLiteral("error")).toObject().value(QStringLiteral("code")).toString());
+        }
+        return codes;
+    }
+
+    // 组装“处理建议：...”行；无可用映射时返回空串
+    QString formatErrorHints(const QStringList &codes)
+    {
+        QStringList hints;
+        for (const QString &code : codes)
+        {
+            const QString hint = errorCodeHint(code);
+            if (!hint.isEmpty())
+                hints << QStringLiteral("[%1] %2").arg(code, hint);
+        }
+        if (hints.isEmpty())
+            return QString();
+        return QStringLiteral("处理建议：%1").arg(hints.join(QStringLiteral("；")));
+    }
+
+    // 后处理 / 导出失败时的定位建议（输出目录指向已存在文件是 -uismoke post_fail 的典型场景）
+    QString postExportFailureHint(const QString &absOutDir)
+    {
+        const QFileInfo outInfo(absOutDir);
+        if (outInfo.exists() && !outInfo.isDir())
+        {
+            return QStringLiteral("处理建议：输出目录 %1 已是已存在文件，请改为不存在的目录或可写目录后重试")
+                .arg(QDir::toNativeSeparators(absOutDir));
+        }
+        return QStringLiteral("处理建议：请检查后处理输出目录 %1 是否可创建/可写，并查看 post_export 日志后重试")
+            .arg(QDir::toNativeSeparators(absOutDir));
     }
 }
 
@@ -640,6 +725,19 @@ bool BeamBridgeMainWindow::runFlow(bool buildOnly)
             QMessageBox::warning(this, QStringLiteral("路径不完整"), msg);
         return false;
     }
+
+    // v2.0 改进：Python 环境预检——缺少解释器时给中文指引，不把 QProcess 英文错误直接抛给用户
+    if (QStandardPaths::findExecutable(QStringLiteral("python")).isEmpty()
+        && QStandardPaths::findExecutable(QStringLiteral("python3")).isEmpty())
+    {
+        const QString msg = QStringLiteral("未找到 Python 解释器：请安装 Python 3.9+ 并将 python 加入 PATH 后重试。");
+        appendLog(msg);
+        statusBar()->setStyleSheet(QStringLiteral("color:#b00020;"));
+        statusBar()->showMessage(QStringLiteral("未找到 Python 解释器，请检查 PATH"));
+        if (!_silentMode)
+            QMessageBox::warning(this, QStringLiteral("缺少 Python 环境"), msg);
+        return false;
+    }
     _lastPostRc = -1;
 
     const BeamFormData form = collectForm();
@@ -650,7 +748,12 @@ bool BeamBridgeMainWindow::runFlow(bool buildOnly)
     const BeamReqBuildResult br = BeamReqBuilder::build(form, _workDir, QStringLiteral("out/ui_form.json"), reqRel);
     if (!br.ok)
     {
-        appendLog(br.stderrText.isEmpty() ? br.message : br.stderrText);
+        const QString detail = br.stderrText.isEmpty() ? br.message : br.stderrText;
+        appendLog(detail);
+        // v2.0 改进：按问题清单中的契约错误码追加中文处理建议（E_UNSUPPORTED_TYPE / E_INVALID_VALUE 等）
+        const QString hint = formatErrorHints(errorCodesInText(detail));
+        if (!hint.isEmpty())
+            appendLog(hint);
         _lastRunOk = false;
         _lastSummary = br.message;
         QApplication::restoreOverrideCursor();
@@ -658,7 +761,6 @@ bool BeamBridgeMainWindow::runFlow(bool buildOnly)
         statusBar()->showMessage(QStringLiteral("输入校验失败（退出码 %1），未生成 req.json").arg(br.exitCode));
         if (!_silentMode)
         {
-            const QString detail = br.stderrText.isEmpty() ? br.message : br.stderrText;
             QMessageBox::warning(this, QStringLiteral("输入校验失败"),
                                  QStringLiteral("输入未通过 ui_params 校验，未生成 req.json（请修正后重试）：\n\n%1").arg(detail));
         }
@@ -686,6 +788,13 @@ bool BeamBridgeMainWindow::runFlow(bool buildOnly)
     _lastRunOk = rr.ok;
     _lastSummary = rr.summary;
     appendLog(rr.summary);
+    // v2.0 改进：求解失败时按 res.json 中的契约错误码追加中文处理建议（含失败工况）
+    if (!rr.ok)
+    {
+        const QString solveHint = formatErrorHints(errorCodesInRes(rr.res));
+        if (!solveHint.isEmpty())
+            appendLog(solveHint);
+    }
 
     QString outDirRel = _outDirEdit->text().trimmed();
     if (outDirRel.isEmpty())
@@ -706,6 +815,9 @@ bool BeamBridgeMainWindow::runFlow(bool buildOnly)
         if (!poErr.isEmpty())
             appendLog(poErr);
         appendLog(QStringLiteral("后处理退出码: %1").arg(poRc));
+        // v2.0 改进：后处理失败时给出定位建议（输出目录为已存在文件 / 不可写）
+        if (poRc != 0)
+            appendLog(postExportFailureHint(absInWorkDir(outDirRel)));
 
         populateResultArea();
         if (rr.ok && poRc == 0)
@@ -919,9 +1031,12 @@ void BeamBridgeMainWindow::onExportCsv()
     }
     else
     {
+        const QString hint = postExportFailureHint(dir);
+        appendLog(hint);
         statusBar()->setStyleSheet(QStringLiteral("color:#b00020;"));
         statusBar()->showMessage(QStringLiteral("导出 CSV 失败（退出码 %1）").arg(rc));
-        QMessageBox::warning(this, QStringLiteral("导出失败"), err.isEmpty() ? QStringLiteral("未生成 CSV 文件，请查看日志。") : err);
+        QMessageBox::warning(this, QStringLiteral("导出失败"),
+                             QStringLiteral("%1\n\n%2").arg(err.isEmpty() ? QStringLiteral("未生成 CSV 文件，请查看日志。") : err, hint));
     }
 }
 
@@ -1044,17 +1159,24 @@ bool BeamBridgeMainWindow::runUiSmoke(const QString &outDir)
         _reqEdit->setText(pfReqRel);
         _resEdit->setText(pfResRel);
         _outDirEdit->setText(blockerRel);
+        const QString logBefore = _output->toPlainText();
         const bool flowOk = runFlow(false);
         const int postRc = _lastPostRc;
+        const QString newLog = _output->toPlainText().mid(logBefore.size());
+        // v2.0 改进（IMP-03）：后处理失败日志必须给出“处理建议：”定位行
+        const bool hintShown = newLog.contains(QStringLiteral("处理建议："))
+            && newLog.contains(QStringLiteral("后处理退出码"))
+            && newLog.contains(QStringLiteral("已是已存在文件"));
         QApplication::processEvents();
 
         const QString shotPath = QDir(absOut).absoluteFilePath(QStringLiteral("gui_post_fail.png"));
         grab().save(shotPath);
         const QString status = statusBar()->currentMessage();
-        const bool rejected = (!flowOk) && postRc != 0 && status.contains(QStringLiteral("后处理失败"));
+        const bool rejected = (!flowOk) && postRc != 0 && status.contains(QStringLiteral("后处理失败")) && hintShown;
         QJsonObject run;
         run.insert(QStringLiteral("preset"), QStringLiteral("post_fail"));
         run.insert(QStringLiteral("expect_post_fail"), true);
+        run.insert(QStringLiteral("hint_shown"), hintShown);
         run.insert(QStringLiteral("ok"), rejected);
         run.insert(QStringLiteral("post_rc"), postRc);
         run.insert(QStringLiteral("status"), status);
@@ -1074,14 +1196,20 @@ bool BeamBridgeMainWindow::runUiSmoke(const QString &outDir)
         _resEdit->setText(QStringLiteral("%1/ui_should_not_exist_res.json").arg(outDir));
         _outDirEdit->setText(QStringLiteral("%1/post_invalid").arg(outDir));
         QFile::remove(absInWorkDir(badReqRel));
+        const QString logBefore = _output->toPlainText();
         const bool built = runFlow(true);
-        const bool rejected = (!built) && (!QFileInfo::exists(absInWorkDir(badReqRel)));
+        // v2.0 改进（IMP-01）：校验失败日志必须给出按错误码映射的“处理建议：”行
+        const QString newLog = _output->toPlainText().mid(logBefore.size());
+        const bool hintShown = newLog.contains(QStringLiteral("处理建议："))
+            && newLog.contains(QStringLiteral("[E_INVALID_VALUE]"));
+        const bool rejected = (!built) && (!QFileInfo::exists(absInWorkDir(badReqRel))) && hintShown;
         QApplication::processEvents();
         const QString shotPath = QDir(absOut).absoluteFilePath(QStringLiteral("gui_invalid_input.png"));
         grab().save(shotPath);
         QJsonObject run;
         run.insert(QStringLiteral("preset"), QStringLiteral("invalid_input"));
         run.insert(QStringLiteral("expect_reject"), true);
+        run.insert(QStringLiteral("hint_shown"), hintShown);
         run.insert(QStringLiteral("ok"), rejected);
         run.insert(QStringLiteral("post_rc"), -1);
         run.insert(QStringLiteral("req_written"), QFileInfo::exists(absInWorkDir(badReqRel)));

@@ -49,7 +49,8 @@ CommandLineHandler（-nogui 入口）
   - 求解设置：方法（`analytic` / `beam_fem`，默认 `analytic`）、采样点数 `n_points`（5~10001，默认 101）。
   - 路径行：`req.json`（默认 `out/ui_req.json`）、`res.json`（默认 `out/ui_res.json`）、后处理输出目录（默认 `out/post_export`），均可浏览。
   - 按钮：“校验并生成 req.json”（只校验/导出，不求解）；“运行主流程（校验 → 求解 → 展示）”。
-  - 流程（`runFlow`）：检查 `ui_params/req_cli.py`、`model_solver/solve.py`、`post_export/post_export.py` 存在 → `BeamReqBuilder::build`（写 `out/ui_form.json` 并调 `req_cli.py --spec ... --out ...`，失败时日志显示中文问题清单与退出码）→ `BeamRunController::run` → 若 `res.json` 非空，调 `post_export.py --res <res> --outdir <dir>` 生成 CSV 与 SVG 并切到页面②。**完整流程成功 = 求解成功 且 `post_export` 退出码为 0**：后处理失败时状态栏显示“求解成功但后处理失败（退出码 N），详见日志”，`runFlow` 返回 `false`（R-010）。
+  - 流程（`runFlow`）：检查 `ui_params/req_cli.py`、`model_solver/solve.py`、`post_export/post_export.py` 存在 → Python 环境预检（`python`/`python3` 缺失时中文提示“请安装 Python 3.9+ 并加入 PATH”）→ `BeamReqBuilder::build`（写 `out/ui_form.json` 并调 `req_cli.py --spec ... --out ...`，失败时日志显示中文问题清单与退出码）→ `BeamRunController::run` → 若 `res.json` 非空，调 `post_export.py --res <res> --outdir <dir>` 生成 CSV 与 SVG 并切到页面②。**完整流程成功 = 求解成功 且 `post_export` 退出码为 0**：后处理失败时状态栏显示“求解成功但后处理失败（退出码 N），详见日志”，`runFlow` 返回 `false`（R-010）。
+  - **异常提示（D6/v2.0 改进项）**：统一错误码映射 `errorCodeHint`（`E_INVALID_JSON`/`E_MISSING_FIELD`/`E_INVALID_VALUE`/`E_INVALID_LOAD_X`/`E_UNSUPPORTED_TYPE`/`E_SOLVER_ERROR`/`E_WRITE_FAILED` → 一句中文处理建议）；校验失败（解析 `req_cli.py` stderr 中的 `[E_xxx]`）、求解失败（读取 `res.json` 顶层/失败工况 `error.code`）、后处理失败（输出目录为已存在文件或不可写）时，日志追加“处理建议：…”行（同一错误码去重）；导出 CSV 失败同样追加建议。
 - **页面②“② 结果展示”**
   - 工况下拉（仅列出成功工况，显示 `id · name`，`name` 由主窗口用 `req.json` 的 `id→name` 映射得到，满足 R-003 的调用方映射口径）；曲线下拉（`M` / `V` / `w` / `sigma`）。
   - 极值表（11 行）：工况名称、`M_max`、`M_max_x`、`M_min`、`M_min_x`、`V_max`、`V_min`、`w_max`、`w_max_x`、`sigma_max`、状态（失败工况显示 `失败：[code] message`）。
@@ -73,8 +74,8 @@ AppBeamBridge.exe -uismoke out/ui_smoke [-workdir <仓库根目录>]
 |---|---|---|
 | `simply_uniform` | 预设 `simple_uniform`（简支梁全跨均布，来自 `--form-spec`） | 退出码 0；`post_rc=0`；`LC1` 的 CSV + 4 张 SVG 存在；`files_ok=true`；`preset_source=form-spec`、`preset_match_spec=true` |
 | `cantilever_tip` | 预设 `cantilever_tip`（悬臂梁自由端集中力，来自 `--form-spec`） | 退出码 0；`post_rc=0`；`LC3` 的 CSV + 4 张 SVG 存在；`files_ok=true`；`preset_source=form-spec`、`preset_match_spec=true` |
-| `post_fail` | 预设 0，后处理输出目录指向一个已存在的普通文件（`post_fail_blocker`），使 `post_export` 无法建目录 | 求解成功但 `post_export` 退出码非 0（3）；`runFlow` 返回 false；状态栏含“后处理失败”；`post_rc=3` |
-| `invalid_input` | `L=-5`、`nu=0.6` | 校验拒绝：`runFlow(true)` 返回 false、不生成 `req.json`，stderr 给出 2 条 `[E_INVALID_VALUE]` 中文问题 |
+| `post_fail` | 预设 0，后处理输出目录指向一个已存在的普通文件（`post_fail_blocker`），使 `post_export` 无法建目录 | 求解成功但 `post_export` 退出码非 0（3）；`runFlow` 返回 false；状态栏含“后处理失败”；`post_rc=3`；日志含“处理建议：…已是已存在文件”（`hint_shown=true`） |
+| `invalid_input` | `L=-5`、`nu=0.6` | 校验拒绝：`runFlow(true)` 返回 false、不生成 `req.json`，stderr 给出 2 条 `[E_INVALID_VALUE]` 中文问题；日志追加按错误码映射的“处理建议：”行（`hint_shown=true`） |
 
 每个用例同时用 `grab()` 保存窗口截图（`gui_<tag>.png` / `gui_post_fail.png` / `gui_invalid_input.png`），报告含 `runs[].extrema`（极值摘要）、`runs[].solver`、`runs[].post_rc`、`runs[].preset_source`、`runs[].preset_match_spec`、`runs[].summary`（`req_cli` 首行）等。全部用例符合预期时进程退出码 0，否则 1。
 
@@ -131,6 +132,11 @@ D:\FastCAE\build_AppBeamBridge\output\bin\AppBeamBridge.exe -uismoke out/ui_smok
   - `invalid_input`：仍被 `ui_params` 拒绝且不写 `req.json`；
   - `-nogui -in fixtures/req_simple_uniform.json` 与 `fixtures/res_simple_uniform.json` 逐字段一致（忽略 `meta.elapsed_ms`）；
   - 三套模块测试 `tests` 58 / `ui_params` 66 / `post_export` 38 全部通过。R-010（#47）、R-011（#48）复验通过。
+- **D6 / v2.0 改进项复验（2026-12-22，`plugin_core` 异常提示完善，证据 `plugin_core/evidence/d6/`）**：
+  - 构建：`deploy_to_fastcae.bat` + `build_AppBeamBridge.bat` 重新编译 `FITKCore`/`FITKAppFramework`/`AppBeamBridge` 成功（`evidence/d6/build_output.txt`）；
+  - `-uismoke out/d6/uismoke`：退出码 0、`ok=true`、4/4 用例通过，`post_fail` 与 `invalid_input` 报告 `hint_shown=true`（日志含“处理建议：…”行；`post_fail` 为“输出目录 … 已是已存在文件”）；
+  - `-nogui -in fixtures/req_simple_uniform.json`：退出码 0，与 `fixtures/res_simple_uniform.json` 逐字段一致（忽略 `meta.elapsed_ms`）；
+  - 构造 `PATH` 无 Python 场景：状态栏显示“未找到 Python 解释器，请检查 PATH”（中文预检生效，不暴露 `QProcess` 英文错误），`evidence/d6/nopython/`。
 
 ## 6. R-001 路线判定与已知限制（2026-12-21）
 
@@ -141,3 +147,16 @@ D:\FastCAE\build_AppBeamBridge\output\bin\AppBeamBridge.exe -uismoke out/ui_smok
 - 因此 D3 主窗口不依赖 FastCAE 原生界面框架与 `FITKPlotWindow`：使用 Qt 原生 `QTabWidget` / `QTableWidget` / `QComboBox` / `QSvgWidget` 实现表单、极值表与曲线预览，SVG/CSV 由 `post_export.py` 脚本生成。界面形态为“两页式参数/结果窗口 + 日志区”，与 FastCAE 原生的 Ribbon + 树形工作台不同，答辩与文档中按此如实说明。
 - 后续若要把曲线切到 `FITKPlotWindow`：复用已恢复的 `Tools/Win64` 与已编译的 `FITKPlotWindow`，在 `AppBeamBridge.pro` 引入 `post_export/fastcae/post_export.pri`、链接 `-lFITKPlotWindow`，并在结果页用 `PostExport::FITKPostExportWidget::loadResult(resPath)` 替换 `QSvgWidget`；`GUIFrame` 需先清理其 Radioss 组件引用。
 - 其他限制：`continuous` 连续梁返回 `E_UNSUPPORTED_TYPE`（退出码 2，v1.1 预留）；`-uismoke` 通过 `grab()` 验证窗口与生成物，真实人工点击“浏览…/导出 CSV…”目录选择框的交互未纳入自动化（导出流程已在 `-uismoke` 内以同一 `runPostExport` 路径生成 CSV 覆盖）；`post_export.py` 输出标识只用 `case_id`，工况名由主窗口按 `req.json` 映射。
+
+## 7. D6 / v2.0 改进项（主窗口异常提示完善，Issue #93）
+
+v2.0 改进项从 `plugin_core/` 实际条件选取“异常提示完善 + 可维护性小清理”，量力而行、如实说明范围：
+
+| 编号 | 改进点 | 实现 | 验证 |
+|---|---|---|---|
+| IMP-01 | 契约错误码 → 中文处理建议 | 匿名命名空间 `errorCodeHint` 集中映射 7 个错误码（`E_INVALID_JSON`/`E_MISSING_FIELD`/`E_INVALID_VALUE`/`E_INVALID_LOAD_X`/`E_UNSUPPORTED_TYPE`/`E_SOLVER_ERROR`/`E_WRITE_FAILED`）；`formatErrorHints` 组装“处理建议：[E_xxx] …”行并去重 | `-uismoke` `invalid_input`：日志含 `[E_INVALID_VALUE]` 处理建议，`hint_shown=true` |
+| IMP-02 | Python 环境预检 | `runFlow` 执行前用 `QStandardPaths::findExecutable` 检查 `python`/`python3`，缺失时中文提示并返回 false，不再触发 `QProcess` 英文错误 | 构造无 Python `PATH` 跑 `-uismoke`：状态栏“未找到 Python 解释器，请检查 PATH”（`evidence/d6/nopython/`） |
+| IMP-03 | 后处理失败定位提示 | `post_export` 非 0 退出码时按输出目录类型给出建议（已存在文件/不可写）；导出 CSV 失败同样追加 | `-uismoke` `post_fail`：日志含“后处理退出码: 3”“处理建议：输出目录 … 已是已存在文件…”，`hint_shown=true` |
+| IMP-04 | 可维护性小清理 | 错误码收集（`errorCodesInText`/`errorCodesInRes`）、建议格式化和后处理建议均提取为纯函数，`runFlow`/`onExportCsv`/`runUiSmoke` 复用 | diff 仅涉及 `plugin_core/` 与 `plugin_core/README.md`；原有 4 个冒烟用例与 `-nogui` 行为不变 |
+
+明确未做（如实说明）：不接 `FITKPlotWindow`（`Tools` 已恢复、`FITKPlotWindow` 可单独编译，但 `GUIFrame`/`GUIWidget` 仍受 Radioss 引用阻断且会牵动已冻结链路，v2.0 保持路线 A，路线 B 记后续可选，见第 6 节）；不做无依据的性能重写。

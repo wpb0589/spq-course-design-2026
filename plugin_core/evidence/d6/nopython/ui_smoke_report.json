@@ -1,0 +1,54 @@
+{
+    "generated_at": "2026-12-22T17:14:14",
+    "mode": "uismoke",
+    "ok": false,
+    "runs": [
+        {
+            "case_count": 0,
+            "files_ok": false,
+            "ok": false,
+            "post_dir": "out/d6/uismoke_nopython/post_simply_uniform",
+            "post_rc": -1,
+            "preset": "simply_uniform",
+            "preset_match_spec": false,
+            "preset_source": "builtin",
+            "req": "out/d6/uismoke_nopython/smoke_req_simply_uniform.json",
+            "res": "out/d6/uismoke_nopython/smoke_res_simply_uniform.json",
+            "screenshot": "C:/Users/wpb/SPQ-course-design-2026/out/d6/uismoke_nopython/gui_simply_uniform.png",
+            "summary": ""
+        },
+        {
+            "case_count": 0,
+            "files_ok": false,
+            "ok": false,
+            "post_dir": "out/d6/uismoke_nopython/post_cantilever_tip",
+            "post_rc": -1,
+            "preset": "cantilever_tip",
+            "preset_match_spec": false,
+            "preset_source": "builtin",
+            "req": "out/d6/uismoke_nopython/smoke_req_cantilever_tip.json",
+            "res": "out/d6/uismoke_nopython/smoke_res_cantilever_tip.json",
+            "screenshot": "C:/Users/wpb/SPQ-course-design-2026/out/d6/uismoke_nopython/gui_cantilever_tip.png",
+            "summary": ""
+        },
+        {
+            "expect_post_fail": true,
+            "hint_shown": false,
+            "ok": false,
+            "post_rc": -1,
+            "preset": "post_fail",
+            "screenshot": "C:/Users/wpb/SPQ-course-design-2026/out/d6/uismoke_nopython/gui_post_fail.png",
+            "status": "未找到 Python 解释器，请检查 PATH"
+        },
+        {
+            "expect_reject": true,
+            "hint_shown": false,
+            "ok": false,
+            "post_rc": -1,
+            "preset": "invalid_input",
+            "req_written": false,
+            "screenshot": "C:/Users/wpb/SPQ-course-design-2026/out/d6/uismoke_nopython/gui_invalid_input.png",
+            "summary": ""
+        }
+    ]
+}
