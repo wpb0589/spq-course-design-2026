@@ -29,7 +29,8 @@ post_export/
 │   ├── d4_regression/           # D4 合入后回归复核（main aa31e1e；③）
 │   ├── d5_regression/           # D5 回归证据（93/93；post_export 38/38 时点）
 │   ├── d5_sim_external_model_solver/  # D5 模拟外组 CT-006~CT-010（97/97）
-│   └── d6_bug023/               # D6 BUG-023（#86）修复前后摘要/SVG 对比与回归证据
+│   ├── d6_bug023/               # D6 BUG-023（#86）修复前后摘要/SVG 对比与回归证据
+│   └── d6_delivery/             # D6 交付状态核验（115/115）与 07 视频素材（frames/、transcripts/）
 └── fastcae/                     # FastCAE 侧 FITKPlotWindow 对接源码（路线 B 可选，未编译接入，见其 README）
     ├── FITKPostExportData.h/.cpp
     ├── FITKPostExportWidget.h/.cpp
@@ -45,7 +46,7 @@ post_export/
 :: ① 用样例结果生成 CSV + 4 张曲线图（输出到 out/post_export/）
 python post_export/post_export.py --res fixtures/res_simple_uniform.json --outdir out/post_export
 
-:: ② 运行全部单元测试（38 个，全部通过）
+:: ② 运行全部单元测试（42 个，全部通过）
 python -m unittest discover -s post_export/tests -t . -v
 
 :: ③ 演示 3 类异常用例（中文提示、退出码 2、不崩溃）
@@ -170,7 +171,7 @@ python post_export/post_export.py --res <res.json> --outdir <dir>
 
 **`fastcae/`（FITKPlotWindow 对接源码）定位为路线 B（后续可选）**：`Tools/Win64.zip` 经 LFS 恢复后 `FITKPlotWindow` 可单独编译，但 `GUIFrame`/`GUIWidget` 受已删除的 Radioss 组件引用阻断不可编译，D3 未把 `fastcae/` 接入 `AppBeamBridge`（代码保留，未做编译验证）。若后续切换到 `FITKPlotWindow`，接入步骤见 `fastcae/README.md` 第 3 节（在 `AppBeamBridge.pro` 引入 `post_export.pri`、链接 `FITKPlotWindow`/Qwt，并用 `FITKPostExportWidget::loadResult()` 替换 `QSvgWidget`）。
 
-> 验证状态如实说明：**Python 独立脚本、稳定调用、异常用例与主窗口数据口径核验均已实测（38 个单元测试 + 异常演示全部通过，证据见 `evidence/d3_r002/`、`evidence/d3_r003/`）；`fastcae/` 的 C++ 代码未编译、未接入主窗口**（当前本机没有 `C:\Qt` 与 FastCAE 构建树），属路线 B 储备。
+> 验证状态如实说明：**Python 独立脚本、稳定调用、异常用例与主窗口数据口径核验均已实测（42 个单元测试 + 异常演示全部通过，证据见 `evidence/d3_r002/`、`evidence/d3_r003/`、`evidence/d6_delivery/`）；`fastcae/` 的 C++ 代码未编译、未接入主窗口**（当前本机没有 `C:\Qt` 与 FastCAE 构建树），属路线 B 储备。
 
 ## 6. D1 下午任务对照（王嘉程）
 
@@ -186,5 +187,21 @@ python post_export/post_export.py --res <res.json> --outdir <dir>
 - 独立入口不显示工况名称：`res.json` 不含 `cases[].name`，输出仅使用 `case_id`；工况名由调用方用 `req.json` 的 `id→name` 映射显示（D3 主窗口已落地，未命名回退 `id`）；`post_export.py` 不提供 `--req` 参数（R-003 口径，不新增功能）。
 - `fastcae/` 保留为路线 B（`FITKPlotWindow`）可选对接源码，未编译、未接入主窗口；D3 主线走路线 A（原生 Qt + `QSvgWidget` + 本脚本输出）。
 - 独立脚本用 SVG 输出（不依赖 matplotlib），浏览器可直接打开；主窗口 `QSvgWidget` 直接加载 `<case_id>_{M,V,w,sigma}.svg`；若后续需要 PNG，可在路线 B 用 `FITKXYPlotWindow::saveImage()` 导出，或另装绘图库生成。
-- 配对代码评审：与 `ui_params/`（马法镇）互审；本次新增的契约外字段仅为内部推导的 `sigma_max_x`（未改契约、未改 `fixtures/`）；D4 评审②意见已按 PR #14 / PR #36 整改（见 §3.3），整改结果待马法镇复验。
+- 配对代码评审：与 `ui_params/`（马法镇）互审；本次新增的契约外字段仅为内部推导的 `sigma_max_x`（未改契约、未改 `fixtures/`）；D4 评审②意见已按 PR #14 / PR #36 整改（见 §3.3），2026-12-22 已复验关闭。
 - 主窗口实机验证边界：本机（王嘉程）无 Qt/FastCAE 构建环境，主窗口 GUI 目视以 PR #25 的 `-uismoke` 证据为准（王鹏博已于 Issue #6 确认 `ok=true` 与 `LC1 · 全跨均布`/`LC3 · 自由端集中力` 显示）；后处理侧的数据/调用口径核验见 `evidence/d3_r003/`。
+
+
+## 8. D6 交付状态核验（2026-12-22，`main @ d754b63`）
+
+脚本 `evidence/d6_delivery/run_d6_delivery.py`（可复跑，产出 `out/d6_delivery/` 并重建 `verify_results.json`、`transcripts/`）→ **115/115 通过**：
+
+| 项 | 通过数 / 结果 |
+|---|---|
+| 自动化套件 | `post_export` **42/42**、`tests` **60/60**、`ui_params` **66/66**（合计 168/168）；`run_error_cases.py` **6/6**；BUG-023 复验 `run_d6_bug023.py` **9/9** |
+| 主窗口同链路（结果展示 + CSV 导出） | 6 条链路（5 预设 + `d3_form_strings.json`）、10 个工况全部通过：每工况 6 文件、CSV 逐格核对、4 张 SVG 合法（960×540/无脚本外链）、summary 6 项极值、`extrema` 9 键、`id→name` 显示名（空名回退 `id`）、`--case` 单工况 6 文件且 CSV 与全量逐字节一致 |
+| 异常用例 | E-01 / E-02 / E-03a / E-03b / E-03c / E-04 **6/6** + D4 边界 2 项（顶层 `ok` 非布尔、`case_id` 路径穿越）：退出码 2、中文提示、无 Traceback、不产出非法文件 |
+| 非法输入拦截 | **3/3**（非法表单 `L=-5,nu=0.6`；集中力 `x=25`；`continuous` → `E_UNSUPPORTED_TYPE`） |
+| 构建机 GUI 终验（只读引用） | `-uismoke` **4/4** + 4 张截图（`plugin_core/evidence/d5_regression/final_d5/`） |
+
+- 07 汇报视频素材：`docs/07_汇报视频素材.md` + `evidence/d6_delivery/video/`（14 张分镜帧、CLI 演示脚本 `run_cli_demo.py`、分镜渲染脚本 `render_frames.py`、`transcripts/`）。
+- 05 操作说明：`docs/05_操作说明.md` v0.5（D6 交付定稿：环境与安装 / 快速开始 / 主窗口操作 / 命令行用法 / 异常提示 / 已知限制）。

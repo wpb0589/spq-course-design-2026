@@ -1,0 +1,7 @@
+$ python post_export/post_export.py --res out/d6_delivery/d4_boundary/bad_case_id.json --outdir out/d6_delivery/d4_boundary/out_bad_id
+[exit code] 2
+----- stdout -----
+[完成] 工况 LC1：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=5.4253e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m
+[输出] 工况 LC1：已生成 6 个文件 -> out\d6_delivery\d4_boundary\out_bad_id
+----- stderr -----
+[警告] 第 2 个工况的 case_id '../escaped' 不合法（须为 1~16 位字母/数字/下划线/短横线），已跳过。

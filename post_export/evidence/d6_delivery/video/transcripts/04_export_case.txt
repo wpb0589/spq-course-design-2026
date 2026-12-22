@@ -1,0 +1,8 @@
+[镜头 4] 导出当前工况 CSV（--case LC1，主窗口“导出当前工况 CSV…”同一调用）
+============================================================
+$ python post_export/post_export.py --res out/d6_video/res.json --outdir out/d6_video/post_case_lc1 --case LC1
+[exit code] 0
+[完成] 工况 LC1：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=5.4253e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m
+[输出] 工况 LC1：已生成 6 个文件 -> out\d6_video\post_case_lc1
+
+导出目录文件（6）：LC1.csv、LC1_M.svg、LC1_V.svg、LC1_sigma.svg、LC1_summary.txt、LC1_w.svg

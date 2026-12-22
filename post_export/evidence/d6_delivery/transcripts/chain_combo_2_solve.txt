@@ -1,0 +1,3 @@
+$ python model_solver/solve.py --in out/d6_delivery/chains/combo/req.json --out out/d6_delivery/chains/combo/res.json
+[exit code] 0
+----- stdout -----

@@ -1,0 +1,5 @@
+$ python post_export/post_export.py --res out/d6_delivery/chains/cantilever_tip/res.json --outdir out/d6_delivery/chains/cantilever_tip/single_LC3 --case LC3
+[exit code] 0
+----- stdout -----
+[完成] 工况 LC3：M_max=0.0000e+00 N·m @ x=20.00 m；w_max=3.4722e-01 m @ x=20.00 m；sigma_max=3.1250e+07 Pa @ x=0.00 m
+[输出] 工况 LC3：已生成 6 个文件 -> out\d6_delivery\chains\cantilever_tip\single_LC3

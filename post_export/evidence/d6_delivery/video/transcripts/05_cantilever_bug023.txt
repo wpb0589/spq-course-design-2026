@@ -1,0 +1,20 @@
+[镜头 5] 悬臂自由端集中力（V-003 / BUG-023 修复后）
+============================================================
+$ python ui_params/req_cli.py --preset cantilever_tip --out out/d6_video/req_cantilever.json
+[exit code] 0
+[OK] 已生成 C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\out\d6_video\req_cantilever.json
+     桥型：悬臂梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=11；method=analytic
+$ python model_solver/solve.py --in out/d6_video/req_cantilever.json --out out/d6_video/res_cantilever.json
+[exit code] 0
+$ python post_export/post_export.py --res out/d6_video/res_cantilever.json --outdir out/d6_video/post_cantilever
+[exit code] 0
+[完成] 工况 LC3：M_max=0.0000e+00 N·m @ x=20.00 m；w_max=3.4722e-01 m @ x=20.00 m；sigma_max=3.1250e+07 Pa @ x=0.00 m
+[输出] 工况 LC3：已生成 6 个文件 -> out\d6_video\post_cantilever
+
+--- LC3_summary.txt 极值节选 ---
+  M_max     = 0 N·m   @ x = 20.00 m
+  M_min     = -1.000e+06 N·m   @ x = 0.00 m
+  V_max     = 5.000e+04 N     @ x = 0.00 m
+  V_min     = 0 N     @ x = 20.00 m（突变另一侧约定值，README DC-03）
+  w_max     = 3.472e-01 m     @ x = 20.00 m
+  sigma_max = 3.125e+07 Pa    @ x = 0.00 m（采样点）

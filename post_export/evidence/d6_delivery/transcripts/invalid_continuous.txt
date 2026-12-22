@@ -1,0 +1,3 @@
+$ python model_solver/solve.py --in out/d6_delivery/invalid/req_continuous.json --out out/d6_delivery/invalid/res_continuous.json
+[exit code] 2
+----- stdout -----

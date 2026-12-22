@@ -1,0 +1,5 @@
+$ python ui_params/req_cli.py --preset simple_uniform --out out/d6_delivery/chains/simple_uniform/req.json --report out/d6_delivery/chains/simple_uniform/report.json
+[exit code] 0
+----- stdout -----
+[OK] 已生成 C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\out\d6_delivery\chains\simple_uniform\req.json
+     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=11；method=analytic
