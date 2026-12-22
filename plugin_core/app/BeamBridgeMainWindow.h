@@ -81,15 +81,21 @@ private:
     void updateSvgPreview();
     QString caseName(const QString &caseId) const;
     QString absInWorkDir(const QString &path) const;
+    const BeamPreset *presetByKey(const QString &key) const;
 
     QString _workDir;
     bool _silentMode = false;
+
+    // 预设数据（来源 ui_params/presets.py，经 req_cli.py --form-spec 读取；失败时回退内置）
+    QList<BeamPreset> _presets;
+    bool _presetsFromSpec = false;
 
     QJsonObject _lastReq;
     QJsonObject _lastRes;
     QString _lastResRelPath;
     QString _lastOutRelDir;
     bool _lastRunOk = false;
+    int _lastPostRc = -1;   ///< 最近一次完整流程 post_export 退出码（未执行为 -1）
     QString _lastSummary;
 
     // 参数与工况页

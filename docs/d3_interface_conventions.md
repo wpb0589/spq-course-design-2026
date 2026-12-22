@@ -78,7 +78,7 @@ AppBeamBridge.exe -nogui -in fixtures/req_simple_uniform.json -out out/res.json 
 AppBeamBridge.exe -uismoke out/ui_smoke [-workdir <仓库根目录>]
 ```
 
-  - 静默模式依次执行：`simply_uniform`（V-001 简支均布）、`cantilever_tip`（V-003 悬臂端部集中力）、`invalid_input`（`L=-5`、`nu=0.6` 应被拒且不写 `req.json`）；写出 `<dir>/ui_smoke_report.json`（`ok`、`runs[]`）、`gui_*.png`、`smoke_req/res_*.json`、`post_*` 目录；全部符合预期退出码 `0`，否则 `1`。
+  - 静默模式依次执行：`simply_uniform`（V-001 简支均布，预设取自 `req_cli.py --form-spec`）、`cantilever_tip`（V-003 悬臂端部集中力）、`post_fail`（求解成功但后处理输出目录不可写，`post_export` 退出码非 0 必须反映到状态栏与返回值，`post_rc` 记录在报告）、`invalid_input`（`L=-5`、`nu=0.6` 应被拒且不写 `req.json`）；写出 `<dir>/ui_smoke_report.json`（`ok`、`runs[]`，每条含 `post_rc`，正常用例含 `preset_source`/`preset_match_spec`）、`gui_*.png`、`smoke_req/res_*.json`、`post_*` 目录；全部符合预期退出码 `0`，否则 `1`。D4 整改 R-010/R-011 后为 4 个用例。
 - 主窗口/后处理调用细节与截图路径见 `plugin_core/README.md` 第 3、5 节。
 
 ## 一分钟复验清单（任何人拉取最新 `main` 后可跑）

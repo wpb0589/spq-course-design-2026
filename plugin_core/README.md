@@ -45,11 +45,11 @@ CommandLineHandler（-nogui 入口）
 - **页面①“① 参数与工况”**
   - 桥型下拉：简支梁 `simply_supported`（v1.0 支持）、悬臂梁 `cantilever`（v1.0 支持）；连续梁 `continuous` 在页面提示“v1.1 预留”，提交时由 `ui_params` 返回 `E_UNSUPPORTED_TYPE`。切换桥型时按 `form_spec.CASE_KINDS` 刷新工况类型可选项。
   - 几何/材料输入：`L`、`b`、`h`、`E`、`nu`（约束与 `ui_params/form_spec.py` 一致，页面下方显示规则提示）。
-  - 工况表（6 列：`id`、`name`、`kind`(下拉：均布 `q` / 集中力 `P`)、`q`、`P`、`x`），按钮“添加工况”“删除选中工况”“载入示例：简支梁全跨均布（V-001）”“载入示例：悬臂梁自由端集中力（V-003）”。
+  - 工况表（6 列：`id`、`name`、`kind`(下拉：均布 `q` / 集中力 `P`)、`q`、`P`、`x`），按钮“添加工况”“删除选中工况”“载入示例：简支梁全跨均布（V-001）”“载入示例：悬臂梁自由端集中力（V-003）”。**预设数据唯一来源为 `ui_params/presets.py`**：启动时由 `BeamReqBuilder::loadPresets` 调 `python ui_params/req_cli.py --form-spec` 读取 `presets[*].raw` 填充（`simple_uniform` / `cantilever_tip`，采样点数等字段与 presets 一致）；读取失败时回退内置示例值并在日志提示（R-011）。
   - 求解设置：方法（`analytic` / `beam_fem`，默认 `analytic`）、采样点数 `n_points`（5~10001，默认 101）。
   - 路径行：`req.json`（默认 `out/ui_req.json`）、`res.json`（默认 `out/ui_res.json`）、后处理输出目录（默认 `out/post_export`），均可浏览。
   - 按钮：“校验并生成 req.json”（只校验/导出，不求解）；“运行主流程（校验 → 求解 → 展示）”。
-  - 流程（`runFlow`）：检查 `ui_params/req_cli.py`、`model_solver/solve.py`、`post_export/post_export.py` 存在 → `BeamReqBuilder::build`（写 `out/ui_form.json` 并调 `req_cli.py --spec ... --out ...`，失败时日志显示中文问题清单与退出码）→ `BeamRunController::run` → 若 `res.json` 非空，调 `post_export.py --res <res> --outdir <dir>` 生成 CSV 与 SVG 并切到页面②。
+  - 流程（`runFlow`）：检查 `ui_params/req_cli.py`、`model_solver/solve.py`、`post_export/post_export.py` 存在 → `BeamReqBuilder::build`（写 `out/ui_form.json` 并调 `req_cli.py --spec ... --out ...`，失败时日志显示中文问题清单与退出码）→ `BeamRunController::run` → 若 `res.json` 非空，调 `post_export.py --res <res> --outdir <dir>` 生成 CSV 与 SVG 并切到页面②。**完整流程成功 = 求解成功 且 `post_export` 退出码为 0**：后处理失败时状态栏显示“求解成功但后处理失败（退出码 N），详见日志”，`runFlow` 返回 `false`（R-010）。
 - **页面②“② 结果展示”**
   - 工况下拉（仅列出成功工况，显示 `id · name`，`name` 由主窗口用 `req.json` 的 `id→name` 映射得到，满足 R-003 的调用方映射口径）；曲线下拉（`M` / `V` / `w` / `sigma`）。
   - 极值表（11 行）：工况名称、`M_max`、`M_max_x`、`M_min`、`M_min_x`、`V_max`、`V_min`、`w_max`、`w_max_x`、`sigma_max`、状态（失败工况显示 `失败：[code] message`）。
@@ -67,15 +67,16 @@ AppBeamBridge.exe -uismoke out/ui_smoke [-workdir <仓库根目录>]
 
 ### 3.2 `-uismoke` 自动化界面冒烟
 
-读取 `qApp` 属性 `BeamUiSmokeDir` 后进入静默模式（不弹模态对话框），顺序执行三个用例并把结果写入 `<dir>/ui_smoke_report.json`：
+读取 `qApp` 属性 `BeamUiSmokeDir` 后进入静默模式（不弹模态对话框），顺序执行四个用例并把结果写入 `<dir>/ui_smoke_report.json`：
 
 | 用例 | 输入 | 预期 |
 |---|---|---|
-| `simply_uniform` | 预设 0（简支梁全跨均布，`L=20,b=0.3,h=0.8,E=30e9,nu=0.2,q=10000`） | 退出码 0；`LC1` 的 CSV + 4 张 SVG 存在；`files_ok=true` |
-| `cantilever_tip` | 预设 1（悬臂梁自由端集中力 `P=50000 @ x=20`） | 退出码 0；`LC3` 的 CSV + 4 张 SVG 存在；`files_ok=true` |
+| `simply_uniform` | 预设 `simple_uniform`（简支梁全跨均布，来自 `--form-spec`） | 退出码 0；`post_rc=0`；`LC1` 的 CSV + 4 张 SVG 存在；`files_ok=true`；`preset_source=form-spec`、`preset_match_spec=true` |
+| `cantilever_tip` | 预设 `cantilever_tip`（悬臂梁自由端集中力，来自 `--form-spec`） | 退出码 0；`post_rc=0`；`LC3` 的 CSV + 4 张 SVG 存在；`files_ok=true`；`preset_source=form-spec`、`preset_match_spec=true` |
+| `post_fail` | 预设 0，后处理输出目录指向一个已存在的普通文件（`post_fail_blocker`），使 `post_export` 无法建目录 | 求解成功但 `post_export` 退出码非 0（3）；`runFlow` 返回 false；状态栏含“后处理失败”；`post_rc=3` |
 | `invalid_input` | `L=-5`、`nu=0.6` | 校验拒绝：`runFlow(true)` 返回 false、不生成 `req.json`，stderr 给出 2 条 `[E_INVALID_VALUE]` 中文问题 |
 
-每个用例同时用 `grab()` 保存窗口截图（`gui_<tag>.png` / `gui_invalid_input.png`），报告含 `runs[].extrema`（极值摘要）、`runs[].solver`、`runs[].summary`（`req_cli` 首行）等。全部用例符合预期时进程退出码 0，否则 1。
+每个用例同时用 `grab()` 保存窗口截图（`gui_<tag>.png` / `gui_post_fail.png` / `gui_invalid_input.png`），报告含 `runs[].extrema`（极值摘要）、`runs[].solver`、`runs[].post_rc`、`runs[].preset_source`、`runs[].preset_match_spec`、`runs[].summary`（`req_cli` 首行）等。全部用例符合预期时进程退出码 0，否则 1。
 
 ## 4. 本机构建与运行（已验证）
 
@@ -124,6 +125,12 @@ D:\FastCAE\build_AppBeamBridge\output\bin\AppBeamBridge.exe -uismoke out/ui_smok
   - `invalid_input`：`L=-5`、`nu=0.6` 被拒绝，未写出 `req.json`，stderr 给出 `[E_INVALID_VALUE] bridge.L`、`[E_INVALID_VALUE] bridge.nu` 两条中文问题；
   - 截图 `out/ui_smoke/gui_simply_uniform.png`、`gui_cantilever_tip.png`、`gui_invalid_input.png` 已人工查看：极值表、M(x) SVG 曲线与极值标注、日志、状态栏显示正常；工况下拉/名称行分别显示 `LC1 · 全跨均布` / `全跨均布`、`LC3 · 自由端集中力` / `自由端集中力`（R-003 目视项已确认）。
 - 模块测试：`tests` 53/53、`ui_params` 60/60、`post_export` 31/31 全部通过（界面接入未改动三个 Python 模块；合入后主线 `main` @ `3eaffff` 上复跑三套测试与 `-uismoke` 仍全部通过）。
+- **D4 整改复验（2026-12-22，`main @ aa31e1e` + 本分支）**：`-uismoke out/d4/uismoke_verify` 退出码 0、`ok=true`，4 个用例全部符合预期：
+  - `simply_uniform` / `cantilever_tip`：`post_rc=0`、`preset_source=form-spec`、`preset_match_spec=true`（预设来自 `req_cli.py --form-spec`，`n_points=11` 与 `ui_params/presets.py` 一致；极值 `M_max=500000`、`w_max=0.054253472222`、`sigma_max=15625000` 不变）；
+  - `post_fail`：输出目录指向已存在文件 → 求解成功、`post_export` 退出码 3，状态栏显示“求解成功但后处理失败（退出码 3），详见日志”，`runFlow` 返回 false；
+  - `invalid_input`：仍被 `ui_params` 拒绝且不写 `req.json`；
+  - `-nogui -in fixtures/req_simple_uniform.json` 与 `fixtures/res_simple_uniform.json` 逐字段一致（忽略 `meta.elapsed_ms`）；
+  - 三套模块测试 `tests` 58 / `ui_params` 66 / `post_export` 38 全部通过。R-010（#47）、R-011（#48）复验通过。
 
 ## 6. R-001 路线判定与已知限制（2026-12-21）
 
