@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
-"""report_export 的版本标签 / 环境行 / 全量口径 / 通过率口径 / 执行命令行单测（D4 整改 R-012 / BUG-011 回归）。"""
+"""report_export 的版本标签 / 环境行 / 全量口径 / 通过率口径 / 执行命令行 / 子套件失败留痕单测（D4 R-012 + D5 R-033 回归）。"""
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
@@ -137,6 +138,57 @@ class TestReportExport(unittest.TestCase):
         self.assertEqual(R.command_text(legacy),
                          'python tests/report_export.py --out "out/my report.json"')
         self.assertIn("版本标签：V1.0", R.render_md(legacy))
+
+    def test_run_other_suites_retry_and_output_tail(self):
+        """R-033：子套件失败时自动重跑 1 次并记录 retried/first_returncode，仍失败保留输出尾部；成功路径不重试。"""
+        with mock.patch.object(R, "_run_suite",
+                               side_effect=[(1, "boom\nRan 10 tests in 1s\nFAILED", 0.1),
+                                            (1, "still bad\nRan 10 tests in 1s\nFAILED (failures=1)", 0.2),
+                                            (0, "OK\nRan 4 tests in 0.1s", 0.1)]) as m:
+            rows = R.run_other_suites()
+        first = rows[0]
+        self.assertEqual(m.call_count, 3)  # ui_params 失败重跑 1 次 + post_export 1 次
+        self.assertTrue(first["retried"])
+        self.assertEqual(first["first_returncode"], 1)
+        self.assertEqual(first["returncode"], 1)
+        self.assertFalse(first["ok"])
+        self.assertEqual(first["total"], 10)
+        self.assertIn("FAILED (failures=1)", first["output_tail"])
+        self.assertNotIn("boom", first["output_tail"])
+        self.assertEqual(first["elapsed_s"], 0.3)
+        self.assertEqual(rows[1]["suite"], "post_export")
+        self.assertTrue(rows[1]["ok"])
+        self.assertFalse(rows[1]["retried"])
+
+        with mock.patch.object(R, "_run_suite",
+                               side_effect=[(0, "OK\nRan 7 tests in 0.2s", 0.2),
+                                            (0, "OK\nRan 3 tests in 0.1s", 0.1)]):
+            ok_rows = R.run_other_suites()
+        self.assertEqual([r["suite"] for r in ok_rows], ["ui_params", "post_export"])
+        self.assertFalse(any(r["retried"] for r in ok_rows))
+        self.assertTrue(all("output_tail" not in r for r in ok_rows))
+
+        # 截断到末尾 limit 字符
+        self.assertEqual(R.suite_output_tail("x" * 5000), "x" * 2000)
+        self.assertEqual(R.suite_output_tail("abc\n"), "abc")
+
+    def test_render_md_other_suites_failure_output_and_retry_note(self):
+        """R-033：全量回归表标注重试结果，失败子套件输出尾部在 Markdown 中可见。"""
+        rep = _report(other_suites=[
+            {"suite": "ui_params", "total": 66, "ok": False, "returncode": 1,
+             "elapsed_s": 31.50, "retried": True, "first_returncode": 1,
+             "output_tail": "FAIL: test_x (ui_params.tests.test_validator)\nRan 66 tests\nFAILED (failures=1)"},
+        ])
+        md = R.render_md(rep)
+        self.assertIn("| ui_params | 66 | FAIL（重试 1 次仍失败） | 31.50 |", md)
+        self.assertIn("ui_params 失败输出尾部", md)
+        self.assertIn("FAIL: test_x (ui_params.tests.test_validator)", md)
+
+        rep_retry_ok = _report(other_suites=[
+            {"suite": "ui_params", "total": 66, "ok": True, "returncode": 0,
+             "elapsed_s": 30.00, "retried": True, "first_returncode": 1},
+        ])
+        self.assertIn("| ui_params | 66 | OK（重试 1 次后通过） | 30.00 |", R.render_md(rep_retry_ok))
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@
 用途：D5 与其他小组交叉执行测试用例时按本清单执行并填写，一物一号（CT-xxx / BUG-xxx / R-xxx），
 执行记录作为 `03 软件测试报告` 与 `04 软件质量改进报告` 的数据来源。
 
-- 当前版本：**v6（D4 交叉评审整改，2026-12-22）**：v3 对齐 `docs/d3_interface_conventions.md` v1.0（CT-025~CT-027）；v4 回填 `v1.0` 提交号 `3eaffff` 与缺陷状态；v5 按 D4 实际环境试跑修正——**全新克隆无 `out/` 目录，`solve.py` 不会自动创建输出目录**，在「取被测版本」步骤补 `mkdir out` 并在环境要求注明，否则冒烟与 CT-001 等写 `out/` 的命令会按契约退出码 3 失败；v6 按黄训涛交叉评审意见整改：CT-025 重定向 stdout 改用 `python -X utf8` 并在第 3 节「编码」行注明（默认中文 Windows 重定向为 GBK，非 UTF-8），第 5 节类型配比改为按表逐行实测计数（5/5/4/6/6/1=27）。`【待填】` 项在实际沟通/执行后回填，**不得预填或编造**。
+- 当前版本：**v7（D5 组织准备，2026-12-22）**：v3 对齐 `docs/d3_interface_conventions.md` v1.0（CT-025~CT-027）；v4 回填 `v1.0` 提交号 `3eaffff` 与缺陷状态；v5 按 D4 实际环境试跑修正——**全新克隆无 `out/` 目录，`solve.py` 不会自动创建输出目录**，在「取被测版本」步骤补 `mkdir out` 并在环境要求注明，否则冒烟与 CT-001 等写 `out/` 的命令会按契约退出码 3 失败；v6 按黄训涛交叉评审意见整改：CT-025 重定向 stdout 改用 `python -X utf8` 并在第 3 节「编码」行注明（默认中文 Windows 重定向为 GBK，非 UTF-8），第 5 节类型配比改为按表逐行实测计数（5/5/4/6/6/1=27）。v7 为 D5 集中测试与组间交叉测试做核对：**缺陷编号续编起点改为 `BUG-023`**（D4 评审整改已占用 BUG-017~021，R-033/BUG-022 为 tests 报告导出整改），同步 D4 缺陷关闭状态；CT-018 注明 analytic/FEM 比对须同一 `n_points`（建议 101）；补充 D5 对接包与核对记录位置（`tests/evidence/d5_dispatch.md`、`d5_baseline.md`）。`【待填】` 项在实际沟通/执行后回填，**不得预填或编造**。
 - 被测对象：第 08 组《梁桥受力分析软件》V1.0（`v1.0` tag）的求解 CLI、参数校验/生成 CLI 与后处理导出 CLI。
 
 ## 1. 基本信息
@@ -81,7 +81,7 @@
 5. **缺陷处理**（发现异常时）
    - 先对照“期望（oracle/契约）”复核一遍输入，排除自己输入错误；
    - 确认是缺陷后，在 GitHub Issues 用 `.github/ISSUE_TEMPLATE/bug.md` 模板登记（标题 `BUG-xxx [模块] 简述`，标签 `类型:缺陷` + `严重程度` + `阶段:D5`），或把复现信息发给杨喆代登记；
-   - 编号从 `BUG-017` 续编（`BUG-001` 已修复关闭；`BUG-002~BUG-004` 为 D3 测试基线登记，`BUG-005~BUG-016` 为 D4 代码评审②登记，见第 6 节与 `tests/README.md` 第 5.1 节）；登记后由杨喆 @ 责任人，修复后回填“回归用例”列。
+   - 编号从 `BUG-023` 续编（`BUG-001` 已修复关闭；`BUG-002~BUG-004` 为 D3 测试基线登记；`BUG-005~BUG-016` 为 D4 代码评审②登记；`BUG-017~BUG-021` 为 D4 post_export 整改、`BUG-022`（R-033）为 tests 报告导出整改，均见第 6 节与 `tests/README.md` 第 5.1 节）；登记后由杨喆 @ 责任人，修复后回填“回归用例”列。
 6. **回填与回传**：填完第 5 节明细表与第 7 节结论表，按第 2 节“回执格式”回传（文件或回帖），杨喆汇总进 `03 软件测试报告`。
 7. **计时**：记录开始/结束时间与总用时，填入第 8 节。
 
@@ -110,7 +110,7 @@
 | CT-015 | TC-032/TC-049 | 性能/边界 | n_points 5~10001 批量 | 见 batch_runner 统计 | `python tests/batch_runner.py --repeat 3` | 【待填】 | 【待填】 | — | 期望 4/4 批次通过，记录平均 ms |
 | CT-016 | TC-051~TC-053 | 数值正确性 | beam_fem 下 V-001~V-003 | 极值对 oracle 相对误差 ≤1e-6 | 复制样例加 `"solver":{"method":"beam_fem","n_points":101}` 分别跑 V-001/V-002/V-003 | 【待填】 | 【待填】 | — | `meta.solver=beam-fem-eb2-v1` |
 | CT-017 | TC-045/TC-047 | 数值正确性 | beam_fem 的 meta.error / convergence | 误差字段齐全，收敛阶 p≈4 | 看 CT-016 输出 `meta.error`、`meta.convergence` | 【待填】 | 【待填】 | — | 探针 401 点；2/4/8/16/32/64 单元 |
-| CT-018 | TC-044/TC-046 | 接口/集成 | beam_fem 与 analytic 一致性、异常语义 | 数组一致 ≤1e-4；错误码与退出码不变 | 同输入分别 analytic/beam_fem 各跑一次；再跑 beam_fem+continuous | 【待填】 | 【待填】 | — | — |
+| CT-018 | TC-044/TC-046 | 接口/集成 | beam_fem 与 analytic 一致性、异常语义 | 数组一致 ≤1e-4；错误码与退出码不变 | 同输入分别 analytic/beam_fem 各跑一次；再跑 beam_fem+continuous | 【待填】 | 【待填】 | — | **两侧须同一 `n_points`（建议 101）**，否则数组长度不同无法比对（D4 实测 n_points=101 时 V-001 极值一致，`rel max|dM|≈3.9e-12`） |
 | CT-019 | TC-004 | 接口/集成 | 输出目录不可写 | 退出码 3，stderr 有可读原因 | `python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/no_such_dir/res.json` | 【待填】 | 【待填】 | — | 目录 `out/no_such_dir` 不存在 |
 | CT-020 | 功能-1 | 功能 | 参数/工况→req.json（CLI） | 退出码 0，生成合法 req.json | `python ui_params/req_cli.py --preset combo --out out/ct020_req.json`，再 `--check out/ct020_req.json` | 【待填】 | 【待填】 | — | combo 预设 4 个工况（LC1~LC4）均应通过校验 |
 | CT-021 | 功能-2 | 功能 | 读取 res.json 输出极值与图表 | 退出码 0，生成 CSV+SVG+摘要，极值正确 | `python post_export/post_export.py --res fixtures/res_simple_uniform.json --outdir out/ct021` | 【待填】 | 【待填】 | — | 期望 M_max=5.000e+05、w_max=5.425e-02、sigma_max=1.562e+07 |
@@ -130,8 +130,9 @@
 | BUG-003 | D3 测试基线探针 | `solve.py` 的 `cases[].id` 判据用 `str.isalnum()`，接受中文等非 ASCII 字符（如 `"梁1"`、`"工况一"`）并正常计算；`ui_params --check` 按契约“字母/数字/下划线/短横线”拒绝（E_INVALID_VALUE），两边不一致 | 低 | 黄训涛（model_solver） | D3 未修复，转入 D4/D5（Issue #27） | 新建（v1.0 与 D4 `main` @ `232025c` 复测仍可复现） | 待补：`solve.py` 拒绝非 ASCII id 的边界用例 |
 | BUG-004 | D3 测试基线探针 | 契约规定 `meta` 为 object（任意透传）；`solve.py` 对非对象 `meta`（如 `"x"`、`[1,2]`）不校验并正常计算，`ui_params --check` 返回 E_INVALID_VALUE | 低 | 黄训涛（model_solver） | D3 未修复，转入 D4/D5（Issue #28，曾被无关评论误关，D4 已重开 R-015） | 新建（v1.0 与 D4 `main` @ `232025c` 复测仍可复现） | 待补：`meta` 非对象的异常用例 |
 
-- `BUG-001` 为历史编号（已关闭）；`BUG-002~BUG-004` 为 D3 测试基线探针登记；`BUG-005~BUG-016` 为 D4 代码评审②登记（跨模块，Issue #43~#52、#56、#57，状态见 `tests/README.md` 第 5.1 节）。
-- 交叉测试期间新发现的缺陷继续按 `BUG-017` 起登记（先 Issue、后回填本表）；`BUG-003`/`BUG-004` 在 D5 期间如仍可复现，按第 7 节结论表记录遗留风险。
+- `BUG-001` 为历史编号（已关闭）；`BUG-002~BUG-004` 为 D3 测试基线探针登记（BUG-002 已修复关闭；BUG-003/004 已随 D4 整改 PR #61 修复关闭）；`BUG-005~BUG-016` 为 D4 代码评审②登记（跨模块，Issue #43~#52、#56、#57；除 #50 提交规范与 #51 流程项外均已复验关闭）。
+- D4 整改期续用编号（**D5 不重复使用**）：`BUG-017`（#63，post_export 顶层/单工况 `ok` 非布尔）、`BUG-018`（#64，SVG `aria-label` 转义）、`BUG-019`（#65，写出失败丢 `E_WRITE_FAILED`）、`BUG-020`（#66，核验表行号不一致）、`BUG-021`（#67，README/证据“待确认”表述过时）均为 D4 配对评审整改（PR #60），已复验关闭；`BUG-022`（R-033，#71，tests `--all-suites` 子套件失败不保留输出）随 D5 基线 PR 整改。
+- 交叉测试期间新发现的缺陷继续按 `BUG-023` 起登记（先 Issue、后回填本表）；`BUG-003`/`BUG-004` 已在 `main` 修复（`v1.0` tag 仍可复现，属已知缺陷），D5 交叉测试以 `v1.0` 为被测版本时如仍观察到，按已知缺陷备注、不重复登记新编号。
 
 ## 7. 交叉测试结论
 
@@ -169,3 +170,4 @@
 | v4 | 2026-12-22 | 杨喆 | 回填 `v1.0` 被测提交号 `3eaffff`；BUG-002 更新为已修复/已回归关闭（PR #35），BUG-003/004 标注转入 D4/D5（v1.0 仍可复现） |
 | v5 | 2026-12-22 | 杨喆 | D4 可执行性核对（在全新浅克隆 `v1.0` 实跑）：补「取被测版本」步骤 `mkdir out` 与环境要求说明（`out/` 被 gitignore、`solve.py` 不建目录，缺目录冒烟/CT-001 退出码 3）；缺陷续编起点改为 `BUG-017`，补 BUG-005~016 说明 |
 | v6 | 2026-12-22 | 杨喆 | D4 交叉评审（黄训涛对 tests/ 的 T4-01/T4-06 意见）整改：CT-025 命令改 `python -X utf8 ...`、第 3 节「编码」行注明重定向编码；第 5 节类型配比改为逐行实测计数（数值正确性 5 / 边界值 5 / 异常 4 / 接口与集成 6 / 功能 6 / 性能与边界 1 = 27） |
+| v7 | 2026-12-22 | 杨喆 | D5 组织准备核对：缺陷续编起点改为 `BUG-023`，补 BUG-017~BUG-022 说明与 D4 关闭状态；CT-018 注明 analytic/FEM 比对须同一 `n_points`（建议 101）；对接包与基线证据见 `tests/evidence/d5_dispatch.md`、`d5_baseline.md` |
