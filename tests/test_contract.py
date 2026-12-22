@@ -150,6 +150,42 @@ class TestTheory(unittest.TestCase):
         self.assertClose(ext["w_max"], P * self.L ** 3 / (3 * self.EI))
         self.assertClose(ext["sigma_max"], abs(P * self.L) / self.W)
 
+    def test_v003_v_extrema_position_consistent(self):
+        """V-003 悬臂自由端集中力（BUG-023 回归）：V 序列恒 +P 而 extrema.V_min=0，
+        位置字段 V_max_x/V_min_x 必须与序列/突变口径自洽（V_min 在自由端 x=L 突变另一侧），
+        不得把 V_min=0 标到采样点 x[argmin(V)]=0；其余工况不输出可选位置字段。"""
+        P = 50000.0
+        case = [{"id": "LC3", "kind": "point", "P": P, "x": self.L}]
+        proc, res = run_req(base_req(type_="cantilever", cases=case))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        r = res["results"][0]
+        ext = r["extrema"]
+        # analytic：V 序列（左极限）11 点恒 +P；extrema 按 DC-03 计入突变两侧
+        for v in r["V"]:
+            self.assertClose(v, P)
+        self.assertClose(ext["V_max"], P)
+        self.assertClose(ext["V_min"], 0.0)
+        self.assertClose(ext["V_max_x"], 0.0)
+        self.assertClose(ext["V_min_x"], self.L)
+        # 位置不得取自采样点 argmin(V)（那会把 0 标到 x=0）
+        self.assertNotEqual(ext["V_min_x"], r["x"][r["V"].index(min(r["V"]))])
+        # beam_fem：位置字段同样自洽（V_min 数值在 0 附近）
+        fem = base_req(type_="cantilever", cases=case, n_points=11)
+        fem["solver"]["method"] = "beam_fem"
+        proc_f, res_f = run_req(fem)
+        self.assertEqual(proc_f.returncode, 0, proc_f.stderr)
+        ext_f = res_f["results"][0]["extrema"]
+        self.assertClose(ext_f["V_max"], P)
+        self.assertAlmostEqual(ext_f["V_min"], 0.0, delta=1e-5)
+        self.assertClose(ext_f["V_max_x"], 0.0)
+        self.assertClose(ext_f["V_min_x"], self.L)
+        # 序列可体现 V 极值的工况不附加可选位置字段（fixtures 逐字段不变）
+        proc2, res2 = run_req(base_req())
+        self.assertEqual(proc2.returncode, 0, proc2.stderr)
+        ext2 = res2["results"][0]["extrema"]
+        self.assertNotIn("V_max_x", ext2)
+        self.assertNotIn("V_min_x", ext2)
+
     def test_offcenter_point_load(self):
         """非跨中集中力：a=4 m，核对特征弯矩与反力。"""
         P, a = 60000.0, 4.0
