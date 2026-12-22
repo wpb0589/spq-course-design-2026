@@ -1,0 +1,9 @@
+# CT-003 V-003 悬臂自由端集中力解析解
+执行时间: 2026-12-22 14:43:28
+命令与输出:
+$ python model_solver/solve.py --in out/ct003_req.json --out out/ct003.json
+[exit 0]
+ok=True M_min=-1000000.000000 M_min_x=0.0 w_max=0.347222222 w_max_x=20.0
+
+关键结果: {"rc": 0, "ok": true, "M_min": -1000000.0, "w_max": 0.347222222222, "w_ref": 0.3472222222222221, "M_ref": -1000000.0}
+结论: P

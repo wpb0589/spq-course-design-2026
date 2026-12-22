@@ -1,0 +1,12 @@
+# CT-016 数值正确性 beam_fem V-001~V-003
+执行时间: 2026-12-22 14:43:37
+命令与输出:
+$ python model_solver/solve.py --in out/ct016_V-001.json --out out/ct016_V-001_res.json
+[exit 0] meta.solver=beam-fem-eb2-v1 w_max=0.054253472 M_max=500000.000002 rel_w=4.096e-12 rel_M=3.402e-12
+$ python model_solver/solve.py --in out/ct016_V-002.json --out out/ct016_V-002_res.json
+[exit 0] meta.solver=beam-fem-eb2-v1 w_max=0.043402778 M_max=500000.000001 rel_w=5.120e-12 rel_M=2.610e-12
+$ python model_solver/solve.py --in out/ct016_V-003.json --out out/ct016_V-003_res.json
+[exit 0] meta.solver=beam-fem-eb2-v1 w_max=0.347222222 M_min=-1000000.000030 rel_w=2.240e-11 rel_M=2.954e-11
+
+关键结果: {"V-001": {"rc": 0, "solver": "beam-fem-eb2-v1", "w_max": 0.054253472222, "M": 500000.00000170124, "rel_w": 4.0956678049042254e-12, "rel_M": 3.4024706110358238e-12}, "V-002": {"rc": 0, "solver": "beam-fem-eb2-v1", "w_max": 0.043402777778, "M": 500000.0000013048, "rel_w": 5.1203841167080116e-12, "rel_M": 2.6095658540725706e-12}, "V-003": {"rc": 0, "solver": "beam-fem-eb2-v1", "w_max": 0.34722222223, "M": -1000000.000029542, "rel_w": 2.240032159761541e-11, "rel_M": 2.9542017728090285e-11}}
+结论: P | 极值对 oracle 相对误差 ≤1e-6

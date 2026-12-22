@@ -1,0 +1,10 @@
+# CT-019 接口/集成 输出目录不可写
+执行时间: 2026-12-22 14:43:38
+命令与输出:
+$ python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/no_such_dir/res.json
+[exit 3]
+[stderr]
+[solve.py] 运行异常: [Errno 2] No such file or directory: 'out/no_such_dir/res.json'
+
+关键结果: {"rc": 3, "stderr": "[stderr]\n[solve.py] 运行异常: [Errno 2] No such file or directory: 'out/no_such_dir/res.json'"}
+结论: P | 目录 out/no_such_dir 不存在

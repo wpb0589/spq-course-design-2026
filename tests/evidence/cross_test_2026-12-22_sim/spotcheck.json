@@ -1,0 +1,64 @@
+{
+  "all_ok": true,
+  "checks": {
+    "CT-001": {
+      "ok": true,
+      "rc": 0,
+      "M_max": 500000.0,
+      "w_max": 0.054253472222,
+      "record_M_max": 500000.0,
+      "record_w_max": 0.054253472222
+    },
+    "CT-006": {
+      "ok": true,
+      "q0": {
+        "rc": 2,
+        "code": "E_INVALID_VALUE"
+      },
+      "P0": {
+        "rc": 2,
+        "code": "E_INVALID_VALUE"
+      },
+      "xneg": {
+        "rc": 2,
+        "code": "E_INVALID_LOAD_X"
+      },
+      "xover": {
+        "rc": 2,
+        "code": "E_INVALID_LOAD_X"
+      }
+    },
+    "CT-011": {
+      "ok": true,
+      "rc": 2,
+      "code": "E_UNSUPPORTED_TYPE"
+    },
+    "CT-016": {
+      "ok": true,
+      "V-001": {
+        "rc": 0,
+        "w_max": 0.054253472222,
+        "M": 500000.00000170124,
+        "rel_w": 4.0956678049042254e-12,
+        "rel_M": 3.4024706110358238e-12,
+        "same_as_record": true
+      },
+      "V-002": {
+        "rc": 0,
+        "w_max": 0.043402777778,
+        "M": 500000.0000013048,
+        "rel_w": 5.1203841167080116e-12,
+        "rel_M": 2.6095658540725706e-12,
+        "same_as_record": true
+      },
+      "V-003": {
+        "rc": 0,
+        "w_max": 0.34722222223,
+        "M": -1000000.000029542,
+        "rel_w": 2.240032159761541e-11,
+        "rel_M": 2.9542017728090285e-11,
+        "same_as_record": true
+      }
+    }
+  }
+}

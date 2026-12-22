@@ -12,6 +12,7 @@
 | `verify_convergence.py` | V-001~V-003 理论解对比与单元加密收敛性验证脚本，可导出 JSON 报告 |
 | `verify_driver_call.py` | D3 外部进程调用验收（与 `AppBeamBridge -nogui` 同构）：fixtures、`beam_fem`、V-003 与异常路径退出码/错误码，可导出 JSON 报告 |
 | `verify_regression.py` | D4 交叉评审整改回归（RG-01~RG-05）：README 误差上界与验证报告一致、支座容差口径统一、`id` ASCII 限定、`meta`/`solver` 类型校验 |
+| `verify_d5_numeric.py` | D5 数值正确性验证矩阵：`verification_report.json` 可复现、V-001~V-003（analytic/beam_fem 对闭式解与数组一致性）、`n_points` 5~10001 扫描、集中力位置边界 33 处与非法边界，输出 JSON 报告 |
 | `verification_report.json` | `verify_convergence.py` 生成的 V-001~V-003 验证报告样例（供测试报告/汇报引用，可重新生成） |
 
 ## 2. 运行环境与依赖
@@ -228,6 +229,7 @@ python model_solver/solve.py --in fixtures/req_simple_midpoint.json --out out/re
 python model_solver/verify_convergence.py
 python model_solver/verify_driver_call.py --out out/d3_driver_check.json
 python model_solver/verify_regression.py --out out/d4_solver_regression.json
+python model_solver/verify_d5_numeric.py --out out/d5_numeric_report.json
 ```
 
 `beam_fem` 请求示例：
@@ -247,3 +249,28 @@ python model_solver/verify_regression.py --out out/d4_solver_regression.json
 - 采用 Euler-Bernoulli 梁（忽略剪切变形）、线弹性小变形；`nu` 不参与弯曲梁计算（契约预留）。
 - 默认网格 32 单元；集中力靠近节点（< 5% 单元长度）时走一致等效节点力分支，精度随网格加密提高。
 - 后续可扩展：`continuous` 连续梁（多跨支座约束）、变截面/多工况组合、VTK 输出单元级内力场、与 `tests/` 的 `beam_fem` 专项用例联动（建议杨喆在 `tests/` 中新增 `method=beam_fem` 的 V-001~V-003、误差字段与收敛字段校验）。
+
+## 9. D5 数值正确性验证矩阵（2026-12-22）
+
+复现命令（仅标准库，约 1 分钟；建议 `-X utf8` 或先 `set PYTHONUTF8=1` 以保证中文输出）：
+
+```bat
+python model_solver/verify_d5_numeric.py --out out/d5_numeric_report.json
+```
+
+覆盖与实测结果（`main` @ `448e079`，本机 2026-12-22；总计 **116/116 通过**）：
+
+| 类别 | 检查内容 | 判据 | 实测 |
+|---|---|---|---|
+| 报告可复现 | `verify_convergence.py` 重跑对比 `model_solver/verification_report.json` | JSON 与字节均一致 | 1/1（16868 字节逐字节一致） |
+| V-001~V-003 标准算例 | analytic / beam_fem 对闭式解极值、极值位置；FEM 与 analytic 同网格数组；`meta.error` 与 `meta.convergence` 字段；V-001 收敛阶 | 非零极值相对误差 ≤1e-6、零值绝对误差 ≤1e-6；数组 ≤1e-4；p=4±0.15 | 13/13；analytic 极值 ≤5.12e-12，FEM 极值 ≤4.55e-11，数组 ≤1.90e-7，V-001 p=4.000~4.005 |
+| `n_points` 扫描 | 5/11/33/101/401/1001/10001 × V-001~V-003 × analytic/beam_fem | 退出码 0、数组长度=n_points、端点 0/L、极值与数组判据同上 | 63/63；极值最差 analytic 5.12e-12 / FEM 4.55e-11，数组最差 1.91e-7 |
+| 集中力位置边界 | 简支 16 处、悬臂 17 处：`x=0/1e-12/2e-11/2.1e-11/1e-6/1e-3/0.01/4/10/10.01/19.99/…/L` | 对闭式解与 FEM-analytic 用特征量归一混合容差 ≤1e-6；数组 ≤1e-4；支座容差内零内力严格为 0；`meta.error` <1e-2 且无 `rel_err=1` | 33/33；`meta.error` 按自身极小参考归一最大 **4.624e-3**（悬臂 `x=2.1e-11` 的 w，属极小响应归一放大，README §4.2 已说明），无 `rel_err=1`；容差内全为 0 |
+| 非法边界 | `n_points=4/10002`；简支/悬臂 `x=-1e-12/L+1e-12` | `n_points` 越界 rc=2 顶层 `E_INVALID_VALUE`；`x` 越界 rc=2 工况级 `E_INVALID_LOAD_X` | 6/6 |
+
+说明：
+- 标准算例与 `n_points` 扫描沿用规格书 QG-02 口径（极值相对误差 ≤1e-6、数组 ≤1e-4、p=4±0.15）；
+- 位置边界在极小 `x`（如 `2.1e-11 m`）时响应仅 `1e-6 N·m` 量级且输出按 12 位小数舍入，
+  按“自身极小参考值”归一的相对误差会被放大（如悬臂 `w` 的 `4.6e-3`），故边界判据改用同量纲
+  特征量归一的混合容差，并同时记录 `meta.error` 不得出现 100%；
+- 上述为 2026-12-22 D5 集中测试数值专项的求解器侧证据，`out/d5_numeric_report.json` 为本机输出（不入库，可按命令重生成）。

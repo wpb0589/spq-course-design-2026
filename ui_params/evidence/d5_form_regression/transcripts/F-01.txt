@@ -1,0 +1,29 @@
+# F-01 默认简支均布（主窗口初始表单 / simple_uniform 预设）
+exit_code=0
+--- input (raw form JSON) ---
+{
+  "bridge": {
+    "type": "simply_supported",
+    "L": "20",
+    "b": "0.3",
+    "h": "0.8",
+    "E": "30000000000"
+  },
+  "cases": [
+    {
+      "id": "LC1",
+      "kind": "uniform",
+      "q": "10000"
+    }
+  ],
+  "solver": {
+    "method": "analytic",
+    "n_points": "101"
+  }
+}
+--- stderr ---
+
+--- stdout ---
+[OK] 已生成 C:\Users\懿\WorkBuddy\2026-12-21-16-11-11\spq-course-design-2026\out\d5_form_regression\run\F-01\req.json
+     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=101；method=analytic
+pass=True

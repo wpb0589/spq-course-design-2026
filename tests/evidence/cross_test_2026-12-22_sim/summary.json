@@ -1,0 +1,990 @@
+{
+  "CT-001": {
+    "title": "V-001 简支均布解析解",
+    "verdict": "P",
+    "data": {
+      "rc": 0,
+      "ok": true,
+      "M_max": 500000.0,
+      "w_max": 0.054253472222,
+      "w_ref": 0.0542534722222222,
+      "M_ref": 500000.0
+    },
+    "note": "",
+    "log": "CT-001.txt"
+  },
+  "CT-002": {
+    "title": "V-002 简支跨中集中力解析解",
+    "verdict": "P",
+    "data": {
+      "rc": 0,
+      "ok": true,
+      "M_max": 500000.0,
+      "w_max": 0.043402777778,
+      "w_ref": 0.04340277777777776,
+      "M_ref": 500000.0
+    },
+    "note": "",
+    "log": "CT-002.txt"
+  },
+  "CT-003": {
+    "title": "V-003 悬臂自由端集中力解析解",
+    "verdict": "P",
+    "data": {
+      "rc": 0,
+      "ok": true,
+      "M_min": -1000000.0,
+      "w_max": 0.347222222222,
+      "w_ref": 0.3472222222222221,
+      "M_ref": -1000000.0
+    },
+    "note": "",
+    "log": "CT-003.txt"
+  },
+  "CT-004": {
+    "title": "边界值 L/b/h/E≤0",
+    "verdict": "P",
+    "data": {
+      "L": {
+        "rc": 2,
+        "scope": "top",
+        "ok": false,
+        "code": "E_INVALID_VALUE",
+        "message": "bridge.L 必须是大于 0 的有限数值，当前为 0.0"
+      },
+      "b": {
+        "rc": 2,
+        "scope": "top",
+        "ok": false,
+        "code": "E_INVALID_VALUE",
+        "message": "bridge.b 必须是大于 0 的有限数值，当前为 0.0"
+      },
+      "h": {
+        "rc": 2,
+        "scope": "top",
+        "ok": false,
+        "code": "E_INVALID_VALUE",
+        "message": "bridge.h 必须是大于 0 的有限数值，当前为 0.0"
+      },
+      "E": {
+        "rc": 2,
+        "scope": "top",
+        "ok": false,
+        "code": "E_INVALID_VALUE",
+        "message": "bridge.E 必须是大于 0 的有限数值，当前为 0.0"
+      }
+    },
+    "note": "",
+    "log": "CT-004.txt"
+  },
+  "CT-005": {
+    "title": "边界值 nu 越界/省略",
+    "verdict": "P",
+    "data": {
+      "-0.1": {
+        "rc": 2,
+        "scope": "top",
+        "ok": false,
+        "code": "E_INVALID_VALUE",
+        "message": "bridge.nu 必须满足 0 <= nu < 0.5，当前为 -0.1"
+      },
+      "0.5": {
+        "rc": 2,
+        "scope": "top",
+        "ok": false,
+        "code": "E_INVALID_VALUE",
+        "message": "bridge.nu 必须满足 0 <= nu < 0.5，当前为 0.5"
+      },
+      "0.9": {
+        "rc": 2,
+        "scope": "top",
+        "ok": false,
+        "code": "E_INVALID_VALUE",
+        "message": "bridge.nu 必须满足 0 <= nu < 0.5，当前为 0.9"
+      },
+      "omitted": {
+        "rc": 0,
+        "ok": true
+      }
+    },
+    "note": "",
+    "log": "CT-005.txt"
+  },
+  "CT-006": {
+    "title": "边界值 q/P≤0、x<0、x>L",
+    "verdict": "P",
+    "data": {
+      "q0": {
+        "rc": 2,
+        "scope": "case",
+        "ok": false,
+        "code": "E_INVALID_VALUE",
+        "message": "均布荷载 q 必须是大于 0 的数值（N/m），当前为 0.0"
+      },
+      "P0": {
+        "rc": 2,
+        "scope": "case",
+        "ok": false,
+        "code": "E_INVALID_VALUE",
+        "message": "集中力 P 必须是大于 0 的数值（N），当前为 0.0"
+      },
+      "xneg": {
+        "rc": 2,
+        "scope": "case",
+        "ok": false,
+        "code": "E_INVALID_LOAD_X",
+        "message": "集中力位置 x=-1.0 超出梁长范围 [0, 20.0]"
+      },
+      "xover": {
+        "rc": 2,
+        "scope": "case",
+        "ok": false,
+        "code": "E_INVALID_LOAD_X",
+        "message": "集中力位置 x=25.0 超出梁长范围 [0, 20.0]"
+      }
+    },
+    "note": "",
+    "log": "CT-006.txt"
+  },
+  "CT-007": {
+    "title": "边界值 n_points=4/10002",
+    "verdict": "P",
+    "data": {
+      "4": {
+        "rc": 2,
+        "scope": "top",
+        "ok": false,
+        "code": "E_INVALID_VALUE",
+        "message": "solver.n_points 必须是 5~10001 的整数，当前为 4"
+      },
+      "10002": {
+        "rc": 2,
+        "scope": "top",
+        "ok": false,
+        "code": "E_INVALID_VALUE",
+        "message": "solver.n_points 必须是 5~10001 的整数，当前为 10002"
+      }
+    },
+    "note": "",
+    "log": "CT-007.txt"
+  },
+  "CT-008": {
+    "title": "边界值 cases 空/重复 id/id 非法",
+    "verdict": "P",
+    "data": {
+      "empty": {
+        "rc": 2,
+        "scope": "top",
+        "ok": false,
+        "code": "E_MISSING_FIELD",
+        "message": "cases 必须是非空数组"
+      },
+      "dup": {
+        "rc": 2,
+        "results": [
+          [
+            "LC1",
+            true,
+            null
+          ],
+          [
+            "LC1",
+            false,
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "badid": {
+        "rc": 2,
+        "scope": "case",
+        "ok": false,
+        "code": "E_INVALID_VALUE",
+        "message": "cases[].id 必须是 1~16 位字母/数字/下划线/短横线"
+      }
+    },
+    "note": "",
+    "log": "CT-008.txt"
+  },
+  "CT-009": {
+    "title": "异常 坏 JSON",
+    "verdict": "P",
+    "data": {
+      "rc": 2,
+      "res_exists": true,
+      "scope": "top",
+      "ok": false,
+      "code": "E_INVALID_JSON",
+      "message": "无法解析 JSON: Expecting property name enclosed in double quotes: line 1 column 40 (char 39)"
+    },
+    "note": "BUG-001 已修复并回归通过（PR #5）",
+    "log": "CT-009.txt"
+  },
+  "CT-010": {
+    "title": "异常 缺 bridge/缺 E/schema 错",
+    "verdict": "P",
+    "data": {
+      "nobridge": {
+        "rc": 2,
+        "scope": "top",
+        "ok": false,
+        "code": "E_MISSING_FIELD",
+        "message": "缺少 bridge 对象"
+      },
+      "noE": {
+        "rc": 2,
+        "scope": "top",
+        "ok": false,
+        "code": "E_MISSING_FIELD",
+        "message": "bridge 缺少必填字段 E"
+      },
+      "schema": {
+        "rc": 2,
+        "scope": "top",
+        "ok": false,
+        "code": "E_INVALID_VALUE",
+        "message": "schema_version 必须为 \"1.0\""
+      }
+    },
+    "note": "",
+    "log": "CT-010.txt"
+  },
+  "CT-011": {
+    "title": "异常 bridge.type=continuous",
+    "verdict": "P",
+    "data": {
+      "rc": 2,
+      "scope": "top",
+      "ok": false,
+      "code": "E_UNSUPPORTED_TYPE",
+      "message": "continuous（连续梁）将在 v1.1 支持，当前版本请使用 simply_supported 或 cantilever"
+    },
+    "note": "连续梁 v1.1 预留",
+    "log": "CT-011.txt"
+  },
+  "CT-012": {
+    "title": "异常 多工况中 1 条失败",
+    "verdict": "P",
+    "data": {
+      "rc": 2,
+      "ok": false,
+      "results": [
+        [
+          "LC1",
+          true,
+          null,
+          500000.0
+        ],
+        [
+          "LC2",
+          false,
+          "E_INVALID_LOAD_X",
+          null
+        ]
+      ]
+    },
+    "note": "",
+    "log": "CT-012.txt"
+  },
+  "CT-013": {
+    "title": "接口/集成 req→solve→res 链路贯通",
+    "verdict": "P",
+    "data": {
+      "ok": true,
+      "keys": [
+        "M",
+        "V",
+        "case_id",
+        "extrema",
+        "meta",
+        "ok",
+        "sigma",
+        "w",
+        "x"
+      ],
+      "lens": {
+        "x": 11,
+        "M": 11,
+        "V": 11,
+        "w": 11,
+        "sigma": 11
+      },
+      "x0": 0.0,
+      "x_last": 20.0
+    },
+    "note": "",
+    "log": "CT-013.txt"
+  },
+  "CT-014": {
+    "title": "接口/集成 --vtk 输出",
+    "verdict": "P",
+    "data": {
+      "rc": 0,
+      "has_unstructured_grid": true,
+      "has_scalars_w": true
+    },
+    "note": "",
+    "log": "CT-014.txt"
+  },
+  "CT-015": {
+    "title": "性能/边界 n_points 批量耗时",
+    "verdict": "P",
+    "data": {
+      "rc": 0,
+      "batch_stats_exists": true,
+      "passed_batches": 4,
+      "total_batches": 4,
+      "avg_ms": 156.08,
+      "min_ms": 146.926,
+      "max_ms": 167.639,
+      "summary": {
+        "total_batches": 4,
+        "passed_batches": 4,
+        "failed_batches": 0,
+        "pass_rate": 1.0,
+        "total_cases": 14,
+        "avg_ms": 151.375,
+        "min_ms": 144.558,
+        "max_ms": 157.519,
+        "repeat": 3
+      },
+      "batches": [
+        [
+          "builtin/n_points=11",
+          4,
+          11,
+          156.688,
+          true
+        ],
+        [
+          "builtin/n_points=101",
+          4,
+          101,
+          146.735,
+          true
+        ],
+        [
+          "builtin/n_points=501",
+          4,
+          501,
+          157.519,
+          true
+        ],
+        [
+          "builtin/cantilever",
+          2,
+          101,
+          144.558,
+          true
+        ]
+      ]
+    },
+    "note": "",
+    "log": "CT-015.txt"
+  },
+  "CT-016": {
+    "title": "数值正确性 beam_fem V-001~V-003",
+    "verdict": "P",
+    "data": {
+      "V-001": {
+        "rc": 0,
+        "solver": "beam-fem-eb2-v1",
+        "w_max": 0.054253472222,
+        "M": 500000.00000170124,
+        "rel_w": 4.0956678049042254e-12,
+        "rel_M": 3.4024706110358238e-12
+      },
+      "V-002": {
+        "rc": 0,
+        "solver": "beam-fem-eb2-v1",
+        "w_max": 0.043402777778,
+        "M": 500000.0000013048,
+        "rel_w": 5.1203841167080116e-12,
+        "rel_M": 2.6095658540725706e-12
+      },
+      "V-003": {
+        "rc": 0,
+        "solver": "beam-fem-eb2-v1",
+        "w_max": 0.34722222223,
+        "M": -1000000.000029542,
+        "rel_w": 2.240032159761541e-11,
+        "rel_M": 2.9542017728090285e-11
+      }
+    },
+    "note": "极值对 oracle 相对误差 ≤1e-6",
+    "log": "CT-016.txt"
+  },
+  "CT-017": {
+    "title": "数值正确性 beam_fem meta.error/convergence",
+    "verdict": "P",
+    "data": {
+      "V-001": {
+        "error": {
+          "reference": "analytic",
+          "grid": "n_points",
+          "max_abs_err_w": 1.0314886833562298e-08,
+          "rel_err_w": 1.9012399411622035e-07,
+          "max_abs_err_M": 1.9680592231452465e-06,
+          "rel_err_M": 3.936118446290493e-12,
+          "max_abs_err_V": 5.282463462208398e-07,
+          "rel_err_V": 5.282463462208398e-12,
+          "max_abs_err_sigma": 6.150268018245697e-05,
+          "rel_err_sigma": 3.936171531677247e-12,
+          "abs_err_w_max": 1.8195861484215925e-13,
+          "rel_err_w_max": 3.3538611887706806e-12,
+          "abs_err_M_max": 1.701235305517912e-06,
+          "rel_err_M_max": 3.4024706110358238e-12,
+          "abs_err_M_min": 1.6672743186063599e-09,
+          "abs_err_V_extrema": 4.183966666460037e-07,
+          "rel_err_V_extrema": 4.183966666460037e-12,
+          "abs_err_sigma_max": 5.3163617849349976e-05,
+          "rel_err_sigma_max": 3.402471542358399e-12,
+          "abs_err_M_max_x": 1.7834622667578515e-11,
+          "abs_err_w_max_x": 3.176126028847648e-12
+        },
+        "convergence": [
+          {
+            "n_elements": 2,
+            "n_nodes": 3,
+            "h_max": 10.0,
+            "max_abs_err_w": 0.0006781684027777762,
+            "rel_err_w": 0.012499999999999976,
+            "max_abs_err_M": 1.1641532182693481e-10,
+            "rel_err_M": 2.328306436538696e-16,
+            "max_abs_err_V": 7.275957614183426e-12,
+            "rel_err_V": 7.275957614183426e-17,
+            "rel_err_w_max": 0.0,
+            "rel_err_M_max": 0.0,
+            "rel_err_V_extrema": 0.0,
+            "rel_err_sigma_max": 0.0
+          },
+          {
+            "n_elements": 4,
+            "n_nodes": 5,
+            "h_max": 5.0,
+            "max_abs_err_w": 4.23855251736327e-05,
+            "rel_err_w": 0.0007812500000003982,
+            "max_abs_err_M": 1.2223608791828156e-09,
+            "rel_err_M": 2.444721758365631e-15,
+            "max_abs_err_V": 3.092281986027956e-10,
+            "rel_err_V": 3.092281986027956e-15,
+            "rel_err_w_max": 5.115907697472723e-16,
+            "rel_err_M_max": 2.0954757928848267e-15,
+            "rel_err_V_extrema": 1.6007106751203538e-15,
+            "rel_err_sigma_max": 2.145767211914063e-15
+          },
+          {
+            "n_elements": 8,
+            "n_nodes": 9,
+            "h_max": 2.5,
+            "max_abs_err_w": 2.649095323273981e-06,
+            "rel_err_w": 4.882812499858604e-05,
+            "max_abs_err_M": 1.4493707567453384e-08,
+            "rel_err_M": 2.8987415134906767e-14,
+            "max_abs_err_V": 3.2159732654690742e-09,
+            "rel_err_V": 3.2159732654690745e-14,
+            "rel_err_w_max": 1.2150280781497718e-14,
+            "rel_err_M_max": 1.327134668827057e-14,
+            "rel_err_V_extrema": 1.0622898116707801e-14,
+            "rel_err_sigma_max": 1.3232231140136722e-14
+          },
+          {
+            "n_elements": 16,
+            "n_nodes": 17,
+            "h_max": 1.25,
+            "max_abs_err_w": 1.650390600571594e-07,
+            "rel_err_w": 3.041999954973563e-06,
+            "max_abs_err_M": 2.9156217351555824e-07,
+            "rel_err_M": 5.831243470311165e-13,
+            "max_abs_err_V": 4.9782101996243e-08,
+            "rel_err_V": 4.9782101996243e-13,
+            "rel_err_w_max": 4.917666274195655e-13,
+            "rel_err_M_max": 5.831243470311165e-13,
+            "rel_err_V_extrema": 4.0410668589174747e-13,
+            "rel_err_sigma_max": 5.83171844482422e-13
+          },
+          {
+            "n_elements": 32,
+            "n_nodes": 33,
+            "h_max": 0.625,
+            "max_abs_err_w": 1.0314933882732413e-08,
+            "rel_err_w": 1.901248613265239e-07,
+            "max_abs_err_M": 1.9783619791269302e-06,
+            "rel_err_M": 3.95672395825386e-12,
+            "max_abs_err_V": 5.282463462208398e-07,
+            "rel_err_V": 5.282463462208398e-12,
+            "rel_err_w_max": 3.3538611887706806e-12,
+            "rel_err_M_max": 3.4024706110358238e-12,
+            "rel_err_V_extrema": 4.183966666460037e-12,
+            "rel_err_sigma_max": 3.402471542358399e-12
+          },
+          {
+            "n_elements": 64,
+            "n_nodes": 65,
+            "h_max": 0.3125,
+            "max_abs_err_w": 6.446730740385098e-10,
+            "rel_err_w": 1.1882614100677817e-08,
+            "max_abs_err_M": 8.858798537403345e-06,
+            "rel_err_M": 1.771759707480669e-11,
+            "max_abs_err_V": 2.831831807270646e-06,
+            "rel_err_V": 2.8318318072706462e-11,
+            "rel_err_w_max": 1.2779921121364173e-11,
+            "rel_err_M_max": 1.6398145817220212e-11,
+            "rel_err_V_extrema": 2.7154164854437113e-11,
+            "rel_err_sigma_max": 1.639819145202637e-11
+          }
+        ]
+      },
+      "V-002": {
+        "error": {
+          "reference": "analytic",
+          "grid": "n_points",
+          "max_abs_err_w": 1.4378082058286168e-13,
+          "rel_err_w": 3.312710106229134e-12,
+          "max_abs_err_M": 1.5584519132971764e-06,
+          "rel_err_M": 3.1169038265943526e-12,
+          "max_abs_err_V": 3.627064870670438e-07,
+          "rel_err_V": 7.254129741340876e-12,
+          "max_abs_err_sigma": 4.8702582716941833e-05,
+          "rel_err_sigma": 3.116965293884278e-12,
+          "abs_err_w_max": 1.4230977507523335e-13,
+          "rel_err_w_max": 3.2788172177333774e-12,
+          "abs_err_M_max": 1.3047829270362854e-06,
+          "rel_err_M_max": 2.6095658540725706e-12,
+          "abs_err_M_min": 1.3642420526593928e-09,
+          "abs_err_V_extrema": 3.267050487920642e-07,
+          "rel_err_V_extrema": 6.5341009758412834e-12,
+          "abs_err_sigma_max": 4.077516496181488e-05,
+          "rel_err_sigma_max": 2.609610557556153e-12,
+          "abs_err_M_max_x": 0.0,
+          "abs_err_w_max_x": 2.547295707699959e-12
+        },
+        "convergence": [
+          {
+            "n_elements": 2,
+            "n_nodes": 3,
+            "h_max": 10.0,
+            "max_abs_err_w": 2.0816681711721685e-17,
+            "rel_err_w": 4.796163466380678e-16,
+            "max_abs_err_M": 1.7462298274040222e-10,
+            "rel_err_M": 3.4924596548080445e-16,
+            "max_abs_err_V": 2.1827872842550278e-11,
+            "rel_err_V": 4.3655745685100557e-16,
+            "rel_err_w_max": 0.0,
+            "rel_err_M_max": 1.164153218269348e-16,
+            "rel_err_V_extrema": 4.3655745685100557e-16,
+            "rel_err_sigma_max": 1.1920928955078128e-16
+          },
+          {
+            "n_elements": 4,
+            "n_nodes": 5,
+            "h_max": 5.0,
+            "max_abs_err_w": 5.551115123125783e-17,
+            "rel_err_w": 1.2789769243681809e-15,
+            "max_abs_err_M": 9.313225746154785e-10,
+            "rel_err_M": 1.862645149230957e-15,
+            "max_abs_err_V": 2.9103830456733704e-10,
+            "rel_err_V": 5.820766091346741e-15,
+            "rel_err_w_max": 9.592326932761355e-16,
+            "rel_err_M_max": 1.0477378964424134e-15,
+            "rel_err_V_extrema": 1.4551915228366853e-15,
+            "rel_err_sigma_max": 1.0728836059570316e-15
+          },
+          {
+            "n_elements": 8,
+            "n_nodes": 9,
+            "h_max": 2.5,
+            "max_abs_err_w": 5.620504062164855e-16,
+            "rel_err_w": 1.294964135922783e-14,
+            "max_abs_err_M": 1.0884832590818405e-08,
+            "rel_err_M": 2.176966518163681e-14,
+            "max_abs_err_V": 3.5142875276505947e-09,
+            "rel_err_V": 7.02857505530119e-14,
+            "rel_err_w_max": 1.2470025012589762e-14,
+            "rel_err_M_max": 1.3038516044616699e-14,
+            "rel_err_V_extrema": 4.030880518257618e-14,
+            "rel_err_sigma_max": 1.2993812561035159e-14
+          },
+          {
+            "n_elements": 16,
+            "n_nodes": 17,
+            "h_max": 1.25,
+            "max_abs_err_w": 2.1184443088628768e-14,
+            "rel_err_w": 4.88089568762007e-13,
+            "max_abs_err_M": 2.3690517991781235e-07,
+            "rel_err_M": 4.738103598356247e-13,
+            "max_abs_err_V": 4.759203875437379e-08,
+            "rel_err_V": 9.518407750874757e-13,
+            "rel_err_w_max": 4.877698245309149e-13,
+            "rel_err_M_max": 4.738103598356247e-13,
+            "rel_err_V_extrema": 5.969195626676083e-13,
+            "rel_err_sigma_max": 4.738569259643556e-13
+          },
+          {
+            "n_elements": 32,
+            "n_nodes": 33,
+            "h_max": 0.625,
+            "max_abs_err_w": 1.437946983706695e-13,
+            "rel_err_w": 3.3130298504602262e-12,
+            "max_abs_err_M": 1.5728874132037163e-06,
+            "rel_err_M": 3.1457748264074327e-12,
+            "max_abs_err_V": 3.627064870670438e-07,
+            "rel_err_V": 7.254129741340876e-12,
+            "rel_err_w_max": 3.2788172177333774e-12,
+            "rel_err_M_max": 2.6095658540725706e-12,
+            "rel_err_V_extrema": 6.5341009758412834e-12,
+            "rel_err_sigma_max": 2.609610557556153e-12
+          },
+          {
+            "n_elements": 64,
+            "n_nodes": 65,
+            "h_max": 0.3125,
+            "max_abs_err_w": 5.712444406391626e-13,
+            "rel_err_w": 1.316147191232631e-11,
+            "max_abs_err_M": 6.99248630553484e-06,
+            "rel_err_M": 1.398497261106968e-11,
+            "max_abs_err_V": 2.629494701977819e-06,
+            "rel_err_V": 5.2589894039556384e-11,
+            "rel_err_w_max": 1.2693686102238648e-11,
+            "rel_err_M_max": 1.2666336260735988e-11,
+            "rel_err_V_extrema": 5.175912519916892e-11,
+            "rel_err_sigma_max": 1.2666344642639163e-11
+          }
+        ]
+      },
+      "V-003": {
+        "error": {
+          "reference": "analytic",
+          "grid": "n_points",
+          "max_abs_err_w": 8.163469900068776e-12,
+          "rel_err_w": 2.3510793312198084e-11,
+          "max_abs_err_M": 2.9542017728090286e-05,
+          "rel_err_M": 2.9542017728090285e-11,
+          "max_abs_err_V": 2.7037240215577185e-06,
+          "rel_err_V": 5.407448043115437e-11,
+          "max_abs_err_sigma": 0.0009231865406036377,
+          "rel_err_sigma": 2.954196929931641e-11,
+          "abs_err_w_max": 8.163469900068776e-12,
+          "rel_err_w_max": 2.3510793312198084e-11,
+          "abs_err_M_max": 4.911235009785742e-07,
+          "rel_err_M_max": 4.911235009785742e-13,
+          "abs_err_M_min": 2.9542017728090286e-05,
+          "abs_err_V_extrema": 2.2726162569597363e-06,
+          "rel_err_V_extrema": 4.545232513919473e-11,
+          "abs_err_sigma_max": 0.0009231865406036377,
+          "rel_err_sigma_max": 2.954196929931641e-11,
+          "abs_err_M_max_x": 0.0,
+          "abs_err_w_max_x": 0.0
+        },
+        "convergence": [
+          {
+            "n_elements": 2,
+            "n_nodes": 3,
+            "h_max": 10.0,
+            "max_abs_err_w": 1.6653345369377348e-16,
+            "rel_err_w": 4.796163466380678e-16,
+            "max_abs_err_M": 2.3283064365386963e-10,
+            "rel_err_M": 2.328306436538696e-16,
+            "max_abs_err_V": 1.4551915228366852e-11,
+            "rel_err_V": 2.9103830456733706e-16,
+            "rel_err_w_max": 0.0,
+            "rel_err_M_max": 0.0,
+            "rel_err_V_extrema": 2.9103830456733706e-16,
+            "rel_err_sigma_max": 1.1920928955078128e-16
+          },
+          {
+            "n_elements": 4,
+            "n_nodes": 5,
+            "h_max": 5.0,
+            "max_abs_err_w": 7.549516567451064e-15,
+            "rel_err_w": 2.1742607714259072e-14,
+            "max_abs_err_M": 2.176966518163681e-08,
+            "rel_err_M": 2.176966518163681e-14,
+            "max_abs_err_V": 1.5352270565927029e-09,
+            "rel_err_V": 3.0704541131854056e-14,
+            "rel_err_w_max": 2.1742607714259072e-14,
+            "rel_err_M_max": 1.367880031466484e-15,
+            "rel_err_V_extrema": 1.9499566406011582e-14,
+            "rel_err_sigma_max": 2.1815299987792973e-14
+          },
+          {
+            "n_elements": 8,
+            "n_nodes": 9,
+            "h_max": 2.5,
+            "max_abs_err_w": 3.9190872769268026e-14,
+            "rel_err_w": 1.1286971357549195e-13,
+            "max_abs_err_M": 1.3120006769895554e-07,
+            "rel_err_M": 1.3120006769895553e-13,
+            "max_abs_err_V": 1.2711097951978445e-08,
+            "rel_err_V": 2.542219590395689e-13,
+            "rel_err_w_max": 1.1286971357549195e-13,
+            "rel_err_M_max": 1.9121216610074044e-14,
+            "rel_err_V_extrema": 1.6952981241047383e-13,
+            "rel_err_sigma_max": 1.312494277954102e-13
+          },
+          {
+            "n_elements": 16,
+            "n_nodes": 17,
+            "h_max": 1.25,
+            "max_abs_err_w": 1.7314483180541629e-12,
+            "rel_err_w": 4.986571155995991e-12,
+            "max_abs_err_M": 5.848938599228859e-06,
+            "rel_err_M": 5.848938599228859e-12,
+            "max_abs_err_V": 4.5662454795092344e-07,
+            "rel_err_V": 9.13249095901847e-12,
+            "rel_err_w_max": 4.986571155995991e-12,
+            "rel_err_M_max": 9.276845958083867e-14,
+            "rel_err_V_extrema": 7.746712071821093e-12,
+            "rel_err_sigma_max": 5.8488845825195324e-12
+          },
+          {
+            "n_elements": 32,
+            "n_nodes": 33,
+            "h_max": 0.625,
+            "max_abs_err_w": 8.163469900068776e-12,
+            "rel_err_w": 2.3510793312198084e-11,
+            "max_abs_err_M": 2.9542017728090286e-05,
+            "rel_err_M": 2.9542017728090285e-11,
+            "max_abs_err_V": 2.7037240215577185e-06,
+            "rel_err_V": 5.407448043115437e-11,
+            "rel_err_w_max": 2.3510793312198084e-11,
+            "rel_err_M_max": 4.911235009785742e-13,
+            "rel_err_V_extrema": 4.545232513919473e-11,
+            "rel_err_sigma_max": 2.954196929931641e-11
+          },
+          {
+            "n_elements": 64,
+            "n_nodes": 65,
+            "h_max": 0.3125,
+            "max_abs_err_w": 1.2543344141136004e-10,
+            "rel_err_w": 3.61248311264717e-10,
+            "max_abs_err_M": 0.0004500509239733219,
+            "rel_err_M": 4.5005092397332193e-10,
+            "max_abs_err_V": 3.454647958278656e-05,
+            "rel_err_V": 6.909295916557312e-10,
+            "rel_err_w_max": 3.61248311264717e-10,
+            "rel_err_M_max": 1.0913754522334784e-13,
+            "rel_err_V_extrema": 6.80729717714712e-10,
+            "rel_err_sigma_max": 4.500509500503541e-10
+          }
+        ]
+      },
+      "orders": [
+        4.0,
+        4.0,
+        4.0,
+        4.0,
+        4.0
+      ]
+    },
+    "note": "探针 401 点；2/4/8/16/32/64 单元；相邻误差阶=[4.0, 4.0, 4.0, 4.0, 4.0]",
+    "log": "CT-017.txt"
+  },
+  "CT-018": {
+    "title": "接口/集成 analytic 与 beam_fem 一致性、异常语义",
+    "verdict": "P",
+    "data": {
+      "rc": [
+        0,
+        0,
+        2
+      ],
+      "max_rel_diff": {
+        "M": 3.936118446290493e-12,
+        "V": 5.282463462208398e-12,
+        "w": 1.9012608000046498e-07,
+        "sigma": 3.936171531677247e-12
+      },
+      "continuous": {
+        "scope": "top",
+        "ok": false,
+        "code": "E_UNSUPPORTED_TYPE",
+        "message": "continuous（连续梁）将在 v1.1 支持，当前版本请使用 simply_supported 或 cantilever"
+      }
+    },
+    "note": "两侧同 n_points=101",
+    "log": "CT-018.txt"
+  },
+  "CT-019": {
+    "title": "接口/集成 输出目录不可写",
+    "verdict": "P",
+    "data": {
+      "rc": 3,
+      "stderr": "[stderr]\n[solve.py] 运行异常: [Errno 2] No such file or directory: 'out/no_such_dir/res.json'"
+    },
+    "note": "目录 out/no_such_dir 不存在",
+    "log": "CT-019.txt"
+  },
+  "CT-020": {
+    "title": "功能 参数/工况→req.json（CLI）",
+    "verdict": "P",
+    "data": {
+      "rc": [
+        0,
+        0
+      ],
+      "cases": [
+        "LC1",
+        "LC2",
+        "LC3",
+        "LC4"
+      ]
+    },
+    "note": "",
+    "log": "CT-020.txt"
+  },
+  "CT-021": {
+    "title": "功能 读取 res.json 输出极值与图表",
+    "verdict": "P",
+    "data": {
+      "rc": 0,
+      "files": [
+        "LC1.csv",
+        "LC1_M.svg",
+        "LC1_V.svg",
+        "LC1_sigma.svg",
+        "LC1_summary.txt",
+        "LC1_w.svg"
+      ],
+      "summary": "工况 LC1 结果摘要\n====================================\n来源文件：fixtures\\res_simple_uniform.json\n梁型：简支梁（simply_supported），L = 20.00 m，b = 0.30 m，h = 0.80 m\n采样点数：11\n\n极值（按 docs/data_contract.md v1.0，位置单位 m）：\n  M_max     = 5.000e+05 N·m   @ x = 10.00 m\n  M_min     = 0 N·m   @ x = 0.00 m\n  V_max     = 1.000e+05 N     @ x = 0.00 m（采样点）\n  V_min     = -1.000e+05 N     @ x = 20.00 m（采样点）\n  w_max     = 5.425e-02 m  "
+    },
+    "note": "",
+    "log": "CT-021.txt"
+  },
+  "CT-022": {
+    "title": "功能 CSV 导出列与行数",
+    "verdict": "P",
+    "data": {
+      "header": "x,M,V,w,sigma",
+      "data_rows": 11,
+      "total_lines": 12
+    },
+    "note": "",
+    "log": "CT-022.txt"
+  },
+  "CT-023": {
+    "title": "功能 后处理异常用例",
+    "verdict": "P",
+    "data": {
+      "rc": 0,
+      "last": "演示结果：全部通过"
+    },
+    "note": "",
+    "log": "CT-023.txt"
+  },
+  "CT-024": {
+    "title": "功能 非法表单拦截",
+    "verdict": "P",
+    "data": {
+      "rc": 2,
+      "req_exists": false,
+      "output_tail": "e.nu：泊松比 nu 必须满足 0 ≤ nu < 0.5，当前为 0.5\r\n  3. [E_INVALID_VALUE] cases[0].q：均布荷载 q 必须大于 0（N/m），当前为 0\r\n  4. [E_INVALID_VALUE] cases[1].id：工况编号 id 重复：LC1（与第 1 个工况相同）\r\n  5. [E_INVALID_LOAD_X] cases[1].x：集中力位置 x=25 超出梁长范围 [0, 20]（m）\r\n  6. [E_INVALID_VALUE] solver.n_points：采样点数 n_points 必须在 5~10001 之间，当前为 3"
+    },
+    "note": "",
+    "log": "CT-024.txt"
+  },
+  "CT-025": {
+    "title": "接口/集成 --form-spec 机器可读表单元数据",
+    "verdict": "P",
+    "data": {
+      "rc": 0,
+      "utf8_ok": true,
+      "bytes": 9188,
+      "keys": [
+        "bridge_fields",
+        "bridge_types",
+        "case_fields",
+        "case_kinds",
+        "cli",
+        "contract",
+        "default_preset",
+        "module",
+        "note",
+        "numeric_limits",
+        "presets",
+        "raw_form",
+        "report",
+        "schema_version",
+        "solver_limits",
+        "solver_methods"
+      ],
+      "bridge_types": 3,
+      "bridge_fields": 5,
+      "case_kinds": 2,
+      "solver_methods": 2,
+      "solver_limits": {
+        "n_points_min": 5,
+        "n_points_max": 10001,
+        "n_points_default": 101,
+        "method_default": "analytic"
+      },
+      "numeric_limits": {
+        "id_min_len": 1,
+        "id_max_len": 16,
+        "nu_min": 0.0,
+        "nu_max_exclusive": 0.5
+      }
+    },
+    "note": "必须带 -X utf8（默认中文 Windows 重定向为 GBK）",
+    "log": "CT-025.txt"
+  },
+  "CT-026": {
+    "title": "功能 表单 raw JSON→req.json + 结构化 report + 显示名映射",
+    "verdict": "P",
+    "data": {
+      "rc": [
+        0,
+        0
+      ],
+      "report_ok": true,
+      "issues": [],
+      "case_map": {
+        "LC1": "全跨均布",
+        "LC2": "LC2"
+      },
+      "report_keys": [
+        "case_map",
+        "cases",
+        "exit_code",
+        "issues",
+        "mode",
+        "module",
+        "ok",
+        "req_path",
+        "schema_version",
+        "source",
+        "summary"
+      ],
+      "req_cases": [
+        "LC1",
+        "LC2"
+      ]
+    },
+    "note": "",
+    "log": "CT-026.txt"
+  },
+  "CT-027": {
+    "title": "接口/集成 post_export --case 单工况导出",
+    "verdict": "P",
+    "data": {
+      "rc": 0,
+      "files": [
+        "LC1.csv",
+        "LC1_M.svg",
+        "LC1_V.svg",
+        "LC1_sigma.svg",
+        "LC1_summary.txt",
+        "LC1_w.svg"
+      ],
+      "expected": [
+        "LC1.csv",
+        "LC1_M.svg",
+        "LC1_V.svg",
+        "LC1_sigma.svg",
+        "LC1_summary.txt",
+        "LC1_w.svg"
+      ]
+    },
+    "note": "",
+    "log": "CT-027.txt"
+  }
+}

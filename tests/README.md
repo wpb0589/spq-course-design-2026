@@ -17,8 +17,9 @@
 | `evidence/v1.0_baseline.md` | V1.0 测试基线记录：全量测试数（tests 53 / ui_params 60 / post_export 31）、批量耗时、V-001~V-003 误差与缺陷状态 |
 | `evidence/d5_main_report.md` / `.json` | D5 集中测试基线报告（`main` + R-033 修复后在 `test/d5-baseline` 生成）：tests 60 / ui_params 66 / post_export 38 = 164 条全过、V-001~V-003 误差与批量耗时（D5 实测取数） |
 | `evidence/d5_baseline.md` | D5 基线记录：V1.0 复核（与 D3 证据逐项一致）+ main 全量回归 + 理论算例结果 + 与 D4 差异说明 |
-| `evidence/d5_dispatch.md` | D5 对接包：发全员/外组的对接口令与执行步骤（可直接复制）、清单 v7 核对记录、待确认项（不预填） |
-| `cross_test_checklist.md` | 组间交叉测试清单（v7，D5 用）：对接口令、环境要求（含编码/`-X utf8`）、执行步骤（含 `mkdir out`）、CT-001~CT-027 记录表（含功能用例 CT-020~CT-024 与 D3 接口约定用例 CT-025~CT-027）、BUG-xxx 登记表（D5 从 BUG-023 续编）、结论表与沟通记录表 |
+| `evidence/d5_dispatch.md` | D5 组内模拟外组测试组织与对接包（v9）：按 Issue #78 主口径 CT-001~CT-020 的分工、时间表、发全员消息（可直接复制）、补充表 v8 说明与过程合规声明 |
+| `evidence/cross_test_2026-12-22_sim/` | D5 **组内模拟外组测试（非真实第三方）**证据：`README.md`、`ENV.txt`、`CT-001.txt`~`CT-027.txt`（**补充表 v8-CT**，杨喆统一脚本化执行留痕、各成员复核确认）、`summary.json`、`spotcheck.txt/json`（补充表 v8 抽查 4/4 一致）、`main_spotcheck/`（**主口径抽查复核 CT-001/006/011/016 4/4 一致**）、`known_v10_defects.txt`、`issue_draft.md`（问题清单初稿：主口径 BUG-023 + 补充表 0 新缺陷 + 观察项 O-01/O-02） |
+| `cross_test_checklist.md` | 组间交叉测试清单（**v9**，D5 用）：5.1 主口径 CT-001~CT-020（Issue #78 §2，各成员本人执行，当前 P 17 / F 1 / 阻塞 2，BUG-023）；5.2 补充表 v8-CT-001~CT-027（杨喆脚本化留痕、各成员复核确认，不并列为主表）；模拟外组规则、角色表与 CT 编号段、对接口令、环境要求（含编码/`-X utf8`）、证据要求（3.1）、执行步骤（含 `mkdir out`）、BUG-xxx 登记表（D5 从 BUG-023 续编，已登记 BUG-023 #86）、结论表与沟通记录表 |
 | `README.md` | 本文件：运行方法、测试设计说明、用例清单、缺陷记录 |
 
 ## 2. 运行方法与报告生成
@@ -164,8 +165,8 @@ python tests/report_export.py
 |---|---|---|---|---|---|---|
 | BUG-001 | TC-022 `test_bad_json` | 坏 JSON 时 solve.py 退出码 3 且不写 res.json，契约要求退出码 2 + E_INVALID_JSON + res.json | 中 | 桩实现里 `json.JSONDecodeError` 分支 `raise RequestError` 位于内层 try 之外，异常冒泡到顶层兜底 | 黄训涛在 `feat/beam-solver` 用 `_write_input_error()` 统一写顶层错误并返回 2，PR #5 合入 main | 已修复 / 已回归关闭 |
 | BUG-002 | D3 基线探针（`ui_params --check` vs `solve.py`） | `req_cli.py --check` 严格口径接受 L/b/h/E/nu/q/P/x 的数字字符串（`"10000"`、`"20"`、`"1e4"` 等）并退出码 0，`solve.py` 对同一输入退出码 2 / E_INVALID_VALUE | 中 | `validator._check` 的 strict 分支只覆盖 `schema_version` 与 `solver.n_points`，数值字段统一走宽松的 `parse_number()`（字符串数值被转换） | 马法镇 `fix/ui-check-numeric-strict`（PR #35）新增 `parse_strict_number()`，严格口径拒绝数字字符串、表单 `--spec` 路径保留解析，已合入 main（Issue #26 已关闭） | 已修复 / 已回归关闭（v1.0 @ 3eaffff 复测 `--check` 对 L/q/P/x 数字字符串均返回 2，与 solve.py 一致） |
-| BUG-003 | D3 基线探针 | `solve.py` 的 `cases[].id` 判据用 `str.isalnum()`，接受 `"梁1"`、`"工况一"` 等非 ASCII 字符并正常计算；`ui_params --check` 按契约“字母/数字/下划线/短横线”拒绝 | 低 | 契约“字母/数字”按 ASCII 理解，`str.isalnum()` 对 Unicode 字母/数字也返回 True，两边判据不一致 | 待黄训涛修复（Issue #27，D4 复测仍可复现，D5 前） | 新建（v1.0 与 D4 main@232025c 复测仍可复现） |
-| BUG-004 | D3 基线探针 | 契约规定 `meta` 为 object；`solve.py` 对非对象 `meta`（`"x"`、`[1,2]`）不校验并正常计算，`ui_params --check` 返回 E_INVALID_VALUE | 低 | `solve.py` 入口校验未覆盖 `meta` 类型，与契约/`ui_params` 不一致 | 待黄训涛修复（Issue #28，曾被无关评论误关闭，D4 已重开 R-015，D5 前） | 新建（v1.0 与 D4 main@232025c 复测仍可复现） |
+| BUG-003 | D3 基线探针 | `solve.py` 的 `cases[].id` 判据用 `str.isalnum()`，接受 `"梁1"`、`"工况一"` 等非 ASCII 字符并正常计算；`ui_params --check` 按契约“字母/数字/下划线/短横线”拒绝 | 低 | 契约“字母/数字”按 ASCII 理解，`str.isalnum()` 对 Unicode 字母/数字也返回 True，两边判据不一致 | 已由 PR #61 修复并关闭（Issue #27）；`v1.0` tag 未含 | 已回归 / 关闭（`main`）；`v1.0` 仍可复现（已知缺陷，D5 模拟外组复核） |
+| BUG-004 | D3 基线探针 | 契约规定 `meta` 为 object；`solve.py` 对非对象 `meta`（`"x"`、`[1,2]`）不校验并正常计算，`ui_params --check` 返回 E_INVALID_VALUE | 低 | `solve.py` 入口校验未覆盖 `meta` 类型，与契约/`ui_params` 不一致 | 已由 PR #61 修复并关闭（Issue #28，曾被无关评论误关闭，D4 已重开 R-015） | 已回归 / 关闭（`main`）；`v1.0` 仍可复现（已知缺陷，D5 模拟外组复核） |
 
 - 回归方式：`test_bad_json` 原先标记 `@unittest.expectedFailure` 记录缺陷，main 修复后已移除标记并正常通过（见 `test_contract.py` 中该用例的 docstring）。
 - 新增缺陷一律先在本表与 `cross_test_checklist.md` 的缺陷登记表登记 BUG-xxx，修复后保留回归用例。
@@ -174,16 +175,16 @@ python tests/report_export.py
 
 | 编号 | 模块 | 摘要 | 严重程度 | 责任人 | Issue | 状态 |
 |---|---|---|---|---|---|---|
-| BUG-005（R-006） | model_solver | `solve.py` 对 `solver: []/""/0/false` 静默按缺省接受，与 `--check` 口径分叉 | 中 | 黄训涛 | #43 | 新建（D4 交叉评审独立复测确认） |
-| BUG-006（R-007） | ui_params | 严格口径把空白串判为 missing（`nu:""` 被 `--check` 接受） | 中 | 马法镇 | #44 | 新建 |
-| BUG-007（R-008） | post_export | `case_id` 未校验，含 `../` 时写出到 `--outdir` 之外 | 中 | 王嘉程 | #45 | 新建 |
-| BUG-008（R-009） | ui_params | `--report` 写出失败在失败分支被忽略，退出码 2 而非 3 | 低 | 马法镇 | #46 | 新建 |
-| BUG-009（R-010） | plugin_core | 后处理失败时状态栏仍显示“运行成功”，`-uismoke` 未纳入后处理退出码 | 低 | 王鹏博 | #47 | 新建 |
-| BUG-010（R-011） | plugin_core | 主窗口硬编码预设与 `ui_params/presets.py` 重复 | 低 | 王鹏博 | #48 | 新建 |
+| BUG-005（R-006） | model_solver | `solve.py` 对 `solver: []/""/0/false` 静默按缺省接受，与 `--check` 口径分叉 | 中 | 黄训涛 | #43 | 已关闭（PR #61 整改复验） |
+| BUG-006（R-007） | ui_params | 严格口径把空白串判为 missing（`nu:""` 被 `--check` 接受） | 中 | 马法镇 | #44 | 已关闭（PR #62 整改复验） |
+| BUG-007（R-008） | post_export | `case_id` 未校验，含 `../` 时写出到 `--outdir` 之外 | 中 | 王嘉程 | #45 | 已关闭（PR #60 整改复验） |
+| BUG-008（R-009） | ui_params | `--report` 写出失败在失败分支被忽略，退出码 2 而非 3 | 低 | 马法镇 | #46 | 已关闭（PR #62 整改复验） |
+| BUG-009（R-010） | plugin_core | 后处理失败时状态栏仍显示“运行成功”，`-uismoke` 未纳入后处理退出码 | 低 | 王鹏博 | #47 | 已关闭（PR #69 整改复验） |
+| BUG-010（R-011） | plugin_core | 主窗口硬编码预设与 `ui_params/presets.py` 重复 | 低 | 王鹏博 | #48 | 已关闭（PR #69 整改复验） |
 | BUG-011（R-012） | tests | V1.0 报告环境行只显示特性分支未显示 tag；汇总仅 53 条未说明全量 144 条口径 | 低 | 杨喆 | #49 | 已关闭（PR #59 合入 `6835bfa`：环境行 `git v1.0 @ 3eaffff`、`--all-suites` 全量 144 条、新增 TC-054~058） |
-| BUG-012（R-013） | 提交规范 | 马法镇 4 个 D1 提交邮箱未绑定 GitHub 账号 | 低 | 马法镇 | #50 | 新建 |
-| BUG-013（R-014） | 流程 | v1.0 相关 PR 未完整套用 PR 模板；PR #40 合并提交悬空 | 低 | 王鹏博 | #51 | 新建 |
-| BUG-014（R-015） | Issue 管理 | Issue #28 被无关评论误关闭（已重开） | 低 | 王鹏博 | #52 | 已立即纠正 |
+| BUG-012（R-013） | 提交规范 | 马法镇 4 个 D1 提交邮箱未绑定 GitHub 账号 | 低 | 马法镇 | #50 | 已关闭（回帖确认 + `.mailmap`/`docs/贡献归属核对说明.md`，PR #75） |
+| BUG-013（R-014） | 流程 | v1.0 相关 PR 未完整套用 PR 模板；PR #40 合并提交悬空 | 低 | 王鹏博 | #51 | 已关闭（整改 PR 模板四栏齐全；#40 由 #42 补回） |
+| BUG-014（R-015） | Issue 管理 | Issue #28 被无关评论误关闭（已重开） | 低 | 王鹏博 | #52 | 已关闭（已重开并随 PR #61 修复关闭） |
 | BUG-015（R-016） | model_solver | README 第 5 节 V-001~V-003 误差上界（≤4e-12/≤3e-12/≤3e-11）与 `verification_report.json` 实测不符（4.184e-12/6.534e-12/4.545e-11） | 低 | 黄训涛 | #56 | 已关闭（PR #61 整改复验） |
 | BUG-016（R-017） | model_solver | 集中力 `x` 在支座容差区间（`0<x≤2e-11` 或 `L-2e-11≤x<L`）解析与 FEM 口径不一致，`meta.error` 报 100% | 低 | 黄训涛 | #57 | 已关闭（PR #61 整改复验） |
 | BUG-017（R-018） | post_export | 顶层/单工况 `ok` 非布尔被当成功导出 6 文件 | 中 | 王嘉程 | #63 | 已关闭（PR #60 整改复验，`post_export` 31→38） |
@@ -191,7 +192,8 @@ python tests/report_export.py
 | BUG-019（R-020） | post_export | 写出失败丢失错误码 `E_WRITE_FAILED` | 低 | 王嘉程 | #65 | 已关闭（PR #60 整改复验） |
 | BUG-020（R-021） | post_export | 主窗口对接核验表行号与源码不一致 | 低 | 王嘉程 | #66 | 已关闭（PR #60 整改复验） |
 | BUG-021（R-022） | post_export | README/证据中“待王鹏博确认”表述过时 | 低 | 王嘉程 | #67 | 已关闭（PR #60 整改复验） |
-| BUG-022（R-033） | tests | `--all-suites` 子套件失败时不保留输出、偶发 `ui_params` rc=1 无法定位 | 低 | 杨喆 | #71 | 已整改待验证（D5 基线 PR：失败自动重跑 1 次并标注 `retried`/`first_returncode`，保留输出尾部 `output_tail`，新增 TC-059/TC-060） |
+| BUG-022（R-033） | tests | `--all-suites` 子套件失败时不保留输出、偶发 `ui_params` rc=1 无法定位 | 低 | 杨喆 | #71 | 已关闭（PR #73 整改复验：失败自动重跑 1 次并标注 `retried`/`first_returncode`，保留输出尾部 `output_tail`，新增 TC-059/TC-060） |
+| BUG-023 | model_solver（协同 post_export） | 悬臂自由端集中力（主口径 CT-002，`cantilever_tip`）：`res.json` 的 `V` 序列恒 50000，但 `extrema.V_min=0`，`LC3_summary.txt`/`LC3_V.svg` 标 `V_min=0 @ x=0.00 m（采样点）`，主窗口极值表 `V_min=0` 与 V 曲线不一致 | 低 | 黄训涛（主责）/王嘉程（协同） | #86 | 新建 / 已分派（D5 模拟外组主口径 CT-002 发现；期限 2026-12-23 提交整改 PR 并复验关闭；`tests/` 回归用例由杨喆合入） |
 
 ### 5.2 交叉评审意见整改（黄训涛 → tests/，PR #41 review）
 
@@ -277,5 +279,17 @@ python tests/report_export.py
 - **V1.0 复核（任务②）**：在 `v1.0` tag @ `3eaffff` worktree 上复跑，`tests` 53/53、`ui_params` 60/60、`post_export` 31/31 = 144/144；V-001~V-003 误差与 D3 归档的 `tests/evidence/test_report.{md,json}` 逐字段一致（0 差异），批量耗时波动属机器负载；**`test_report.{md,json}` 保持 V1.0 证据不覆盖**，D5 报告另存 `d5_main_report.{md,json}`。
 - **D5 基线相对 V1.0 的用例数变化**：`tests` 53→60（+TC-054~TC-060，D4/D5 新增报告导出回归）、`ui_params` 60→66（PR #62 补 D4-01~D4-06 回归 6 条）、`post_export` 31→38（PR #60 补 R-018~R-022 回归 7 条），均为评审整改新增用例，非功能回归。
 - **R-033 / BUG-022（#71）整改**：`report_export.py` 的 `run_other_suites()` 拆出 `_run_suite()`；子套件 rc≠0 时自动重跑 1 次并记录 `retried`/`first_returncode`，仍失败则把输出尾部（末 2000 字符）写入 JSON `output_tail` 并在 MD/终端展示；新增 TC-059/TC-060，`tests` 58→60。
-- **清单核对（任务①）**：`cross_test_checklist.md` 升级 **v7**（BUG 续编起点 `BUG-023`、CT-018 注明两侧同 `n_points`、同步 D4 缺陷关闭状态）；对接包（发全员/外组可直接复制的口令与核对记录）见 `tests/evidence/d5_dispatch.md`。
-- **组间交叉测试（任务③④）状态**：对接组/执行人/时间尚未由组长在群内给出（本机无可用 IM，`d5_dispatch.md` 第 1 节标 `【待确认】`），清单第 5~8 节实测列与结论列保持 `【待填】`；外组到场后按 `d5_dispatch.md` 第 5 节归档证据并真实回填，18:00 前汇总 CT-xxx / BUG-xxx 交王鹏博，随后成稿 `docs/03_软件测试报告.md`、`docs/04_软件质量改进报告.md`。
+- **清单核对（任务①，v7）**：`cross_test_checklist.md` 升级 **v7**（BUG 续编起点 `BUG-023`、CT-018 注明两侧同 `n_points`、同步 D4 缺陷关闭状态）；对接包见 `tests/evidence/d5_dispatch.md`。
+- **D5 模拟外组测试前复核（14:42~14:45）**：`main` @ `448e079` 全量 164/164（batch 160.748 ms）；`v1.0` 全量 144/144、理论误差与 `test_report.json` 逐字段 0 差异（batch 135.944 ms）；`verify_convergence` 与 `verification_report.json` 一致、`verify_driver_call` 12/12；详见 `d5_baseline.md` 第 6 节。
+
+## 11. D5 组内模拟外组测试执行（2026-12-22，清单 v9 / Issue #78 主口径）
+
+> **性质：组内模拟外组测试（非真实第三方）**——不邀请真实外组，由本组 4 名成员按 Issue #78 §2 分工测试非本人负责模块，只用公开文档与 CLI 提示；`docs/03`、`docs/04` 已按此表述。
+
+- **口径裁定（组长 Issue #78 / PR #81 评审）**：D5 统稿以 **Issue #78 §2 分工与 CT-001~CT-020** 为准——马法镇（CT-001~005，主窗口/`plugin_core`）、王嘉程（CT-006~010，`model_solver`）、黄训涛（CT-011~015，`post_export`）、王鹏博（CT-016~020，`ui_params`）、杨喆（抽查复核）；清单 v8 的“不测本人模块”CT-001~CT-027 仅作**补充交叉执行记录**保留，引用写“**补充表 v8-CT-xxx**”，不并列为主表。
+- **主口径结果（各成员本人环境实跑，`main @ 448e079`）**：CT-001~CT-020 共 20 条，**P 17 / F 1 / 阻塞 2**（执行 18 条，通过率 94.4%）；新缺陷 **1 条：BUG-023**（#86，主口径 CT-002 马法镇发现，低，黄训涛主责/王嘉程协同，期限 2026-12-23）；CT-003/CT-004 本机无 Qt/MSVC/FastCAE 构建树标阻塞（构建机产物复核 11/11、5/5 一致）；证据在 `ui_params/evidence/d5_ct_mainwindow/`（PR #87）、`post_export/evidence/d5_sim_external_model_solver/`（PR #88）、`model_solver/evidence/d5_sim_external/post_export/`（PR #84，已合入）、`plugin_core/evidence/d5_sim_external/ui_params/`（PR #79）。
+- **杨喆主口径抽查复核（15:23~15:27，全新 `main @ 0f13f68` 克隆）**：复跑 **CT-001/006/011/016 共 4 条，4/4 与各角色记录逐项一致**（命令、退出码、关键输出）；证据 `tests/evidence/cross_test_2026-12-22_sim/main_spotcheck/`（`logs/ENV.txt`、`CT-001/006/011/016.txt`、`summary.json`）。
+- **补充表 v8（不并列为主表，过程合规修订）**：补充表 v8-CT-001~CT-027（`v1.0` @ `3eaffff` 全新克隆）27 条，**P 27 / F 0 / 阻塞 0**、0 新缺陷、观察项 O-01（v8-CT-019）/O-02（v8-CT-015）；27 条日志为**杨喆统一脚本化执行留痕（14:42~14:44，本机 `out/sim_ext`）、各成员复核确认**，不表述为各成员本人执行；杨喆在独立第二份克隆抽查 v8-CT-001/006/011/016 **4/4 一致**（`spotcheck.txt/json`）；组长另按 v8 原命令复跑 v8-CT-001~007 7/7、ui_params 相关 4 条 4/4。
+- **证据归档**：`tests/evidence/cross_test_2026-12-22_sim/`（`README.md`、`ENV.txt`、`CT-001.txt`~`CT-027.txt`、`summary.json`、`spotcheck.txt/json`、`main_spotcheck/`、`known_v10_defects.txt`、`issue_draft.md`）；清单 v9 第 5.1（主口径）/5.2（补充表）、6、7、8 节已回填；`d5_dispatch.md` 已更新为 v9 对接包。
+- **报告成稿**：`docs/03_软件测试报告.md`（v0.2）、`docs/04_软件质量改进报告.md`（v0.2）均注明“组内模拟外组测试（非真实第三方）”，并按 Issue #78 口径计入 BUG-023（合计 23 条，22/23 关闭）。
+- **GitHub 留痕**：汇总 Issue **#80**（交王鹏博）https://github.com/wpb0589/spq-course-design-2026/issues/80 ；PR **#81**（`test/d5-sim-cross` → `main`）https://github.com/wpb0589/spq-course-design-2026/pull/81 ；BUG-023 **#86**；组织与分派 **#78**。

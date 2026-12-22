@@ -1,0 +1,9 @@
+# CT-027 接口/集成 post_export --case 单工况导出
+执行时间: 2026-12-22 14:43:40
+命令与输出:
+$ python post_export/post_export.py --res fixtures/res_simple_uniform.json --outdir out/ct027 --case LC1
+[exit 0]
+files=['LC1.csv', 'LC1_M.svg', 'LC1_V.svg', 'LC1_sigma.svg', 'LC1_summary.txt', 'LC1_w.svg']
+
+关键结果: {"rc": 0, "files": ["LC1.csv", "LC1_M.svg", "LC1_V.svg", "LC1_sigma.svg", "LC1_summary.txt", "LC1_w.svg"], "expected": ["LC1.csv", "LC1_M.svg", "LC1_V.svg", "LC1_sigma.svg", "LC1_summary.txt", "LC1_w.svg"]}
+结论: P

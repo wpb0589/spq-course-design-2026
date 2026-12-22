@@ -1,0 +1,21 @@
+{
+  "bridge": {
+    "type": "simply_supported",
+    "L": "-5",
+    "b": "0.3",
+    "h": "0.8",
+    "E": "3e10",
+    "nu": "0.6"
+  },
+  "cases": [
+    {
+      "id": "LC1",
+      "kind": "uniform",
+      "q": "10000"
+    }
+  ],
+  "solver": {
+    "method": "analytic",
+    "n_points": "11"
+  }
+}

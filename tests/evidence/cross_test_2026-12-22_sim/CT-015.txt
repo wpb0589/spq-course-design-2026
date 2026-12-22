@@ -1,0 +1,19 @@
+# CT-015 性能/边界 n_points 批量耗时
+执行时间: 2026-12-22 14:43:37
+命令与输出:
+$ python tests/batch_runner.py --repeat 3
+[exit 0]
+=== 批量工况耗时统计 ===
+批次                          工况     点数      平均ms   退出      结果
+------------------------------------------------------------
+builtin/n_points=11          4     11   167.639    0      OK
+builtin/n_points=101         4    101   148.456    0      OK
+builtin/n_points=501         4    501   161.300    0      OK
+builtin/cantilever           2    101   146.926    0      OK
+------------------------------------------------------------
+批次 4/4 通过 | 通过率 100.0% | 平均 156.080 ms | 范围 146.926~167.639 ms
+$ python tests/batch_runner.py --repeat 3 --out out/batch_stats.json  # 另存统计 JSON 留档
+[exit 0]
+
+关键结果: {"rc": 0, "batch_stats_exists": true, "passed_batches": 4, "total_batches": 4, "avg_ms": 156.08, "min_ms": 146.926, "max_ms": 167.639, "summary": {"total_batches": 4, "passed_batches": 4, "failed_batches": 0, "pass_rate": 1.0, "total_cases": 14, "avg_ms": 151.375, "min_ms": 144.558, "max_ms": 157.519, "repeat": 3}, "batches": [["builtin/n_points=11", 4, 11, 156.688, true], ["builtin/n_points=101", 4, 101, 146.735, true], ["builtin/n_points=501", 4, 501, 157.519, true], ["builtin/cantilever", 2, 101, 144.558, true]]}
+结论: P

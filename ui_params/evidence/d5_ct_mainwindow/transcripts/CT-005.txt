@@ -1,0 +1,99 @@
+# 组内模拟外组测试（非真实第三方）— 马法镇 → 主窗口 / plugin_core
+# 被测基线：main @ 448e079（干净克隆）
+# 执行人：马法镇（模拟外组）
+# 执行时间(UTC)：2026-12-22 07:09:33 UTC
+# 依据：docs/05_操作说明.md 初稿 v0.1、根 README.md、plugin_core/README.md、docs/data_contract.md v1.0
+# CT-005 异常输入提示（表单校验 6 类 + 合法表单示例 + 后处理异常 2 类）
+========================================================================
+
+$ python ui_params/req_cli.py --spec out/ct_mw/bad/form_bad_L5_nu06.json --out out/ct_mw/bad/form_bad_L5_nu06_req.json --report out/ct_mw/bad/form_bad_L5_nu06_report.json
+[exit 2]
+--- stderr ---
+[校验失败] out\ct_mw\bad\form_bad_L5_nu06.json 校验未通过（共 2 项问题）：
+  1. [E_INVALID_VALUE] bridge.L：跨径 L 必须大于 0（单位 m），当前为 -5
+  2. [E_INVALID_VALUE] bridge.nu：泊松比 nu 必须满足 0 ≤ nu < 0.5，当前为 0.6
+
+$ python ui_params/req_cli.py --spec out/ct_mw/bad/form_bad_x25.json --out out/ct_mw/bad/form_bad_x25_req.json --report out/ct_mw/bad/form_bad_x25_report.json
+[exit 2]
+--- stderr ---
+[校验失败] out\ct_mw\bad\form_bad_x25.json 校验未通过（共 1 项问题）：
+  1. [E_INVALID_LOAD_X] cases[0].x：集中力位置 x=25 超出梁长范围 [0, 20]（m）
+
+$ python ui_params/req_cli.py --spec out/ct_mw/bad/form_unsupported_continuous.json --out out/ct_mw/bad/form_unsupported_continuous_req.json --report out/ct_mw/bad/form_unsupported_continuous_report.json
+[exit 2]
+--- stderr ---
+[校验失败] out\ct_mw\bad\form_unsupported_continuous.json 校验未通过（共 1 项问题）：
+  1. [E_UNSUPPORTED_TYPE] bridge.type：连续梁（continuous）为 v1.1 预留，当前版本不支持，请选择简支梁或悬臂梁
+
+$ python ui_params/req_cli.py --spec out/ct_mw/bad/form_duplicate_id.json --out out/ct_mw/bad/form_duplicate_id_req.json --report out/ct_mw/bad/form_duplicate_id_report.json
+[exit 2]
+--- stderr ---
+[校验失败] out\ct_mw\bad\form_duplicate_id.json 校验未通过（共 1 项问题）：
+  1. [E_INVALID_VALUE] cases[1].id：工况编号 id 重复：LC1（与第 1 个工况相同）
+
+$ python ui_params/req_cli.py --spec out/ct_mw/bad/form_empty_cases.json --out out/ct_mw/bad/form_empty_cases_req.json --report out/ct_mw/bad/form_empty_cases_report.json
+[exit 2]
+--- stderr ---
+[校验失败] out\ct_mw\bad\form_empty_cases.json 校验未通过（共 1 项问题）：
+  1. [E_MISSING_FIELD] cases：工况列表 cases 为空，至少需要添加 1 个工况
+
+$ python ui_params/req_cli.py --spec out/ct_mw/bad/form_bad_json.json --out out/ct_mw/bad/form_bad_json_req.json --report out/ct_mw/bad/form_bad_json_report.json
+[exit 2]
+--- stderr ---
+[校验失败] out\ct_mw\bad\form_bad_json.json 无法解析（共 1 项问题）：
+  1. [E_INVALID_JSON] 全局：文件 out\ct_mw\bad\form_bad_json.json 不是合法的 JSON：第 1 行第 40 列，Expecting property name enclosed in double quotes
+
+$ python ui_params/req_cli.py --spec ui_params/examples/d3_form_strings.json --out out/ct_mw/req_form.json --report out/ct_mw/report_form.json
+[exit 0]
+--- stdout ---
+[OK] 已生成 <clean>\out\ct_mw\req_form.json
+     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 2 个；n_points=21；method=beam_fem
+
+$ python ui_params/req_cli.py --case-map out/ct_mw/req_form.json
+[exit 0]
+--- stdout ---
+{
+  "schema_version": "1.0",
+  "module": "ui_params",
+  "ok": true,
+  "source": "out\\ct_mw\\req_form.json",
+  "cases": [
+    {
+      "id": "LC1",
+      "name": "全跨均布",
+      "display_name": "全跨均布",
+      "kind": "uniform"
+    },
+    {
+      "id": "LC2",
+      "name": "",
+      "display_name": "LC2",
+      "kind": "point"
+    }
+  ],
+  "case_map": {
+    "LC1": "全跨均布",
+    "LC2": "LC2"
+  }
+}
+
+$ python post_export/post_export.py --res out/ct_mw/not_exists_res.json --outdir out/ct_mw/post_missing
+[exit 2]
+--- stderr ---
+[错误] 结果文件不存在：out\ct_mw\not_exists_res.json。请确认求解已完成，或检查结果文件路径是否正确。（E_FILE_NOT_FOUND）
+
+$ python post_export/post_export.py --res out/ct_mw/res_ct.json --outdir out/ct_mw/post_blocker
+[exit 3]
+--- stderr ---
+[错误] 无法创建输出目录：out\ct_mw\post_blocker（[WinError 183] 当文件已存在时，无法创建该文件。: 'out\\ct_mw\\post_blocker'）。请检查路径是否合法、是否有写权限。
+
+[PASS] invalid_form_bad_L5_nu06: 异常输入 form_bad_L5_nu06：退出码 2、中文提示、不写/不覆盖 req.json | expected={'rc': 2, 'issues': [('bridge.L', 'E_INVALID_VALUE'), ('bridge.nu', 'E_INVALID_VALUE')], 'stderr_has': ['校验失败', '共 2 项问题', '跨径 L 必须大于 0', '泊松比 nu 必须满足 0 ≤ nu < 0.5'], 'req_preserved': True} | actual={'rc': 2, 'issues': [('bridge.L', 'E_INVALID_VALUE'), ('bridge.nu', 'E_INVALID_VALUE')], 'ok': False, 'exit_code': 2, 'req_preserved': True, 'stderr': '[校验失败] out\\ct_mw\\bad\\form_bad_L5_nu06.json 校验未通过（共 2 项问题）：\n  1. [E_INVALID_VALUE] bridge.L：跨径 L 必须大于 0（单位 m），当前为 -5\n  2. [E_INVALID_VALUE] bridge.nu：泊松比 nu 必须满足 0 ≤ nu < 0.5，当前为 0.6'}
+[PASS] invalid_form_bad_x25: 异常输入 form_bad_x25：退出码 2、中文提示、不写/不覆盖 req.json | expected={'rc': 2, 'issues': [('cases[0].x', 'E_INVALID_LOAD_X')], 'stderr_has': ['E_INVALID_LOAD_X', 'x=25', '[0, 20]'], 'req_preserved': True} | actual={'rc': 2, 'issues': [('cases[0].x', 'E_INVALID_LOAD_X')], 'ok': False, 'exit_code': 2, 'req_preserved': True, 'stderr': '[校验失败] out\\ct_mw\\bad\\form_bad_x25.json 校验未通过（共 1 项问题）：\n  1. [E_INVALID_LOAD_X] cases[0].x：集中力位置 x=25 超出梁长范围 [0, 20]（m）'}
+[PASS] invalid_form_unsupported_continuous: 异常输入 form_unsupported_continuous：退出码 2、中文提示、不写/不覆盖 req.json | expected={'rc': 2, 'issues': [('bridge.type', 'E_UNSUPPORTED_TYPE')], 'stderr_has': ['E_UNSUPPORTED_TYPE', 'v1.1'], 'req_preserved': True} | actual={'rc': 2, 'issues': [('bridge.type', 'E_UNSUPPORTED_TYPE')], 'ok': False, 'exit_code': 2, 'req_preserved': True, 'stderr': '[校验失败] out\\ct_mw\\bad\\form_unsupported_continuous.json 校验未通过（共 1 项问题）：\n  1. [E_UNSUPPORTED_TYPE] bridge.type：连续梁（continuous）为 v1.1 预留，当前版本不支持，请选择简支梁或悬臂梁'}
+[PASS] invalid_form_duplicate_id: 异常输入 form_duplicate_id：退出码 2、中文提示、不写/不覆盖 req.json | expected={'rc': 2, 'issues': [('cases[1].id', 'E_INVALID_VALUE')], 'stderr_has': ['id 重复', 'cases[1].id'], 'req_preserved': True} | actual={'rc': 2, 'issues': [('cases[1].id', 'E_INVALID_VALUE')], 'ok': False, 'exit_code': 2, 'req_preserved': True, 'stderr': '[校验失败] out\\ct_mw\\bad\\form_duplicate_id.json 校验未通过（共 1 项问题）：\n  1. [E_INVALID_VALUE] cases[1].id：工况编号 id 重复：LC1（与第 1 个工况相同）'}
+[PASS] invalid_form_empty_cases: 异常输入 form_empty_cases：退出码 2、中文提示、不写/不覆盖 req.json | expected={'rc': 2, 'issues': [('cases', 'E_MISSING_FIELD')], 'stderr_has': ['E_MISSING_FIELD', '至少需要添加 1 个工况'], 'req_preserved': True} | actual={'rc': 2, 'issues': [('cases', 'E_MISSING_FIELD')], 'ok': False, 'exit_code': 2, 'req_preserved': True, 'stderr': '[校验失败] out\\ct_mw\\bad\\form_empty_cases.json 校验未通过（共 1 项问题）：\n  1. [E_MISSING_FIELD] cases：工况列表 cases 为空，至少需要添加 1 个工况'}
+[PASS] invalid_form_bad_json: 异常输入 form_bad_json：退出码 2、中文提示、不写/不覆盖 req.json | expected={'rc': 2, 'issues': [('', 'E_INVALID_JSON')], 'stderr_has': ['E_INVALID_JSON', '不是合法的 JSON'], 'req_preserved': True} | actual={'rc': 2, 'issues': [('', 'E_INVALID_JSON')], 'ok': False, 'exit_code': 2, 'req_preserved': True, 'stderr': '[校验失败] out\\ct_mw\\bad\\form_bad_json.json 无法解析（共 1 项问题）：\n  1. [E_INVALID_JSON] 全局：文件 out\\ct_mw\\bad\\form_bad_json.json 不是合法的 JSON：第 1 行第 40 列，Expecting property name enclosed in double quotes'}
+[PASS] form_spec_valid: 05 §5.1 表单示例 --spec ui_params/examples/d3_form_strings.json：退出码 0、2 工况、n_points=21、beam_fem | expected={'rc': 0, 'cases': 2, 'n_points': 21, 'method': 'beam_fem'} | actual={'rc': 0, 'cases': 2, 'solver': {'method': 'beam_fem', 'n_points': 21}, 'stdout': '     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 2 个；n_points=21；method=beam_fem'}
+[PASS] form_case_map_fallback: 表单示例 --case-map：LC1 -> 全跨均布，LC2 无名回退 LC2 | expected={'LC1': '全跨均布', 'LC2': 'LC2'} | actual={'LC1': '全跨均布', 'LC2': 'LC2'}
+[PASS] post_missing: 后处理结果文件缺失：退出码 2、[错误] …（E_FILE_NOT_FOUND）、不建输出目录 | expected={'rc': 2, 'code': 'E_FILE_NOT_FOUND', 'outdir_created': False} | actual={'rc': 2, 'stderr': '[错误] 结果文件不存在：out\\ct_mw\\not_exists_res.json。请确认求解已完成，或检查结果文件路径是否正确。（E_FILE_NOT_FOUND）', 'outdir_created': False}
+[PASS] post_fail_blocker: 后处理输出目录被同名文件占用（post_fail 同型）：退出码 3、[错误] 无法创建输出目录、中文提示 | expected={'rc': 3, 'stderr': '无法创建输出目录'} | actual={'rc': 3, 'stderr': "[错误] 无法创建输出目录：out\\ct_mw\\post_blocker（[WinError 183] 当文件已存在时，无法创建该文件。: 'out\\\\ct_mw\\\\post_blocker'）。请检查路径是否合法、是否有写权限。"}

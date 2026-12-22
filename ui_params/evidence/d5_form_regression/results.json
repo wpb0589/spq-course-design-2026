@@ -1,0 +1,2793 @@
+{
+  "generated_at": "2026-12-22 06:54:28",
+  "baseline": {
+    "commit": "e55b4e2",
+    "branch": "test/d5-ui-form-regression",
+    "dirty": false
+  },
+  "python": "3.13.14",
+  "os": "Windows 11",
+  "method": "main-window-equivalent raw form JSON -> req_cli.py --spec (frozen interface)",
+  "total": 59,
+  "passed": 59,
+  "groups": {
+    "功能": {
+      "total": 13,
+      "passed": 13
+    },
+    "边界": {
+      "total": 21,
+      "passed": 21
+    },
+    "异常": {
+      "total": 19,
+      "passed": 19
+    },
+    "接口健壮性": {
+      "total": 6,
+      "passed": 6
+    }
+  },
+  "cases": [
+    {
+      "id": "F-01",
+      "group": "功能",
+      "title": "默认简支均布（主窗口初始表单 / simple_uniform 预设）",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 0,
+        "issues": []
+      },
+      "actual": {
+        "rc": 0,
+        "report_ok": true,
+        "issues": [],
+        "stdout": "[OK] 已生成 C:\\Users\\懿\\WorkBuddy\\2026-12-21-16-11-11\\spq-course-design-2026\\out\\d5_form_regression\\run\\F-01\\req.json\r\n     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=101；method=analytic",
+        "stderr": ""
+      },
+      "checks_passed": 27,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "F-02",
+      "group": "功能",
+      "title": "悬臂自由端集中力（cantilever_tip 预设）",
+      "input": {
+        "bridge": {
+          "type": "cantilever",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC3",
+            "name": "自由端集中力",
+            "kind": "point",
+            "P": "50000",
+            "x": "20"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 0,
+        "issues": []
+      },
+      "actual": {
+        "rc": 0,
+        "report_ok": true,
+        "issues": [],
+        "stdout": "[OK] 已生成 C:\\Users\\懿\\WorkBuddy\\2026-12-21-16-11-11\\spq-course-design-2026\\out\\d5_form_regression\\run\\F-02\\req.json\r\n     桥型：悬臂梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=101；method=analytic",
+        "stderr": ""
+      },
+      "checks_passed": 20,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "F-03",
+      "group": "功能",
+      "title": "多工况混合（uniform + point）且名称首尾空格自动 trim",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "name": "全跨均布",
+            "kind": "uniform",
+            "q": "10000"
+          },
+          {
+            "id": "LC2",
+            "name": "跨中集中力",
+            "kind": "point",
+            "P": "100000",
+            "x": "10"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 0,
+        "issues": []
+      },
+      "actual": {
+        "rc": 0,
+        "report_ok": true,
+        "issues": [],
+        "stdout": "[OK] 已生成 C:\\Users\\懿\\WorkBuddy\\2026-12-21-16-11-11\\spq-course-design-2026\\out\\d5_form_regression\\run\\F-03\\req.json\r\n     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 2 个；n_points=101；method=analytic",
+        "stderr": ""
+      },
+      "checks_passed": 19,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "F-04",
+      "group": "功能",
+      "title": "求解方法 beam_fem 可选",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "beam_fem",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 0,
+        "issues": []
+      },
+      "actual": {
+        "rc": 0,
+        "report_ok": true,
+        "issues": [],
+        "stdout": "[OK] 已生成 C:\\Users\\懿\\WorkBuddy\\2026-12-21-16-11-11\\spq-course-design-2026\\out\\d5_form_regression\\run\\F-04\\req.json\r\n     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=101；method=beam_fem",
+        "stderr": ""
+      },
+      "checks_passed": 14,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "F-05",
+      "group": "功能",
+      "title": "n_points 下界 5 接受并规范化为 int",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "5"
+        }
+      },
+      "expected": {
+        "rc": 0,
+        "issues": []
+      },
+      "actual": {
+        "rc": 0,
+        "report_ok": true,
+        "issues": [],
+        "stdout": "[OK] 已生成 C:\\Users\\懿\\WorkBuddy\\2026-12-21-16-11-11\\spq-course-design-2026\\out\\d5_form_regression\\run\\F-05\\req.json\r\n     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=5；method=analytic",
+        "stderr": ""
+      },
+      "checks_passed": 13,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "F-06",
+      "group": "功能",
+      "title": "n_points 上界 10001 接受并规范化为 int",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "10001"
+        }
+      },
+      "expected": {
+        "rc": 0,
+        "issues": []
+      },
+      "actual": {
+        "rc": 0,
+        "report_ok": true,
+        "issues": [],
+        "stdout": "[OK] 已生成 C:\\Users\\懿\\WorkBuddy\\2026-12-21-16-11-11\\spq-course-design-2026\\out\\d5_form_regression\\run\\F-06\\req.json\r\n     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=10001；method=analytic",
+        "stderr": ""
+      },
+      "checks_passed": 13,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "F-07",
+      "group": "功能",
+      "title": "n_points 留空 → 默认 101；采样点数输入框空值不报错",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": ""
+        }
+      },
+      "expected": {
+        "rc": 0,
+        "issues": []
+      },
+      "actual": {
+        "rc": 0,
+        "report_ok": true,
+        "issues": [],
+        "stdout": "[OK] 已生成 C:\\Users\\懿\\WorkBuddy\\2026-12-21-16-11-11\\spq-course-design-2026\\out\\d5_form_regression\\run\\F-07\\req.json\r\n     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=101；method=analytic",
+        "stderr": ""
+      },
+      "checks_passed": 14,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "F-08",
+      "group": "功能",
+      "title": "nu=0 与 x=0（合法下界）均通过",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000",
+          "nu": "0"
+        },
+        "cases": [
+          {
+            "id": "LC2",
+            "kind": "point",
+            "P": "1000",
+            "x": "0"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 0,
+        "issues": []
+      },
+      "actual": {
+        "rc": 0,
+        "report_ok": true,
+        "issues": [],
+        "stdout": "[OK] 已生成 C:\\Users\\懿\\WorkBuddy\\2026-12-21-16-11-11\\spq-course-design-2026\\out\\d5_form_regression\\run\\F-08\\req.json\r\n     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=101；method=analytic",
+        "stderr": ""
+      },
+      "checks_passed": 14,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "F-09",
+      "group": "功能",
+      "title": "x=L=20（支座处）与科学计数法输入 E=3e10 通过",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "3e10"
+        },
+        "cases": [
+          {
+            "id": "LC2",
+            "kind": "point",
+            "P": "1000",
+            "x": "20"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 0,
+        "issues": []
+      },
+      "actual": {
+        "rc": 0,
+        "report_ok": true,
+        "issues": [],
+        "stdout": "[OK] 已生成 C:\\Users\\懿\\WorkBuddy\\2026-12-21-16-11-11\\spq-course-design-2026\\out\\d5_form_regression\\run\\F-09\\req.json\r\n     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=101；method=analytic",
+        "stderr": ""
+      },
+      "checks_passed": 14,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "F-10",
+      "group": "功能",
+      "title": "工况 id 1 位与 16 位边界均通过",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "A",
+            "kind": "uniform",
+            "q": "1"
+          },
+          {
+            "id": "LC12345678901234",
+            "kind": "point",
+            "P": "1",
+            "x": "20"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 0,
+        "issues": []
+      },
+      "actual": {
+        "rc": 0,
+        "report_ok": true,
+        "issues": [],
+        "stdout": "[OK] 已生成 C:\\Users\\懿\\WorkBuddy\\2026-12-21-16-11-11\\spq-course-design-2026\\out\\d5_form_regression\\run\\F-10\\req.json\r\n     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 2 个；n_points=101；method=analytic",
+        "stderr": ""
+      },
+      "checks_passed": 14,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "F-11",
+      "group": "功能",
+      "title": "nu=0.499999（上界内侧）通过",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000",
+          "nu": "0.499999"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 0,
+        "issues": []
+      },
+      "actual": {
+        "rc": 0,
+        "report_ok": true,
+        "issues": [],
+        "stdout": "[OK] 已生成 C:\\Users\\懿\\WorkBuddy\\2026-12-21-16-11-11\\spq-course-design-2026\\out\\d5_form_regression\\run\\F-11\\req.json\r\n     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=101；method=analytic",
+        "stderr": ""
+      },
+      "checks_passed": 13,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "F-12",
+      "group": "功能",
+      "title": "切换 kind=point 后残留的 q 不写入 req.json（仅取 P/x）",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC2",
+            "kind": "point",
+            "P": "1000",
+            "x": "10"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 0,
+        "issues": []
+      },
+      "actual": {
+        "rc": 0,
+        "report_ok": true,
+        "issues": [],
+        "stdout": "[OK] 已生成 C:\\Users\\懿\\WorkBuddy\\2026-12-21-16-11-11\\spq-course-design-2026\\out\\d5_form_regression\\run\\F-12\\req.json\r\n     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=101；method=analytic",
+        "stderr": ""
+      },
+      "checks_passed": 16,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "F-13",
+      "group": "功能",
+      "title": "4 工况组合（2 uniform + 2 point，名称保留）",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "name": "全跨均布",
+            "kind": "uniform",
+            "q": "10000"
+          },
+          {
+            "id": "LC2",
+            "name": "跨中集中力",
+            "kind": "point",
+            "P": "100000",
+            "x": "10"
+          },
+          {
+            "id": "LC3",
+            "name": "全跨均布2",
+            "kind": "uniform",
+            "q": "5000"
+          },
+          {
+            "id": "LC4",
+            "name": "端部集中力",
+            "kind": "point",
+            "P": "50000",
+            "x": "20"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 0,
+        "issues": []
+      },
+      "actual": {
+        "rc": 0,
+        "report_ok": true,
+        "issues": [],
+        "stdout": "[OK] 已生成 C:\\Users\\懿\\WorkBuddy\\2026-12-21-16-11-11\\spq-course-design-2026\\out\\d5_form_regression\\run\\F-13\\req.json\r\n     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 4 个；n_points=101；method=analytic",
+        "stderr": ""
+      },
+      "checks_passed": 16,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "B-01",
+      "group": "边界",
+      "title": "L=0 拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "0",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "bridge.L",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "bridge.L",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\B-01\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] bridge.L：跨径 L 必须大于 0（单位 m），当前为 0"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "B-02",
+      "group": "边界",
+      "title": "L=-0.001 负数拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "-0.001",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "bridge.L",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "bridge.L",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\B-02\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] bridge.L：跨径 L 必须大于 0（单位 m），当前为 -0.001"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "B-03",
+      "group": "边界",
+      "title": "b=0 拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "bridge.b",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "bridge.b",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\B-03\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] bridge.b：截面宽 b 必须大于 0（单位 m），当前为 0"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "B-04",
+      "group": "边界",
+      "title": "h=-0.1 负数拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "-0.1",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "bridge.h",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "bridge.h",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\B-04\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] bridge.h：截面高 h 必须大于 0（单位 m），当前为 -0.1"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "B-05",
+      "group": "边界",
+      "title": "E=0 拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "0"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "bridge.E",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "bridge.E",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\B-05\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] bridge.E：弹性模量 E 必须大于 0（单位 Pa），当前为 0"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "B-06",
+      "group": "边界",
+      "title": "nu=0.5 拒绝（上界不含）",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000",
+          "nu": "0.5"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "bridge.nu",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "bridge.nu",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\B-06\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] bridge.nu：泊松比 nu 必须满足 0 ≤ nu < 0.5，当前为 0.5"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "B-07",
+      "group": "边界",
+      "title": "nu=-0.0001 拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000",
+          "nu": "-0.0001"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "bridge.nu",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "bridge.nu",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\B-07\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] bridge.nu：泊松比 nu 必须满足 0 ≤ nu < 0.5，当前为 -0.0001"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "B-08",
+      "group": "边界",
+      "title": "q=0 拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "0"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "cases[0].q",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "cases[0].q",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\B-08\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] cases[0].q：均布荷载 q 必须大于 0（N/m），当前为 0"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "B-09",
+      "group": "边界",
+      "title": "q=-5000 负数拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "-5000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "cases[0].q",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "cases[0].q",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\B-09\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] cases[0].q：均布荷载 q 必须大于 0（N/m），当前为 -5000"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "B-10",
+      "group": "边界",
+      "title": "P=0 拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC2",
+            "kind": "point",
+            "P": "0",
+            "x": "10"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "cases[0].P",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "cases[0].P",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\B-10\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] cases[0].P：集中力 P 必须大于 0（N），当前为 0"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "B-11",
+      "group": "边界",
+      "title": "P=-100 负数拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC2",
+            "kind": "point",
+            "P": "-100",
+            "x": "10"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "cases[0].P",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "cases[0].P",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\B-11\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] cases[0].P：集中力 P 必须大于 0（N），当前为 -100"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "B-12",
+      "group": "边界",
+      "title": "x=-0.001 越界拒绝 E_INVALID_LOAD_X",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC2",
+            "kind": "point",
+            "P": "1000",
+            "x": "-0.001"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "cases[0].x",
+            "E_INVALID_LOAD_X"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "cases[0].x",
+            "E_INVALID_LOAD_X"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\B-12\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_LOAD_X] cases[0].x：集中力位置 x=-0.001 超出梁长范围 [0, 20]（m）"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "B-13",
+      "group": "边界",
+      "title": "x=20.001 超过 L=20 拒绝 E_INVALID_LOAD_X",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC2",
+            "kind": "point",
+            "P": "1000",
+            "x": "20.001"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "cases[0].x",
+            "E_INVALID_LOAD_X"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "cases[0].x",
+            "E_INVALID_LOAD_X"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\B-13\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_LOAD_X] cases[0].x：集中力位置 x=20.001 超出梁长范围 [0, 20]（m）"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "B-14",
+      "group": "边界",
+      "title": "x=25 > L=20 拒绝 E_INVALID_LOAD_X",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC2",
+            "kind": "point",
+            "P": "1000",
+            "x": "25"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "cases[0].x",
+            "E_INVALID_LOAD_X"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "cases[0].x",
+            "E_INVALID_LOAD_X"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\B-14\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_LOAD_X] cases[0].x：集中力位置 x=25 超出梁长范围 [0, 20]（m）"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "B-15",
+      "group": "边界",
+      "title": "n_points=4 低于下界拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "4"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "solver.n_points",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "solver.n_points",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\B-15\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] solver.n_points：采样点数 n_points 必须在 5~10001 之间，当前为 4"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "B-16",
+      "group": "边界",
+      "title": "n_points=10002 超过上界拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "10002"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "solver.n_points",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "solver.n_points",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\B-16\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] solver.n_points：采样点数 n_points 必须在 5~10001 之间，当前为 10002"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "B-17",
+      "group": "边界",
+      "title": "id 17 位超长拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC123456789012345",
+            "kind": "uniform",
+            "q": "100"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "cases[0].id",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "cases[0].id",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\B-17\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] cases[0].id：第 1 个工况的编号 id 只能为 1~16 位字母、数字、下划线或短横线，当前为 “LC123456789012345”"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "B-18",
+      "group": "边界",
+      "title": "id 为空拒绝（E_MISSING_FIELD）",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "",
+            "kind": "uniform",
+            "q": "100"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "cases[0].id",
+            "E_MISSING_FIELD"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "cases[0].id",
+            "E_MISSING_FIELD"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\B-18\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_MISSING_FIELD] cases[0].id：第 1 个工况缺少工况编号 id"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "B-19",
+      "group": "边界",
+      "title": "L 全空白视为未填写（E_MISSING_FIELD）",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "bridge.L",
+            "E_MISSING_FIELD"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "bridge.L",
+            "E_MISSING_FIELD"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\B-19\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_MISSING_FIELD] bridge.L：缺少必填参数 跨径 L（bridge.L）"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "B-20",
+      "group": "边界",
+      "title": "q 为空视为未填写（E_MISSING_FIELD）",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": ""
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "cases[0].q",
+            "E_MISSING_FIELD"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "cases[0].q",
+            "E_MISSING_FIELD"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\B-20\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_MISSING_FIELD] cases[0].q：第 1 个工况（LC1）缺少均布荷载 q（N/m）"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "B-21",
+      "group": "边界",
+      "title": "q=1e-9 极小正值接受",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "1e-9"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 0,
+        "issues": []
+      },
+      "actual": {
+        "rc": 0,
+        "report_ok": true,
+        "issues": [],
+        "stdout": "[OK] 已生成 C:\\Users\\懿\\WorkBuddy\\2026-12-21-16-11-11\\spq-course-design-2026\\out\\d5_form_regression\\run\\B-21\\req.json\r\n     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=101；method=analytic",
+        "stderr": ""
+      },
+      "checks_passed": 13,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "E-01",
+      "group": "异常",
+      "title": "填错值 L=abc 拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "abc",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "bridge.L",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "bridge.L",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\E-01\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] bridge.L：跨径 L 必须是数值，当前为 “abc”（单位 m）"
+      },
+      "checks_passed": 11,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "E-02",
+      "group": "异常",
+      "title": "填错值 L=1e309（溢出非有限数）拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "1e309",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "bridge.L",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "bridge.L",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\E-02\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] bridge.L：跨径 L 必须是有限数值，当前为 “1e309”（单位 m）"
+      },
+      "checks_passed": 11,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "E-03",
+      "group": "异常",
+      "title": "填错值 q=nan 拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "nan"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "cases[0].q",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "cases[0].q",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\E-03\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] cases[0].q：均布荷载 q 必须是数值，当前为 “nan”（单位 N/m）"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "E-04",
+      "group": "异常",
+      "title": "n_points=abc 拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "abc"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "solver.n_points",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "solver.n_points",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\E-04\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] solver.n_points：采样点数 n_points 必须是 5~10001 的整数，当前为 “abc”"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "E-05",
+      "group": "异常",
+      "title": "n_points=11.5 非整数拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "11.5"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "solver.n_points",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "solver.n_points",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\E-05\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] solver.n_points：采样点数 n_points 必须是 5~10001 的整数，当前为 “11.5”"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "E-06",
+      "group": "异常",
+      "title": "求解方法 fdm 非法拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "fdm",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "solver.method",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "solver.method",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\E-06\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] solver.method：solver.method 只能是 analytic 或 beam_fem，当前为 “fdm”"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "E-07",
+      "group": "异常",
+      "title": "桥型 truss 非法拒绝",
+      "input": {
+        "bridge": {
+          "type": "truss",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "bridge.type",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "bridge.type",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\E-07\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] bridge.type：桥型 bridge.type 只能是 simply_supported（简支）或 cantilever（悬臂），当前为 “truss”"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "E-08",
+      "group": "异常",
+      "title": "桥型 continuous 连续梁不支持（E_UNSUPPORTED_TYPE）",
+      "input": {
+        "bridge": {
+          "type": "continuous",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "bridge.type",
+            "E_UNSUPPORTED_TYPE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "bridge.type",
+            "E_UNSUPPORTED_TYPE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\E-08\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_UNSUPPORTED_TYPE] bridge.type：连续梁（continuous）为 v1.1 预留，当前版本不支持，请选择简支梁或悬臂梁"
+      },
+      "checks_passed": 11,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "E-09",
+      "group": "异常",
+      "title": "荷载类型 distributed 非法拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "distributed",
+            "q": "100"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "cases[0].kind",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "cases[0].kind",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\E-09\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] cases[0].kind：第 1 个工况（LC1）的荷载类型 kind 只能是 uniform 或 point，当前为 “distributed”"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "E-10",
+      "group": "异常",
+      "title": "工况全部删除（cases=[]）拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "cases",
+            "E_MISSING_FIELD"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "cases",
+            "E_MISSING_FIELD"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\E-10\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_MISSING_FIELD] cases：工况列表 cases 为空，至少需要添加 1 个工况"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "E-11",
+      "group": "异常",
+      "title": "重复工况 id（LC1, LC2, LC1）定位到第 3 条",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "100"
+          },
+          {
+            "id": "LC2",
+            "kind": "uniform",
+            "q": "200"
+          },
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "300"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "cases[2].id",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "cases[2].id",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\E-11\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] cases[2].id：工况编号 id 重复：LC1（与第 1 个工况相同）"
+      },
+      "checks_passed": 11,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "E-12",
+      "group": "异常",
+      "title": "工况 id 含空格（LC 1）拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC 1",
+            "kind": "uniform",
+            "q": "100"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "cases[0].id",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "cases[0].id",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\E-12\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] cases[0].id：第 1 个工况的编号 id 只能为 1~16 位字母、数字、下划线或短横线，当前为 “LC 1”"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "E-13",
+      "group": "异常",
+      "title": "工况 id 含中文（梁1）拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "梁1",
+            "kind": "uniform",
+            "q": "100"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "cases[0].id",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "cases[0].id",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\E-13\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] cases[0].id：第 1 个工况的编号 id 只能为 1~16 位字母、数字、下划线或短横线，当前为 “梁1”"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "E-14",
+      "group": "异常",
+      "title": "point 缺集中力 P 拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC2",
+            "kind": "point",
+            "P": "",
+            "x": "10"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "cases[0].P",
+            "E_MISSING_FIELD"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "cases[0].P",
+            "E_MISSING_FIELD"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\E-14\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_MISSING_FIELD] cases[0].P：第 1 个工况（LC2）缺少集中力 P（N）"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "E-15",
+      "group": "异常",
+      "title": "point 缺作用位置 x 拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC2",
+            "kind": "point",
+            "P": "1000",
+            "x": ""
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "cases[0].x",
+            "E_MISSING_FIELD"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "cases[0].x",
+            "E_MISSING_FIELD"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\E-15\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_MISSING_FIELD] cases[0].x：第 1 个工况（LC2）缺少集中力作用位置 x（m）"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "E-16",
+      "group": "异常",
+      "title": "point 位置 x=abc 非法拒绝（E_INVALID_VALUE 而非 LOAD_X）",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC2",
+            "kind": "point",
+            "P": "1000",
+            "x": "abc"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "cases[0].x",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "cases[0].x",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\E-16\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] cases[0].x：集中力位置 x 必须是数值，当前为 “abc”（单位 m）"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "E-17",
+      "group": "异常",
+      "title": "一次收集全部问题（L<0、nu=0.6、q<0、n_points=3）",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "-5",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000",
+          "nu": "0.6"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "-1"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "3"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "bridge.L",
+            "E_INVALID_VALUE"
+          ],
+          [
+            "bridge.nu",
+            "E_INVALID_VALUE"
+          ],
+          [
+            "cases[0].q",
+            "E_INVALID_VALUE"
+          ],
+          [
+            "solver.n_points",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "bridge.L",
+            "E_INVALID_VALUE"
+          ],
+          [
+            "bridge.nu",
+            "E_INVALID_VALUE"
+          ],
+          [
+            "cases[0].q",
+            "E_INVALID_VALUE"
+          ],
+          [
+            "solver.n_points",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\E-17\\raw.json 校验未通过（共 4 项问题）：\r\n  1. [E_INVALID_VALUE] bridge.L：跨径 L 必须大于 0（单位 m），当前为 -5\r\n  2. [E_INVALID_VALUE] bridge.nu：泊松比 nu 必须满足 0 ≤ nu < 0.5，当前为 0.6\r\n  3. [E_INVALID_VALUE] cases[0].q：均布荷载 q 必须大于 0（N/m），当前为 -1\r\n  4. [E_INVALID_VALUE] solver.n_points：采样点数 n_points 必须在 5~10001 之间，当前为 3"
+      },
+      "checks_passed": 17,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "E-18",
+      "group": "异常",
+      "title": "重复 id 与 x 越界同时存在时一次列出两项",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "100"
+          },
+          {
+            "id": "LC1",
+            "kind": "point",
+            "P": "1000",
+            "x": "25"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "cases[1].id",
+            "E_INVALID_VALUE"
+          ],
+          [
+            "cases[1].x",
+            "E_INVALID_LOAD_X"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "cases[1].id",
+            "E_INVALID_VALUE"
+          ],
+          [
+            "cases[1].x",
+            "E_INVALID_LOAD_X"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\E-18\\raw.json 校验未通过（共 2 项问题）：\r\n  1. [E_INVALID_VALUE] cases[1].id：工况编号 id 重复：LC1（与第 1 个工况相同）\r\n  2. [E_INVALID_LOAD_X] cases[1].x：集中力位置 x=25 超出梁长范围 [0, 20]（m）"
+      },
+      "checks_passed": 13,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "E-19",
+      "group": "异常",
+      "title": "主窗口 -uismoke invalid_input 同型（L=-5、nu=0.6）拒绝且不写 req.json",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "-5",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000",
+          "nu": "0.6"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "bridge.L",
+            "E_INVALID_VALUE"
+          ],
+          [
+            "bridge.nu",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "bridge.L",
+            "E_INVALID_VALUE"
+          ],
+          [
+            "bridge.nu",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\E-19\\raw.json 校验未通过（共 2 项问题）：\r\n  1. [E_INVALID_VALUE] bridge.L：跨径 L 必须大于 0（单位 m），当前为 -5\r\n  2. [E_INVALID_VALUE] bridge.nu：泊松比 nu 必须满足 0 ≤ nu < 0.5，当前为 0.6"
+      },
+      "checks_passed": 13,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "D-01",
+      "group": "接口健壮性",
+      "title": "raw JSON 语法错误 → E_INVALID_JSON、退出码 2、无 traceback",
+      "input": "{\"bridge\": {\"type\": \"simply_supported\",,}}",
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "",
+            "E_INVALID_JSON"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "",
+            "E_INVALID_JSON"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\D-01\\raw.json 无法解析（共 1 项问题）：\r\n  1. [E_INVALID_JSON] 全局：文件 out\\d5_form_regression\\run\\D-01\\raw.json 不是合法的 JSON：第 1 行第 40 列，Expecting property name enclosed in double quotes"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "D-02",
+      "group": "接口健壮性",
+      "title": "raw JSON 非 UTF-8（GBK 字节）→ E_INVALID_JSON、无 traceback",
+      "input": "(非 UTF-8 字节)",
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "",
+            "E_INVALID_JSON"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "",
+            "E_INVALID_JSON"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\D-02\\raw.json 无法解析（共 1 项问题）：\r\n  1. [E_INVALID_JSON] 全局：文件 out\\d5_form_regression\\run\\D-02\\raw.json 不是 UTF-8 编码的文本（字节位置 21：invalid start byte）"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "D-03",
+      "group": "接口健壮性",
+      "title": "raw 文件缺失 → E_INVALID_JSON、无 traceback",
+      "input": "(raw 文件不存在)",
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "",
+            "E_INVALID_JSON"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "",
+            "E_INVALID_JSON"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\D-03\\raw.json 无法解析（共 1 项问题）：\r\n  1. [E_INVALID_JSON] 全局：无法读取文件 out\\d5_form_regression\\run\\D-03\\raw.json：[Errno 2] No such file or directory: 'out\\\\d5_form_regression\\\\run\\\\D-03\\\\raw.json'"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "D-04",
+      "group": "接口健壮性",
+      "title": "raw 中工况 id 尾部换行（D4-01 回归）仍拒绝",
+      "input": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "30000000000"
+        },
+        "cases": [
+          {
+            "id": "LC1\n",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "cases[0].id",
+            "E_INVALID_VALUE"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "cases[0].id",
+            "E_INVALID_VALUE"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\D-04\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_VALUE] cases[0].id：第 1 个工况的编号 id 只能为 1~16 位字母、数字、下划线或短横线，当前为 “LC1”"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "D-05",
+      "group": "接口健壮性",
+      "title": "raw 顶层非对象（[]）→ E_INVALID_JSON",
+      "input": "[]",
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "",
+            "E_INVALID_JSON"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "",
+            "E_INVALID_JSON"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\D-05\\raw.json 校验未通过（共 1 项问题）：\r\n  1. [E_INVALID_JSON] 全局：请求内容必须是 JSON 对象"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "D-06",
+      "group": "接口健壮性",
+      "title": "raw 空文件 → E_INVALID_JSON",
+      "input": "",
+      "expected": {
+        "rc": 2,
+        "issues": [
+          [
+            "",
+            "E_INVALID_JSON"
+          ]
+        ]
+      },
+      "actual": {
+        "rc": 2,
+        "report_ok": false,
+        "issues": [
+          [
+            "",
+            "E_INVALID_JSON"
+          ]
+        ],
+        "stdout": "",
+        "stderr": "[校验失败] out\\d5_form_regression\\run\\D-06\\raw.json 无法解析（共 1 项问题）：\r\n  1. [E_INVALID_JSON] 全局：文件 out\\d5_form_regression\\run\\D-06\\raw.json 不是合法的 JSON：第 1 行第 1 列，Expecting value"
+      },
+      "checks_passed": 10,
+      "errors": [],
+      "pass": true
+    }
+  ]
+}

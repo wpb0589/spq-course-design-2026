@@ -1,0 +1,31 @@
+# F-02 悬臂自由端集中力（cantilever_tip 预设）
+exit_code=0
+--- input (raw form JSON) ---
+{
+  "bridge": {
+    "type": "cantilever",
+    "L": "20",
+    "b": "0.3",
+    "h": "0.8",
+    "E": "30000000000"
+  },
+  "cases": [
+    {
+      "id": "LC3",
+      "name": "自由端集中力",
+      "kind": "point",
+      "P": "50000",
+      "x": "20"
+    }
+  ],
+  "solver": {
+    "method": "analytic",
+    "n_points": "101"
+  }
+}
+--- stderr ---
+
+--- stdout ---
+[OK] 已生成 C:\Users\懿\WorkBuddy\2026-12-21-16-11-11\spq-course-design-2026\out\d5_form_regression\run\F-02\req.json
+     桥型：悬臂梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=101；method=analytic
+pass=True

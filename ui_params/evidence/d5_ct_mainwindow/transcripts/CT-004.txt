@@ -1,0 +1,17 @@
+# 组内模拟外组测试（非真实第三方）— 马法镇 → 主窗口 / plugin_core
+# 被测基线：main @ 448e079（干净克隆）
+# 执行人：马法镇（模拟外组）
+# 执行时间(UTC)：2026-12-22 07:09:33 UTC
+# 依据：docs/05_操作说明.md 初稿 v0.1、根 README.md、plugin_core/README.md、docs/data_contract.md v1.0
+# CT-004 `-nogui` 无界面回归（fixtures/res_simple_uniform.json 逐字段一致）
+# 状态：阻塞（本机无 Qt/MSVC 无法执行 exe）；附本机等价 CLI 复核 + 构建机产物复核
+========================================================================
+
+$ python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/ct_mw/nogui_equiv_res.json
+[exit 0]
+
+[PASS] equiv_solve_rc: 本机等价：solve.py 对 fixtures/req_simple_uniform.json 退出码 0、静默 | expected={'rc': 0, 'silent': True} | actual={'rc': 0, 'stdout': '', 'stderr': ''}
+[PASS] equiv_matches_fixture: 本机等价 CLI 结果与 fixtures/res_simple_uniform.json 逐字段一致（忽略 meta.elapsed_ms） | expected=逐字段一致 | actual=一致
+[PASS] nogui_matches_fixture: 构建机 -nogui 产物 nogui_res.json 与 fixtures/res_simple_uniform.json 逐字段一致（忽略 meta.elapsed_ms） | expected=逐字段一致 | actual=一致
+[PASS] nogui_ok_true: 构建机 -nogui 产物顶层 ok=true、results[0].case_id=LC1 | expected={'ok': True, 'case_id': 'LC1'} | actual={'ok': True, 'case_id': 'LC1'}
+[PASS] nogui_stdout: 构建机 -nogui stdout 显示退出码 0、LC1 极值与 fixtures 一致 | expected=退出码 0 + 极值 + 成功 | actual=结论: 主流程完成：成功（退出码 0，耗时 204 ms）

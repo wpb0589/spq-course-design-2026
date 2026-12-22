@@ -1,0 +1,22 @@
+抽查环境: 全新克隆 v1.0 3eaffff
+时间: 2026-12-22 14:43:59
+$ python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/ct001.json
+[exit 0] M_max=500000.0 w_max=0.054253472222 | 记录: M_max=500000.0 w_max=0.054253472222 | 一致=True
+$ python model_solver/solve.py --in out/sp_q0.json --out out/sp_q0_res.json
+[exit 2] code=E_INVALID_VALUE | 记录: rc=2 code=E_INVALID_VALUE | 一致=True
+$ python model_solver/solve.py --in out/sp_P0.json --out out/sp_P0_res.json
+[exit 2] code=E_INVALID_VALUE | 记录: rc=2 code=E_INVALID_VALUE | 一致=True
+$ python model_solver/solve.py --in out/sp_xneg.json --out out/sp_xneg_res.json
+[exit 2] code=E_INVALID_LOAD_X | 记录: rc=2 code=E_INVALID_LOAD_X | 一致=True
+$ python model_solver/solve.py --in out/sp_xover.json --out out/sp_xover_res.json
+[exit 2] code=E_INVALID_LOAD_X | 记录: rc=2 code=E_INVALID_LOAD_X | 一致=True
+$ python model_solver/solve.py --in out/sp_cont.json --out out/sp_cont_res.json
+[exit 2] code=E_UNSUPPORTED_TYPE | 记录: rc=2 code=E_UNSUPPORTED_TYPE | 一致=True
+$ python model_solver/solve.py --in out/sp_V-001.json --out out/sp_V-001_res.json
+[exit 0] w_max=0.054253472222 M_max=500000.00000170124 rel_w=4.096e-12 rel_M=3.402e-12 | 与记录一致=True
+$ python model_solver/solve.py --in out/sp_V-002.json --out out/sp_V-002_res.json
+[exit 0] w_max=0.043402777778 M_max=500000.0000013048 rel_w=5.120e-12 rel_M=2.610e-12 | 与记录一致=True
+$ python model_solver/solve.py --in out/sp_V-003.json --out out/sp_V-003_res.json
+[exit 0] w_max=0.34722222223 M_min=-1000000.000029542 rel_w=2.240e-11 rel_M=2.954e-11 | 与记录一致=True
+
+抽查结论: CT-001/006/011/016 复现结果与记录逐项一致（4/4 一致）

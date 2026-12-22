@@ -1,0 +1,6 @@
+# 已知缺陷在 v1.0 上的复核（不在 CT-001~027 内，用于 03/04 遗留风险）
+执行时间: 2026-12-22 14:45:49
+$ python model_solver/solve.py --in out/known_bug003.json --out out/known_bug003_res.json  # cases[0].id="梁1"
+[exit 0] ok=True（BUG-003：solve.py 接受非 ASCII id，main 已修复 PR #61）
+$ python model_solver/solve.py --in out/known_bug004.json --out out/known_bug004_res.json  # meta="x"
+[exit 0] ok=True（BUG-004：solve.py 未校验 meta 为对象，main 已修复 PR #61）

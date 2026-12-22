@@ -1,0 +1,14 @@
+# CT-020 功能 参数/工况→req.json（CLI）
+执行时间: 2026-12-22 14:43:38
+命令与输出:
+$ python ui_params/req_cli.py --preset combo --out out/ct020_req.json
+[exit 0]
+[OK] 已生成 C:\Users\Legion\WorkBuddy\2026-12-21-16-51-24\out\sim_ext\spq-course-design-2026\out\ct020_req.json
+     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 4 个；n_points=101；method=analytic
+$ python ui_params/req_cli.py --check out/ct020_req.json
+[exit 0]
+[OK] 校验通过：out\ct020_req.json
+     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 4 个；n_points=101；method=analytic
+
+关键结果: {"rc": [0, 0], "cases": ["LC1", "LC2", "LC3", "LC4"]}
+结论: P

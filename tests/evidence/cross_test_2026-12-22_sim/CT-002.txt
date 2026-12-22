@@ -1,0 +1,9 @@
+# CT-002 V-002 简支跨中集中力解析解
+执行时间: 2026-12-22 14:43:28
+命令与输出:
+$ python model_solver/solve.py --in fixtures/req_simple_midpoint.json --out out/ct002.json
+[exit 0]
+ok=True M_max=500000.000000 w_max=0.043402778 w_max_x=10.0
+
+关键结果: {"rc": 0, "ok": true, "M_max": 500000.0, "w_max": 0.043402777778, "w_ref": 0.04340277777777776, "M_ref": 500000.0}
+结论: P

@@ -1,0 +1,14 @@
+# CT-004 边界值 L/b/h/E≤0
+执行时间: 2026-12-22 14:43:29
+命令与输出:
+$ python model_solver/solve.py --in out/ct004_L.json --out out/ct004_L_res.json
+[exit 2] {"scope": "top", "ok": false, "code": "E_INVALID_VALUE", "message": "bridge.L 必须是大于 0 的有限数值，当前为 0.0"}
+$ python model_solver/solve.py --in out/ct004_b.json --out out/ct004_b_res.json
+[exit 2] {"scope": "top", "ok": false, "code": "E_INVALID_VALUE", "message": "bridge.b 必须是大于 0 的有限数值，当前为 0.0"}
+$ python model_solver/solve.py --in out/ct004_h.json --out out/ct004_h_res.json
+[exit 2] {"scope": "top", "ok": false, "code": "E_INVALID_VALUE", "message": "bridge.h 必须是大于 0 的有限数值，当前为 0.0"}
+$ python model_solver/solve.py --in out/ct004_E.json --out out/ct004_E_res.json
+[exit 2] {"scope": "top", "ok": false, "code": "E_INVALID_VALUE", "message": "bridge.E 必须是大于 0 的有限数值，当前为 0.0"}
+
+关键结果: {"L": {"rc": 2, "scope": "top", "ok": false, "code": "E_INVALID_VALUE", "message": "bridge.L 必须是大于 0 的有限数值，当前为 0.0"}, "b": {"rc": 2, "scope": "top", "ok": false, "code": "E_INVALID_VALUE", "message": "bridge.b 必须是大于 0 的有限数值，当前为 0.0"}, "h": {"rc": 2, "scope": "top", "ok": false, "code": "E_INVALID_VALUE", "message": "bridge.h 必须是大于 0 的有限数值，当前为 0.0"}, "E": {"rc": 2, "scope": "top", "ok": false, "code": "E_INVALID_VALUE", "message": "bridge.E 必须是大于 0 的有限数值，当前为 0.0"}}
+结论: P
