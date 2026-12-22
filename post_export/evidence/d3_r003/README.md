@@ -8,7 +8,7 @@
 
 | 文件 | 内容 |
 |---|---|
-| `mainwindow_contract_check.md` | 完整核验报告：主窗口调用路径逐项对照（`BeamBridgeMainWindow.cpp` 行号）、三条链路核验表、数值抽查、待确认项 |
+| `mainwindow_contract_check.md` | 完整核验报告：主窗口调用路径逐项对照（`BeamBridgeMainWindow.cpp` 行号）、三条链路核验表、数值抽查、GUI 目视确认记录（已确认） |
 | `verify_results.json` | 结构化核验结果（由真实输出生成） |
 | `ui_contract_check.png` | 核验汇总图：`id→name` 主窗口显示口径 vs `--case-map` 对照、极值/SVG/CSV 核对（非 GUI 截图） |
 | `simple_uniform_LC1_plots.png` | 预设 `simple_uniform` 真实生成的 4 张 SVG（LC1，简支均布） |
@@ -28,9 +28,9 @@
   - `d3_form_strings`：LC1 `全跨均布`；LC2 未命名（`name` 缺省）→ 回退 `LC2`（与 `--case-map` 的 `display_name` 一致）。
   - 另核对 `ui_params/validator.py` 会对 `name` 做 `strip()`，空白名降为缺省，因此主窗口空名回退 `id` 与 `display_name` 口径一致。
 
-## 3. 待王鹏博确认（唯一剩余目视项）
+## 3. GUI 目视确认（已确认，王鹏博，Issue #6）
 
-请在本机 `-uismoke` 产物中确认 `out/ui_smoke/gui_simply_uniform.png`、`gui_cantilever_tip.png` 的“工况名称”行/工况下拉显示为 `全跨均布` / `自由端集中力`（或补一张带 `LC1 · 全跨均布` 的截图回帖），即完成主窗口 GUI 侧目视证据；后处理侧数据/调用口径已无分歧。
+王鹏博于 2026-12-22 在 Issue #6 回帖确认（`main` @ `3eaffff`）：`AppBeamBridge.exe -uismoke out/ui_smoke` 退出码 0、`ok=true`；人工目视 `gui_simply_uniform.png`、`gui_cantilever_tip.png` 确认工况下拉/“工况名称”行显示 `LC1 · 全跨均布`/`全跨均布`、`LC3 · 自由端集中力`/`自由端集中力`。后处理侧数据/调用口径核验与本条目视确认一致，R-003 主窗口 GUI 目视项已确认。
 
 ## 4. 复现命令
 

@@ -231,9 +231,6 @@ def _render_svg(case: CaseData, field: str, bridge: Optional[Dict[str, Any]]) ->
         pad = y_span * 0.10
     y_lo = y_min_raw - pad
     y_hi = y_max_raw + pad
-    if y_lo > 0 and y_min_raw >= 0 and field in ("M", "V", "w", "sigma"):
-        # 保持 y 轴范围合理，不强行从 0 开始（简支梁 M_min=0 时已经接近 0）
-        pass
 
     def map_x(value: float) -> float:
         return MARGIN_LEFT + (value - x_min) / (x_max - x_min) * PLOT_W
@@ -248,7 +245,9 @@ def _render_svg(case: CaseData, field: str, bridge: Optional[Dict[str, Any]]) ->
     add = lines.append
 
     add('<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{label}">'.format(
-        w=CANVAS_W, h=CANVAS_H, label=escape(config["title"] + " " + case.case_id)
+        w=CANVAS_W,
+        h=CANVAS_H,
+        label=escape(config["title"] + " " + case.case_id, {'"': "&quot;"}),
     ))
     add("<defs>")
     add('<linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">')

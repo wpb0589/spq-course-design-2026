@@ -2,16 +2,16 @@
 
 - 日期：2026-12-22
 - 分支：`test/d3-post-mainwindow-verify`（基于 `main` @ `c60fd4c`）
-- 本机环境：Windows，Python 3.13.14；**本机无 Qt 5.14.2 / FastCAE 构建树，无 `AppBeamBridge.exe`**，因此无法本机启动主窗口 GUI；GUI 实机冒烟以 `main` PR #25 的 `-uismoke out/ui_smoke` 记录（`ok=true`、`gui_*.png`）为准，本文补充后处理侧的数据与调用口径核验。
+- 本机环境：Windows，Python 3.13.14；**本机无 Qt 5.14.2 / FastCAE 构建树，无 `AppBeamBridge.exe`**，因此无法本机启动主窗口 GUI；GUI 实机冒烟以 `main` PR #25 的 `-uismoke out/ui_smoke` 记录（`ok=true`、`gui_*.png`）为准，王鹏博已于 2026-12-22 在 Issue #6 人工目视确认显示 `LC1 · 全跨均布`/`LC3 · 自由端集中力`，本文补充后处理侧的数据与调用口径核验。
 
-## 1. 与主窗口调用路径逐项核对（`plugin_core/app/BeamBridgeMainWindow.cpp`，`main` @ `c60fd4c`）
+## 1. 与主窗口调用路径逐项核对（`plugin_core/app/BeamBridgeMainWindow.cpp`，`main` @ `c60fd4c`；行号在 `main` @ `232025c` 复核一致）
 
 | 主窗口位置 | 实现行为 | post_export 侧对应 | 结论 |
 |---|---|---|---|
-| `runPostExport` L483-L521 | 子进程执行 `post_export/post_export.py --res <abs res> --outdir <abs dir>`，单工况导出追加 `--case <case_id>` | 稳定调用入口；`--case` 仅导出指定工况 | 一致 |
-| `populateResultArea` L648-L745 | 9 个极值键 `M_max/M_max_x/M_min/M_min_x/V_max/V_min/w_max/w_max_x/sigma_max` 填极值表；工况名取 `req.json` 的 `cases[].id→name`，表头/下拉 `id · name`，空名回退 `cid`；“工况名称”行显示 `name`（空则 `cid`） | `res.json.results[].extrema` 全 9 键存在且数值有效；文件名不依赖工况名 | 一致 |
+| `runPostExport` L483-L526 | 子进程执行 `post_export/post_export.py --res <abs res> --outdir <abs dir>`，单工况导出追加 `--case <case_id>` | 稳定调用入口；`--case` 仅导出指定工况 | 一致 |
+| `populateResultArea` L667-L748（`caseName` L648-L658） | 9 个极值键 `M_max/M_max_x/M_min/M_min_x/V_max/V_min/w_max/w_max_x/sigma_max` 填极值表；工况名取 `req.json` 的 `cases[].id→name`，表头/下拉 `id · name`，空名回退 `cid`；“工况名称”行显示 `name`（空则 `cid`） | `res.json.results[].extrema` 全 9 键存在且数值有效；文件名不依赖工况名 | 一致 |
 | `updateSvgPreview` L750-L771 | `QSvgWidget` 加载 `<outdir>/<case_id>_<M|V|w|sigma>.svg` | 每工况输出 `_M/_V/_w/_sigma.svg`，960×540、纯 SVG 无脚本/外链 | 一致 |
-| `onExportCsv` L795-L835 | 调 `runPostExport(..., caseFilter=cid)` 后检查 `<dir>/<case_id>.csv` | `--case <cid>` 产出 `<cid>.csv`，表头 `x,M,V,w,sigma` | 一致 |
+| `onExportCsv` L795-L831 | 调 `runPostExport(..., caseFilter=cid)` 后检查 `<dir>/<case_id>.csv` | `--case <cid>` 产出 `<cid>.csv`，表头 `x,M,V,w,sigma` | 一致 |
 
 补充：`ui_params/validator.py` 会对 `name` 做 `strip()`、空白名降为无 `name`，因此主窗口“空名回退 `id`”与 `ui_params` 的 `display_name = name.strip() 或 id` 口径一致，未发现显示名分歧。
 
@@ -32,9 +32,9 @@
 - `cantilever_tip` / `LC3`：`M_min=-1.000e+06 N·m @ x=0.00 m`、`w_max=3.472e-01 m @ x=20.00 m`、`sigma_max=3.125e+07 Pa @ x=0.00 m`；`LC3_M.svg` 同时标注 `M_max = 0 N·m @ x=20.00 m` 与 `M_min = -1.000e+06 N·m @ x=0.00 m`（悬臂负弯矩）。
 - 全部 SVG 均通过 XML 解析、`width=960 height=540 viewBox="0 0 960 540"`、无 `<script>`/`<image>`；CSV 表头 `x,M,V,w,sigma` 且行数等于采样点数（11 或 21）。
 
-## 4. 仍需主窗口构建机确认的一项
+## 4. GUI 目视确认（已确认，王鹏博，Issue #6）
 
-- 本机无 `AppBeamBridge.exe`，**未在本机启动 GUI 目视确认**“工况名称”行/下拉是否实际显示 `全跨均布`/`自由端集中力`/`LC2`；代码走查与数据口径已在上文核对一致。请王鹏博在 `-uismoke` 截图 `out/ui_smoke/gui_simply_uniform.png`、`gui_cantilever_tip.png` 中确认（或补一张带 `LC1 · 全跨均布` 的截图回帖），即可作为 R-003 主窗口侧最终目视证据。
+- 本机无 `AppBeamBridge.exe`，未在本机启动 GUI；王鹏博于 2026-12-22 在 Issue #6 回帖确认（`main` @ `3eaffff`）：`AppBeamBridge.exe -uismoke out/ui_smoke` 退出码 0、`ok=true`，人工目视 `out/ui_smoke/gui_simply_uniform.png`、`gui_cantilever_tip.png` 确认“工况名称”行/工况下拉显示 `LC1 · 全跨均布`/`全跨均布`、`LC3 · 自由端集中力`/`自由端集中力`。与本文代码走查和数据口径核验一致，R-003 主窗口侧目视证据已确认。
 
 ## 5. 证据文件
 
