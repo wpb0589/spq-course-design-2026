@@ -1,0 +1,3585 @@
+{
+  "generated_by": "model_solver/verify_d5_numeric.py",
+  "contract_version": "1.0",
+  "solver": {
+    "analytic": "analytic-stub-v0",
+    "beam_fem": "beam-fem-eb2-v1"
+  },
+  "beam": {
+    "L": 20.0,
+    "b": 0.3,
+    "h": 0.8,
+    "E": 30000000000.0,
+    "nu": 0.2
+  },
+  "support_tol": 2e-11,
+  "n_points_list": [
+    5,
+    11,
+    33,
+    101,
+    401,
+    1001,
+    10001
+  ],
+  "criteria": {
+    "standard_extrema": "非零理论项相对误差 ≤1e-6；理论为 0 的项绝对误差 ≤1e-6",
+    "fem_vs_analytic_array": "max|FEM-analytic| / max|analytic| ≤1e-4（标准算例与 n_points 扫描）；极小响应时按特征量归一 ≤1e-4",
+    "v001_convergence_order": "p = 4 ± 0.15 且 rel_err_w 随加密单调下降",
+    "position_boundary": "|期望| ≥1e-6×特征量用相对误差 ≤1e-6，否则绝对误差 ≤1e-6×特征量；meta.error rel_err <1e-2 且 ≠1（支座零内力区 =0）",
+    "invalid_boundaries": "n_points 越界 rc=2 顶层 E_INVALID_VALUE；x 越界 rc=2 工况级 E_INVALID_LOAD_X"
+  },
+  "report_reproducible": {
+    "ok": true,
+    "returncode": 0,
+    "json_equal": true,
+    "bytes_equal": true,
+    "report_bytes": 16868,
+    "cases": [
+      "V-001",
+      "V-002",
+      "V-003"
+    ]
+  },
+  "standard_cases": [
+    {
+      "case_id": "V-001",
+      "formula": "M_max=qL²/8, w_max=5qL⁴/(384EI), V=±qL/2, σ_max=M_max/W",
+      "theory": {
+        "M_max": 500000.0,
+        "M_max_x": 10.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "w_max": 0.0542534722222222,
+        "w_max_x": 10.0,
+        "V_max": 100000.0,
+        "V_min": -100000.0,
+        "sigma_max": 15624999.999999996
+      },
+      "n_points": 101,
+      "analytic": {
+        "ok": true,
+        "returncode": 0,
+        "extrema": {
+          "ok": true,
+          "max_rel_nonzero": 4.0956678049042254e-12,
+          "max_rel_key": "w_max",
+          "max_abs_zero": 0.0
+        },
+        "max_pos_abs_err": 0.0,
+        "extrema_got": {
+          "M_max": 500000.0,
+          "M_max_x": 10.0,
+          "M_min": 0.0,
+          "M_min_x": 0.0,
+          "V_max": 100000.0,
+          "V_min": -100000.0,
+          "w_max": 0.054253472222,
+          "w_max_x": 10.0,
+          "sigma_max": 15624999.999999996
+        }
+      },
+      "beam_fem": {
+        "ok": true,
+        "returncode": 0,
+        "extrema": {
+          "ok": true,
+          "max_rel_nonzero": 4.183966666460037e-12,
+          "max_rel_key": "V_max",
+          "max_abs_zero": 1.667e-09
+        },
+        "max_pos_abs_err": 1.7999823853642738e-11,
+        "extrema_got": {
+          "M_max": 500000.00000170124,
+          "M_max_x": 9.999999999982,
+          "M_min": -1.667e-09,
+          "M_min_x": 0.0,
+          "V_max": 100000.0000004184,
+          "V_min": -100000.0000001652,
+          "w_max": 0.054253472222,
+          "w_max_x": 9.999999999997,
+          "sigma_max": 15625000.00005316
+        }
+      },
+      "array_fem_vs_analytic": {
+        "ok": true,
+        "fields": {
+          "M": {
+            "ok": true,
+            "max_abs_diff": 1.9680592231452465e-06,
+            "max_analytic": 500000.0,
+            "rel_to_max": 3.936118446290493e-12,
+            "rel_to_characteristic": 3.936118446290493e-12
+          },
+          "V": {
+            "ok": true,
+            "max_abs_diff": 5.282463462208398e-07,
+            "max_analytic": 100000.0,
+            "rel_to_max": 5.282463462208398e-12,
+            "rel_to_characteristic": 5.282463462208398e-12
+          },
+          "w": {
+            "ok": true,
+            "max_abs_diff": 1.0314999999982977e-08,
+            "max_analytic": 0.054253472222,
+            "rel_to_max": 1.9012608000046498e-07,
+            "rel_to_characteristic": 1.901260799996863e-07
+          },
+          "sigma": {
+            "ok": true,
+            "max_abs_diff": 6.150268018245697e-05,
+            "max_analytic": 15624999.999999996,
+            "rel_to_max": 3.936171531677247e-12,
+            "rel_to_characteristic": 3.936171531677247e-12
+          }
+        }
+      },
+      "fem_meta": {
+        "ok": true,
+        "solver": "beam-fem-eb2-v1",
+        "n_elements": 32,
+        "rel_err_w": 1.9012399411622035e-07,
+        "rel_err_M": 3.936118446290493e-12,
+        "rel_err_V": 5.282463462208398e-12,
+        "rel_err_sigma": 3.936171531677247e-12,
+        "error_fields_present": [
+          "abs_err_M_max",
+          "abs_err_M_max_x",
+          "abs_err_M_min",
+          "abs_err_V_extrema",
+          "abs_err_sigma_max",
+          "abs_err_w_max",
+          "abs_err_w_max_x",
+          "max_abs_err_M",
+          "max_abs_err_V",
+          "max_abs_err_sigma",
+          "max_abs_err_w",
+          "rel_err_M",
+          "rel_err_M_max",
+          "rel_err_V",
+          "rel_err_V_extrema",
+          "rel_err_sigma",
+          "rel_err_sigma_max",
+          "rel_err_w",
+          "rel_err_w_max"
+        ],
+        "convergence_n_elements": [
+          2,
+          4,
+          8,
+          16,
+          32,
+          64
+        ],
+        "observed_order_w": [
+          3.999999999999262,
+          4.000000000042513,
+          4.004620342686806,
+          4.000001030919898,
+          4.000023035635055
+        ]
+      },
+      "convergence_order_check": {
+        "ok": true,
+        "criterion": "相邻加密 p = 4 ± 0.15 且 rel_err_w 单调下降",
+        "orders": [
+          3.999999999999262,
+          4.000000000042513,
+          4.004620342686806,
+          4.000001030919898,
+          4.000023035635055
+        ]
+      }
+    },
+    {
+      "case_id": "V-002",
+      "formula": "M_max=PL/4, w_max=PL³/(48EI), V=±P/2, σ_max=M_max/W",
+      "theory": {
+        "M_max": 500000.0,
+        "M_max_x": 10.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "w_max": 0.04340277777777776,
+        "w_max_x": 10.0,
+        "V_max": 50000.0,
+        "V_min": -50000.0,
+        "sigma_max": 15624999.999999996
+      },
+      "n_points": 101,
+      "analytic": {
+        "ok": true,
+        "returncode": 0,
+        "extrema": {
+          "ok": true,
+          "max_rel_nonzero": 5.1203841167080116e-12,
+          "max_rel_key": "w_max",
+          "max_abs_zero": 0.0
+        },
+        "max_pos_abs_err": 0.0,
+        "extrema_got": {
+          "M_max": 500000.0,
+          "M_max_x": 10.0,
+          "M_min": 0.0,
+          "M_min_x": 0.0,
+          "V_max": 50000.0,
+          "V_min": -50000.0,
+          "w_max": 0.043402777778,
+          "w_max_x": 10.0,
+          "sigma_max": 15624999.999999996
+        }
+      },
+      "beam_fem": {
+        "ok": true,
+        "returncode": 0,
+        "extrema": {
+          "ok": true,
+          "max_rel_nonzero": 6.5341009758412834e-12,
+          "max_rel_key": "V_max",
+          "max_abs_zero": 1.364e-09
+        },
+        "max_pos_abs_err": 3.000266701747023e-12,
+        "extrema_got": {
+          "M_max": 500000.0000013048,
+          "M_max_x": 10.0,
+          "M_min": -1.364e-09,
+          "M_min_x": 0.0,
+          "V_max": 50000.000000326705,
+          "V_min": -50000.00000005057,
+          "w_max": 0.043402777778,
+          "w_max_x": 9.999999999997,
+          "sigma_max": 15625000.000040771
+        }
+      },
+      "array_fem_vs_analytic": {
+        "ok": true,
+        "fields": {
+          "M": {
+            "ok": true,
+            "max_abs_diff": 1.5584519132971764e-06,
+            "max_analytic": 500000.0,
+            "rel_to_max": 3.1169038265943526e-12,
+            "rel_to_characteristic": 3.1169038265943526e-12
+          },
+          "V": {
+            "ok": true,
+            "max_abs_diff": 3.627064870670438e-07,
+            "max_analytic": 50000.0,
+            "rel_to_max": 7.254129741340876e-12,
+            "rel_to_characteristic": 3.627064870670438e-12
+          },
+          "w": {
+            "ok": true,
+            "max_abs_diff": 0.0,
+            "max_analytic": 0.043402777778,
+            "rel_to_max": 0.0,
+            "rel_to_characteristic": 0.0
+          },
+          "sigma": {
+            "ok": true,
+            "max_abs_diff": 4.8702582716941833e-05,
+            "max_analytic": 15624999.999999996,
+            "rel_to_max": 3.116965293884278e-12,
+            "rel_to_characteristic": 3.116965293884278e-12
+          }
+        }
+      },
+      "fem_meta": {
+        "ok": true,
+        "solver": "beam-fem-eb2-v1",
+        "n_elements": 32,
+        "rel_err_w": 3.312710106229134e-12,
+        "rel_err_M": 3.1169038265943526e-12,
+        "rel_err_V": 7.254129741340876e-12,
+        "rel_err_sigma": 3.116965293884278e-12,
+        "error_fields_present": [
+          "abs_err_M_max",
+          "abs_err_M_max_x",
+          "abs_err_M_min",
+          "abs_err_V_extrema",
+          "abs_err_sigma_max",
+          "abs_err_w_max",
+          "abs_err_w_max_x",
+          "max_abs_err_M",
+          "max_abs_err_V",
+          "max_abs_err_sigma",
+          "max_abs_err_w",
+          "rel_err_M",
+          "rel_err_M_max",
+          "rel_err_V",
+          "rel_err_V_extrema",
+          "rel_err_sigma",
+          "rel_err_sigma_max",
+          "rel_err_w",
+          "rel_err_w_max"
+        ],
+        "convergence_n_elements": [
+          2,
+          4,
+          8,
+          16,
+          32,
+          64
+        ],
+        "observed_order_w": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "convergence_order_check": {
+        "ok": true,
+        "criterion": "分段三次精确解，节点精确；不要求阶数（仅记录舍入量级）",
+        "orders": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "note": "集中力节点精确，随网格加密的 1e-16~1e-10 为浮点舍入累积"
+      }
+    },
+    {
+      "case_id": "V-003",
+      "formula": "M_fixed=-PL, w_free=PL³/(3EI), V=P, σ_max=PL/W",
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 20.0,
+        "M_min": -1000000.0,
+        "M_min_x": 0.0,
+        "w_max": 0.3472222222222221,
+        "w_max_x": 20.0,
+        "V_max": 50000.0,
+        "V_min": 0.0,
+        "sigma_max": 31249999.999999993
+      },
+      "n_points": 101,
+      "analytic": {
+        "ok": true,
+        "returncode": 0,
+        "extrema": {
+          "ok": true,
+          "max_rel_nonzero": 6.396483342996364e-13,
+          "max_rel_key": "w_max",
+          "max_abs_zero": 0.0
+        },
+        "max_pos_abs_err": 0.0,
+        "extrema_got": {
+          "M_max": 0.0,
+          "M_max_x": 20.0,
+          "M_min": -1000000.0,
+          "M_min_x": 0.0,
+          "V_max": 50000.0,
+          "V_min": 0.0,
+          "w_max": 0.347222222222,
+          "w_max_x": 20.0,
+          "sigma_max": 31249999.999999993
+        }
+      },
+      "beam_fem": {
+        "ok": true,
+        "returncode": 0,
+        "extrema": {
+          "ok": true,
+          "max_rel_nonzero": 4.545232513919473e-11,
+          "max_rel_key": "V_max",
+          "max_abs_zero": 4.91124e-07
+        },
+        "max_pos_abs_err": 0.0,
+        "extrema_got": {
+          "M_max": 4.91124e-07,
+          "M_max_x": 20.0,
+          "M_min": -1000000.000029542,
+          "M_min_x": 0.0,
+          "V_max": 50000.000002272616,
+          "V_min": -4.04529e-07,
+          "w_max": 0.34722222223,
+          "w_max_x": 20.0,
+          "sigma_max": 31250000.00092318
+        }
+      },
+      "array_fem_vs_analytic": {
+        "ok": true,
+        "fields": {
+          "M": {
+            "ok": true,
+            "max_abs_diff": 2.9542017728090286e-05,
+            "max_analytic": 1000000.0,
+            "rel_to_max": 2.9542017728090285e-11,
+            "rel_to_characteristic": 2.9542017728090285e-11
+          },
+          "V": {
+            "ok": true,
+            "max_abs_diff": 2.7037240215577185e-06,
+            "max_analytic": 50000.0,
+            "rel_to_max": 5.407448043115437e-11,
+            "rel_to_characteristic": 5.407448043115437e-11
+          },
+          "w": {
+            "ok": true,
+            "max_abs_diff": 7.999989559692722e-12,
+            "max_analytic": 0.347222222222,
+            "rel_to_max": 2.3039969931929783e-11,
+            "rel_to_characteristic": 2.3039969931915046e-11
+          },
+          "sigma": {
+            "ok": true,
+            "max_abs_diff": 0.0009231865406036377,
+            "max_analytic": 31249999.999999993,
+            "rel_to_max": 2.954196929931641e-11,
+            "rel_to_characteristic": 2.954196929931641e-11
+          }
+        }
+      },
+      "fem_meta": {
+        "ok": true,
+        "solver": "beam-fem-eb2-v1",
+        "n_elements": 32,
+        "rel_err_w": 2.3510793312198084e-11,
+        "rel_err_M": 2.9542017728090285e-11,
+        "rel_err_V": 5.407448043115437e-11,
+        "rel_err_sigma": 2.954196929931641e-11,
+        "error_fields_present": [
+          "abs_err_M_max",
+          "abs_err_M_max_x",
+          "abs_err_M_min",
+          "abs_err_V_extrema",
+          "abs_err_sigma_max",
+          "abs_err_w_max",
+          "abs_err_w_max_x",
+          "max_abs_err_M",
+          "max_abs_err_V",
+          "max_abs_err_sigma",
+          "max_abs_err_w",
+          "rel_err_M",
+          "rel_err_M_max",
+          "rel_err_V",
+          "rel_err_V_extrema",
+          "rel_err_sigma",
+          "rel_err_sigma_max",
+          "rel_err_w",
+          "rel_err_w_max"
+        ],
+        "convergence_n_elements": [
+          2,
+          4,
+          8,
+          16,
+          32,
+          64
+        ],
+        "observed_order_w": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "convergence_order_check": {
+        "ok": true,
+        "criterion": "分段三次精确解，节点精确；不要求阶数（仅记录舍入量级）",
+        "orders": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "note": "集中力节点精确，随网格加密的 1e-16~1e-10 为浮点舍入累积"
+      }
+    }
+  ],
+  "n_points_sweep": [
+    {
+      "case_id": "V-001",
+      "n_points": 5,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "array_ok": true,
+      "analytic_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 4.0956678049042254e-12,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0
+      },
+      "beam_fem_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 4.183966666460037e-12,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 1.667e-09
+      },
+      "array_max_rel_to_max": {
+        "M": 3.650318831205368e-12,
+        "V": 4.183966666460037e-12,
+        "w": 0.0,
+        "sigma": 3.650307655334474e-12
+      },
+      "array_max_rel_to_characteristic": {
+        "M": 3.650318831205368e-12,
+        "V": 4.183966666460037e-12,
+        "w": 0.0,
+        "sigma": 3.650307655334474e-12
+      }
+    },
+    {
+      "case_id": "V-001",
+      "n_points": 11,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "array_ok": true,
+      "analytic_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 4.0956678049042254e-12,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0
+      },
+      "beam_fem_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 4.183966666460037e-12,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 1.667e-09
+      },
+      "array_max_rel_to_max": {
+        "M": 3.911089152097702e-12,
+        "V": 4.183966666460037e-12,
+        "w": 1.7576755206577362e-07,
+        "sigma": 3.911137580871583e-12
+      },
+      "array_max_rel_to_characteristic": {
+        "M": 3.911089152097702e-12,
+        "V": 4.183966666460037e-12,
+        "w": 1.7576755206505375e-07,
+        "sigma": 3.911137580871583e-12
+      }
+    },
+    {
+      "case_id": "V-001",
+      "n_points": 33,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "array_ok": true,
+      "analytic_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 4.0956678049042254e-12,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0
+      },
+      "beam_fem_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 4.183966666460037e-12,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 1.667e-09
+      },
+      "array_max_rel_to_max": {
+        "M": 3.906898200511932e-12,
+        "V": 5.28245436726138e-12,
+        "w": 1.843197594560753e-11,
+        "sigma": 3.906965255737306e-12
+      },
+      "array_max_rel_to_characteristic": {
+        "M": 3.906898200511932e-12,
+        "V": 5.28245436726138e-12,
+        "w": 1.843197594553204e-11,
+        "sigma": 3.906965255737306e-12
+      }
+    },
+    {
+      "case_id": "V-001",
+      "n_points": 101,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "array_ok": true,
+      "analytic_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 4.0956678049042254e-12,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0
+      },
+      "beam_fem_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 4.183966666460037e-12,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 1.667e-09
+      },
+      "array_max_rel_to_max": {
+        "M": 3.936118446290493e-12,
+        "V": 5.282463462208398e-12,
+        "w": 1.9012608000046498e-07,
+        "sigma": 3.936171531677247e-12
+      },
+      "array_max_rel_to_characteristic": {
+        "M": 3.936118446290493e-12,
+        "V": 5.282463462208398e-12,
+        "w": 1.901260799996863e-07,
+        "sigma": 3.936171531677247e-12
+      }
+    },
+    {
+      "case_id": "V-001",
+      "n_points": 401,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "array_ok": true,
+      "analytic_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 4.0956678049042254e-12,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0
+      },
+      "beam_fem_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 4.183966666460037e-12,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 1.667e-09
+      },
+      "array_max_rel_to_max": {
+        "M": 3.95672395825386e-12,
+        "V": 5.282463462208398e-12,
+        "w": 1.9012608000046498e-07,
+        "sigma": 3.9567947387695325e-12
+      },
+      "array_max_rel_to_characteristic": {
+        "M": 3.95672395825386e-12,
+        "V": 5.282463462208398e-12,
+        "w": 1.901260799996863e-07,
+        "sigma": 3.9567947387695325e-12
+      }
+    },
+    {
+      "case_id": "V-001",
+      "n_points": 1001,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "array_ok": true,
+      "analytic_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 4.0956678049042254e-12,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0
+      },
+      "beam_fem_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 4.183966666460037e-12,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 1.667e-09
+      },
+      "array_max_rel_to_max": {
+        "M": 3.968481905758381e-12,
+        "V": 5.282472557155415e-12,
+        "w": 1.9071590399811058e-07,
+        "sigma": 3.968477249145509e-12
+      },
+      "array_max_rel_to_characteristic": {
+        "M": 3.968481905758381e-12,
+        "V": 5.282472557155415e-12,
+        "w": 1.9071590399732948e-07,
+        "sigma": 3.968477249145509e-12
+      }
+    },
+    {
+      "case_id": "V-001",
+      "n_points": 10001,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "array_ok": true,
+      "analytic_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 4.0956678049042254e-12,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0
+      },
+      "beam_fem_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 4.183966666460037e-12,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 1.667e-09
+      },
+      "array_max_rel_to_max": {
+        "M": 3.97081021219492e-12,
+        "V": 5.282472557155415e-12,
+        "w": 1.9073433610195388e-07,
+        "sigma": 3.970861434936524e-12
+      },
+      "array_max_rel_to_characteristic": {
+        "M": 3.97081021219492e-12,
+        "V": 5.282472557155415e-12,
+        "w": 1.907343361011727e-07,
+        "sigma": 3.970861434936524e-12
+      }
+    },
+    {
+      "case_id": "V-002",
+      "n_points": 5,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "array_ok": true,
+      "analytic_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 5.1203841167080116e-12,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0
+      },
+      "beam_fem_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 6.5341009758412834e-12,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 1.364e-09
+      },
+      "array_max_rel_to_max": {
+        "M": 2.9314542189240454e-12,
+        "V": 7.254129741340876e-12,
+        "w": 0.0,
+        "sigma": 2.9314756393432624e-12
+      },
+      "array_max_rel_to_characteristic": {
+        "M": 2.9314542189240454e-12,
+        "V": 3.627064870670438e-12,
+        "w": 0.0,
+        "sigma": 2.9314756393432624e-12
+      }
+    },
+    {
+      "case_id": "V-002",
+      "n_points": 11,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "array_ok": true,
+      "analytic_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 5.1203841167080116e-12,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0
+      },
+      "beam_fem_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 6.5341009758412834e-12,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 1.364e-09
+      },
+      "array_max_rel_to_max": {
+        "M": 3.035645931959152e-12,
+        "V": 7.188937161117792e-12,
+        "w": 0.0,
+        "sigma": 3.0356645584106455e-12
+      },
+      "array_max_rel_to_characteristic": {
+        "M": 3.035645931959152e-12,
+        "V": 3.594468580558896e-12,
+        "w": 0.0,
+        "sigma": 3.0356645584106455e-12
+      }
+    },
+    {
+      "case_id": "V-002",
+      "n_points": 33,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "array_ok": true,
+      "analytic_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 5.1203841167080116e-12,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0
+      },
+      "beam_fem_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 6.5341009758412834e-12,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 1.364e-09
+      },
+      "array_max_rel_to_max": {
+        "M": 3.0102673918008803e-12,
+        "V": 7.254129741340876e-12,
+        "w": 2.304012980391262e-11,
+        "sigma": 3.0102729797363287e-12
+      },
+      "array_max_rel_to_characteristic": {
+        "M": 3.0102673918008803e-12,
+        "V": 3.627064870670438e-12,
+        "w": 2.3040129804030592e-11,
+        "sigma": 3.0102729797363287e-12
+      }
+    },
+    {
+      "case_id": "V-002",
+      "n_points": 101,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "array_ok": true,
+      "analytic_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 5.1203841167080116e-12,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0
+      },
+      "beam_fem_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 6.5341009758412834e-12,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 1.364e-09
+      },
+      "array_max_rel_to_max": {
+        "M": 3.1169038265943526e-12,
+        "V": 7.254129741340876e-12,
+        "w": 0.0,
+        "sigma": 3.116965293884278e-12
+      },
+      "array_max_rel_to_characteristic": {
+        "M": 3.1169038265943526e-12,
+        "V": 3.627064870670438e-12,
+        "w": 0.0,
+        "sigma": 3.116965293884278e-12
+      }
+    },
+    {
+      "case_id": "V-002",
+      "n_points": 401,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "array_ok": true,
+      "analytic_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 5.1203841167080116e-12,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0
+      },
+      "beam_fem_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 6.5341009758412834e-12,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 1.364e-09
+      },
+      "array_max_rel_to_max": {
+        "M": 3.1457748264074327e-12,
+        "V": 7.254129741340876e-12,
+        "w": 2.304012980391262e-11,
+        "sigma": 3.1456947326660163e-12
+      },
+      "array_max_rel_to_characteristic": {
+        "M": 3.1457748264074327e-12,
+        "V": 3.627064870670438e-12,
+        "w": 2.3040129804030592e-11,
+        "sigma": 3.1456947326660163e-12
+      }
+    },
+    {
+      "case_id": "V-002",
+      "n_points": 1001,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "array_ok": true,
+      "analytic_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 5.1203841167080116e-12,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0
+      },
+      "beam_fem_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 6.5341009758412834e-12,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 1.364e-09
+      },
+      "array_max_rel_to_max": {
+        "M": 3.1543895602226256e-12,
+        "V": 7.254129741340876e-12,
+        "w": 2.304012980391262e-11,
+        "sigma": 3.1543970108032234e-12
+      },
+      "array_max_rel_to_characteristic": {
+        "M": 3.1543895602226256e-12,
+        "V": 3.627064870670438e-12,
+        "w": 2.3040129804030592e-11,
+        "sigma": 3.1543970108032234e-12
+      }
+    },
+    {
+      "case_id": "V-002",
+      "n_points": 10001,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "array_ok": true,
+      "analytic_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 5.1203841167080116e-12,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0
+      },
+      "beam_fem_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 6.5341009758412834e-12,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 1.364e-09
+      },
+      "array_max_rel_to_max": {
+        "M": 3.1562522053718568e-12,
+        "V": 7.254129741340876e-12,
+        "w": 2.304012980391262e-11,
+        "sigma": 3.156185150146485e-12
+      },
+      "array_max_rel_to_characteristic": {
+        "M": 3.1562522053718568e-12,
+        "V": 3.627064870670438e-12,
+        "w": 2.3040129804030592e-11,
+        "sigma": 3.156185150146485e-12
+      }
+    },
+    {
+      "case_id": "V-003",
+      "n_points": 5,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "array_ok": true,
+      "analytic_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 6.396483342996364e-13,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0
+      },
+      "beam_fem_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 4.545232513919473e-11,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 4.91124e-07
+      },
+      "array_max_rel_to_max": {
+        "M": 2.9542017728090285e-11,
+        "V": 4.787376383319497e-11,
+        "w": 2.3039969931929783e-11,
+        "sigma": 2.954196929931641e-11
+      },
+      "array_max_rel_to_characteristic": {
+        "M": 2.9542017728090285e-11,
+        "V": 4.787376383319497e-11,
+        "w": 2.3039969931915046e-11,
+        "sigma": 2.954196929931641e-11
+      }
+    },
+    {
+      "case_id": "V-003",
+      "n_points": 11,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "array_ok": true,
+      "analytic_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 6.396483342996364e-13,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0
+      },
+      "beam_fem_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 4.545232513919473e-11,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 4.91124e-07
+      },
+      "array_max_rel_to_max": {
+        "M": 2.9542017728090285e-11,
+        "V": 5.407448043115437e-11,
+        "w": 2.3039969931929783e-11,
+        "sigma": 2.954196929931641e-11
+      },
+      "array_max_rel_to_characteristic": {
+        "M": 2.9542017728090285e-11,
+        "V": 5.407448043115437e-11,
+        "w": 2.3039969931915046e-11,
+        "sigma": 2.954196929931641e-11
+      }
+    },
+    {
+      "case_id": "V-003",
+      "n_points": 33,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "array_ok": true,
+      "analytic_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 6.396483342996364e-13,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0
+      },
+      "beam_fem_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 4.545232513919473e-11,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 4.91124e-07
+      },
+      "array_max_rel_to_max": {
+        "M": 2.9542017728090285e-11,
+        "V": 5.407448043115437e-11,
+        "w": 2.3039969931929783e-11,
+        "sigma": 2.954196929931641e-11
+      },
+      "array_max_rel_to_characteristic": {
+        "M": 2.9542017728090285e-11,
+        "V": 5.407448043115437e-11,
+        "w": 2.3039969931915046e-11,
+        "sigma": 2.954196929931641e-11
+      }
+    },
+    {
+      "case_id": "V-003",
+      "n_points": 101,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "array_ok": true,
+      "analytic_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 6.396483342996364e-13,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0
+      },
+      "beam_fem_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 4.545232513919473e-11,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 4.91124e-07
+      },
+      "array_max_rel_to_max": {
+        "M": 2.9542017728090285e-11,
+        "V": 5.407448043115437e-11,
+        "w": 2.3039969931929783e-11,
+        "sigma": 2.954196929931641e-11
+      },
+      "array_max_rel_to_characteristic": {
+        "M": 2.9542017728090285e-11,
+        "V": 5.407448043115437e-11,
+        "w": 2.3039969931915046e-11,
+        "sigma": 2.954196929931641e-11
+      }
+    },
+    {
+      "case_id": "V-003",
+      "n_points": 401,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "array_ok": true,
+      "analytic_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 6.396483342996364e-13,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0
+      },
+      "beam_fem_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 4.545232513919473e-11,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 4.91124e-07
+      },
+      "array_max_rel_to_max": {
+        "M": 2.9542017728090285e-11,
+        "V": 5.407448043115437e-11,
+        "w": 2.304012980404533e-11,
+        "sigma": 2.954196929931641e-11
+      },
+      "array_max_rel_to_characteristic": {
+        "M": 2.9542017728090285e-11,
+        "V": 5.407448043115437e-11,
+        "w": 2.3040129804030592e-11,
+        "sigma": 2.954196929931641e-11
+      }
+    },
+    {
+      "case_id": "V-003",
+      "n_points": 1001,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "array_ok": true,
+      "analytic_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 6.396483342996364e-13,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0
+      },
+      "beam_fem_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 4.545232513919473e-11,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 4.91124e-07
+      },
+      "array_max_rel_to_max": {
+        "M": 2.9542017728090285e-11,
+        "V": 5.407448043115437e-11,
+        "w": 2.5920066093493225e-11,
+        "sigma": 2.954196929931641e-11
+      },
+      "array_max_rel_to_characteristic": {
+        "M": 2.9542017728090285e-11,
+        "V": 5.407448043115437e-11,
+        "w": 2.5920066093476642e-11,
+        "sigma": 2.954196929931641e-11
+      }
+    },
+    {
+      "case_id": "V-003",
+      "n_points": 10001,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "array_ok": true,
+      "analytic_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 6.396483342996364e-13,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0
+      },
+      "beam_fem_extrema": {
+        "ok": true,
+        "max_rel_nonzero": 4.545232513919473e-11,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 4.91124e-07
+      },
+      "array_max_rel_to_max": {
+        "M": 2.9542017728090285e-11,
+        "V": 5.407448043115437e-11,
+        "w": 2.5920066093493225e-11,
+        "sigma": 2.954196929931641e-11
+      },
+      "array_max_rel_to_characteristic": {
+        "M": 2.9542017728090285e-11,
+        "V": 5.407448043115437e-11,
+        "w": 2.5920066093476642e-11,
+        "sigma": 2.954196929931641e-11
+      }
+    }
+  ],
+  "point_position_boundary": [
+    {
+      "bridge_type": "simply_supported",
+      "x": 0.0,
+      "x_repr": "0.0",
+      "position_note": "左支座容差内→零内力",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 0.0,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 0.0,
+        "V": 0.0,
+        "w": 0.0,
+        "sigma": 0.0
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": 0.0,
+      "fem_meta_error_max_rel": 0.0,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "sigma_max": 0.0
+      },
+      "analytic_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "sigma_max": 0.0
+      },
+      "beam_fem_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "sigma_max": 0.0
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 0.0,
+        "max_rel_key": "",
+        "max_abs_zero": 0.0,
+        "max_normalized": 0.0,
+        "max_normalized_key": ""
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 0.0,
+        "max_rel_key": "",
+        "max_abs_zero": 0.0,
+        "max_normalized": 0.0,
+        "max_normalized_key": ""
+      }
+    },
+    {
+      "bridge_type": "simply_supported",
+      "x": 1e-12,
+      "x_repr": "1e-12",
+      "position_note": "左支座容差内→零内力",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 0.0,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 0.0,
+        "V": 0.0,
+        "w": 0.0,
+        "sigma": 0.0
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": 0.0,
+      "fem_meta_error_max_rel": 0.0,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "sigma_max": 0.0
+      },
+      "analytic_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "sigma_max": 0.0
+      },
+      "beam_fem_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "sigma_max": 0.0
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 0.0,
+        "max_rel_key": "",
+        "max_abs_zero": 0.0,
+        "max_normalized": 0.0,
+        "max_normalized_key": ""
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 0.0,
+        "max_rel_key": "",
+        "max_abs_zero": 0.0,
+        "max_normalized": 0.0,
+        "max_normalized_key": ""
+      }
+    },
+    {
+      "bridge_type": "simply_supported",
+      "x": 2e-11,
+      "x_repr": "2e-11",
+      "position_note": "左支座容差内→零内力",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 0.0,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 0.0,
+        "V": 0.0,
+        "w": 0.0,
+        "sigma": 0.0
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": 0.0,
+      "fem_meta_error_max_rel": 0.0,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "sigma_max": 0.0
+      },
+      "analytic_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "sigma_max": 0.0
+      },
+      "beam_fem_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "sigma_max": 0.0
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 0.0,
+        "max_rel_key": "",
+        "max_abs_zero": 0.0,
+        "max_normalized": 0.0,
+        "max_normalized_key": ""
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 0.0,
+        "max_rel_key": "",
+        "max_abs_zero": 0.0,
+        "max_normalized": 0.0,
+        "max_normalized_key": ""
+      }
+    },
+    {
+      "bridge_type": "simply_supported",
+      "x": 2.1e-11,
+      "x_repr": "2.1e-11",
+      "position_note": "非支座",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 1.4551915228366853e-16,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 1.600000000044166e-17,
+        "V": 1.4999999999990538e-16,
+        "w": 0.0,
+        "sigma": 1.6704000000040968e-17
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 4.018479066590623e-06,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 2.099999999997795e-06,
+        "M_max_x": 2.1e-11,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "w_max": 1.40328190428034e-13,
+        "w_max_x": 8.452994616207484,
+        "V_max": 99999.99999989501,
+        "V_min": -1.0499999999999999e-07,
+        "sigma_max": 6.562499999993108e-05
+      },
+      "analytic_extrema": {
+        "M_max": 2.1e-06,
+        "M_max_x": 2.1e-11,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 99999.99999989501,
+        "V_min": -1.05e-07,
+        "w_max": 0.0,
+        "w_max_x": 8.452994616207,
+        "sigma_max": 6.5625e-05
+      },
+      "beam_fem_extrema": {
+        "M_max": 2.1e-06,
+        "M_max_x": 2.1e-11,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 99999.999999895,
+        "V_min": -1.05007e-07,
+        "w_max": 0.0,
+        "w_max_x": 8.75,
+        "sigma_max": 6.5625e-05
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 1.0,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 3.2331615074619042e-12,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 1.0,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 3.2331615074619042e-12,
+        "max_normalized_key": "w_max"
+      }
+    },
+    {
+      "bridge_type": "simply_supported",
+      "x": 1e-06,
+      "x_repr": "1e-06",
+      "position_note": "非支座",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 4.999999546340117e-17,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 4.000022535421976e-18,
+        "V": 4.999999546340117e-17,
+        "w": 0.0,
+        "sigma": 3.711988938448486e-18
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 1.8019409749237418e-09,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.09999999499999998,
+        "M_max_x": 1e-06,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "w_max": 6.682294782287306e-09,
+        "w_max_x": 8.4529946162075,
+        "V_max": 99999.995,
+        "V_min": -0.004999999999999999,
+        "sigma_max": 3.1249998437499986
+      },
+      "analytic_extrema": {
+        "M_max": 0.099999995,
+        "M_max_x": 1e-06,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 99999.995,
+        "V_min": -0.005,
+        "w_max": 6.682e-09,
+        "w_max_x": 8.452994616207,
+        "sigma_max": 3.12499984375
+      },
+      "beam_fem_extrema": {
+        "M_max": 0.099999995,
+        "M_max_x": 1e-06,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 99999.995,
+        "V_min": -0.005000000005,
+        "w_max": 6.682e-09,
+        "w_max_x": 8.45299461621,
+        "sigma_max": 3.12499984375
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 4.411393045502033e-05,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 6.791783899524884e-12,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 4.411393045502033e-05,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 6.791783899524884e-12,
+        "max_normalized_key": "w_max"
+      }
+    },
+    {
+      "bridge_type": "simply_supported",
+      "x": 0.001,
+      "x_repr": "0.001",
+      "position_note": "非支座",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 7.275957614183426e-16,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 5.500027100424632e-16,
+        "V": 7.7999828818065e-16,
+        "w": 2.764799999990939e-10,
+        "sigma": 5.499459803104402e-16
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 1.7971568611161585e-06,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 99.99499999999999,
+        "M_max_x": 0.001,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "w_max": 6.682294757228729e-06,
+        "w_max_x": 8.452994630641241,
+        "V_max": 99994.99999999999,
+        "V_min": -5.0,
+        "sigma_max": 3124.843749999999
+      },
+      "analytic_extrema": {
+        "M_max": 99.995,
+        "M_max_x": 0.001,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 99994.99999999999,
+        "V_min": -5.0,
+        "w_max": 6.682295e-06,
+        "w_max_x": 8.452994630641,
+        "sigma_max": 3124.843749999999
+      },
+      "beam_fem_extrema": {
+        "M_max": 99.995,
+        "M_max_x": 0.001,
+        "M_min": -0.0,
+        "M_min_x": 0.0,
+        "V_max": 99995.00000000006,
+        "V_min": -4.999999999942,
+        "w_max": 6.682295e-06,
+        "w_max_x": 8.452994630644,
+        "sigma_max": 3124.843749999994
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 3.633052410457633e-08,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 3.633052410457633e-08,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 3.633052410457633e-08,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 3.633052410457633e-08,
+        "max_normalized_key": "w_max"
+      }
+    },
+    {
+      "bridge_type": "simply_supported",
+      "x": 0.01,
+      "x_repr": "0.01",
+      "position_note": "非支座",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 6.257323548197746e-15,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 5.4840256780153144e-15,
+        "V": 6.549996101057332e-15,
+        "w": 2.7002880000003794e-08,
+        "sigma": 5.483161658048631e-15
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 1.7528264037758822e-05,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 999.5,
+        "M_max_x": 0.01,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "w_max": 6.682292276426947e-05,
+        "w_max_x": 8.452996059583247,
+        "V_max": 99949.99999999999,
+        "V_min": -50.0,
+        "sigma_max": 31234.374999999993
+      },
+      "analytic_extrema": {
+        "M_max": 999.5,
+        "M_max_x": 0.01,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 99949.99999999999,
+        "V_min": -50.0,
+        "w_max": 6.6822923e-05,
+        "w_max_x": 8.452996059583,
+        "sigma_max": 31234.374999999993
+      },
+      "beam_fem_extrema": {
+        "M_max": 999.500000000002,
+        "M_max_x": 0.01,
+        "M_min": -4e-12,
+        "M_min_x": 0.0,
+        "V_max": 99950.00000000061,
+        "V_min": -49.999999999389,
+        "w_max": 6.6822923e-05,
+        "w_max_x": 8.452996059586,
+        "sigma_max": 31234.375000000062
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 3.5276895989342073e-09,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 3.5276895989342073e-09,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 3.5276895989342073e-09,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 3.5276895989342073e-09,
+        "max_normalized_key": "w_max"
+      }
+    },
+    {
+      "bridge_type": "simply_supported",
+      "x": 4.0,
+      "x_repr": "4.0",
+      "position_note": "非支座",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 8.55259713716805e-12,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 7.2591938078403475e-12,
+        "V": 1.1757947504520417e-11,
+        "w": 0.0,
+        "sigma": 7.259249687194826e-12
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 1.469743438065052e-11,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 320000.0,
+        "M_max_x": 4.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "w_max": 0.025141574442188352,
+        "w_max_x": 8.686291501015239,
+        "V_max": 80000.0,
+        "V_min": -20000.0,
+        "sigma_max": 9999999.999999998
+      },
+      "analytic_extrema": {
+        "M_max": 320000.0,
+        "M_max_x": 4.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 80000.0,
+        "V_min": -20000.0,
+        "w_max": 0.025141574442,
+        "w_max_x": 8.686291501015,
+        "sigma_max": 9999999.999999998
+      },
+      "beam_fem_extrema": {
+        "M_max": 319999.9999963704,
+        "M_max_x": 4.0,
+        "M_min": -6.82e-10,
+        "M_min_x": 0.0,
+        "V_max": 79999.99999914474,
+        "V_min": -19999.999999788124,
+        "w_max": 0.025141574442,
+        "w_max_x": 8.686291501016,
+        "sigma_max": 9999999.999886572
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 7.491686966849134e-12,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 7.491686966849134e-12,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 1.1342577636241915e-11,
+        "max_rel_key": "sigma_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 1.1342577636241915e-11,
+        "max_normalized_key": "sigma_max"
+      }
+    },
+    {
+      "bridge_type": "simply_supported",
+      "x": 10.0,
+      "x_repr": "10.0",
+      "position_note": "非支座",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 3.2670504879206417e-12,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 3.1169038265943526e-12,
+        "V": 3.627064870670438e-12,
+        "w": 0.0,
+        "sigma": 3.116965293884278e-12
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 7.254129741340876e-12,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 500000.0,
+        "M_max_x": 10.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "w_max": 0.04340277777777776,
+        "w_max_x": 10.0,
+        "V_max": 50000.0,
+        "V_min": -50000.0,
+        "sigma_max": 15624999.999999996
+      },
+      "analytic_extrema": {
+        "M_max": 500000.0,
+        "M_max_x": 10.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 50000.0,
+        "V_min": -50000.0,
+        "w_max": 0.043402777778,
+        "w_max_x": 10.0,
+        "sigma_max": 15624999.999999996
+      },
+      "beam_fem_extrema": {
+        "M_max": 500000.0000013048,
+        "M_max_x": 10.0,
+        "M_min": -1.364e-09,
+        "M_min_x": 0.0,
+        "V_max": 50000.000000326705,
+        "V_min": -50000.00000005057,
+        "w_max": 0.043402777778,
+        "w_max_x": 9.999999999997,
+        "sigma_max": 15625000.000040771
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 5.1203841167080116e-12,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 5.1203841167080116e-12,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 6.5341009758412834e-12,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 6.5341009758412834e-12,
+        "max_normalized_key": "V_max"
+      }
+    },
+    {
+      "bridge_type": "simply_supported",
+      "x": 10.01,
+      "x_repr": "10.01",
+      "position_note": "非支座",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 2.7647995892721167e-10,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 3.09990718960762e-12,
+        "V": 3.472887328825891e-12,
+        "w": 2.6979840122010056e-08,
+        "sigma": 3.0999183654785165e-12
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 2.6982443492068387e-08,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 499999.5,
+        "M_max_x": 10.01,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "w_max": 0.04340271991384869,
+        "w_max_x": 10.00333111185136,
+        "V_max": 49950.0,
+        "V_min": -50050.0,
+        "sigma_max": 15624984.374999996
+      },
+      "analytic_extrema": {
+        "M_max": 499999.5,
+        "M_max_x": 10.01,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 49950.0,
+        "V_min": -50050.0,
+        "w_max": 0.043402719914,
+        "w_max_x": 10.003331111851,
+        "sigma_max": 15624984.374999996
+      },
+      "beam_fem_extrema": {
+        "M_max": 499999.5000012819,
+        "M_max_x": 10.01,
+        "M_min": -2.728e-09,
+        "M_min_x": 0.0,
+        "V_max": 49950.00000032743,
+        "V_min": -50050.00000007251,
+        "w_max": 0.043402719902,
+        "w_max_x": 10.003325773122,
+        "sigma_max": 15624984.375040056
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 3.48617599931386e-12,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 3.48617599931386e-12,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 2.7299415152730275e-10,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 2.7299415152730275e-10,
+        "max_normalized_key": "w_max"
+      }
+    },
+    {
+      "bridge_type": "simply_supported",
+      "x": 15.0,
+      "x_repr": "15.0",
+      "position_note": "非支座",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 2.124652382917702e-12,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 2.019281964749098e-12,
+        "V": 2.124652382917702e-12,
+        "w": 0.0,
+        "sigma": 2.019286155700684e-12
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 3.0500182783756944e-12,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 375000.0,
+        "M_max_x": 15.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "w_max": 0.030328612976071357,
+        "w_max_x": 11.180339887498949,
+        "V_max": 25000.0,
+        "V_min": -75000.0,
+        "sigma_max": 11718749.999999998
+      },
+      "analytic_extrema": {
+        "M_max": 375000.0,
+        "M_max_x": 15.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 25000.0,
+        "V_min": -75000.0,
+        "w_max": 0.030328612976,
+        "w_max_x": 11.180339887499,
+        "sigma_max": 11718749.999999998
+      },
+      "beam_fem_extrema": {
+        "M_max": 375000.0000003439,
+        "M_max_x": 15.0,
+        "M_min": -2.728e-09,
+        "M_min_x": 0.0,
+        "V_max": 25000.000000212465,
+        "V_min": -75000.0000000109,
+        "w_max": 0.030328612976,
+        "w_max_x": 11.180339887493,
+        "sigma_max": 11718750.000010744
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 2.352765539166874e-12,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 2.352765539166874e-12,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 8.498609531670809e-12,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 8.498609531670809e-12,
+        "max_normalized_key": "V_max"
+      }
+    },
+    {
+      "bridge_type": "simply_supported",
+      "x": 19.99,
+      "x_repr": "19.99",
+      "position_note": "非支座",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 4.559979061014019e-15,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 4.269963937986177e-15,
+        "V": 5.8199844943374045e-15,
+        "w": 2.7002880000003794e-08,
+        "sigma": 4.2690662667155276e-15
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 1.7528264094570742e-05,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 999.5000000001561,
+        "M_max_x": 19.99,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "w_max": 6.682292276427991e-05,
+        "w_max_x": 11.547003940416753,
+        "V_max": 50.000000000007816,
+        "V_min": -99949.99999999999,
+        "sigma_max": 31234.37500000487
+      },
+      "analytic_extrema": {
+        "M_max": 999.500000000156,
+        "M_max_x": 19.99,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 50.000000000008,
+        "V_min": -99949.99999999999,
+        "w_max": 6.6822923e-05,
+        "w_max_x": 11.547003940417,
+        "sigma_max": 31234.37500000487
+      },
+      "beam_fem_extrema": {
+        "M_max": 999.500000000149,
+        "M_max_x": 19.99,
+        "M_min": -4e-12,
+        "M_min_x": 0.0,
+        "V_max": 50.000000000464,
+        "V_min": -99950.00000000019,
+        "w_max": 6.6822923e-05,
+        "w_max_x": 11.547003940409,
+        "sigma_max": 31234.375000004646
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 3.5275334332725555e-09,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 3.5275334332725555e-09,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 3.5275334332725555e-09,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 3.5275334332725555e-09,
+        "max_normalized_key": "w_max"
+      }
+    },
+    {
+      "bridge_type": "simply_supported",
+      "x": 19.999999999979,
+      "x_repr": "19.999999999979",
+      "position_note": "非支座",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 2.9103830456733706e-16,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 3.0000000000404594e-17,
+        "V": 2.4000000000000745e-16,
+        "w": 0.0,
+        "sigma": 2.931199999996887e-17
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 7.259558257721485e-06,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 2.1000090555367713e-06,
+        "M_max_x": 19.999999999979,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "w_max": 1.4032879554584249e-13,
+        "w_max_x": 11.547005383792516,
+        "V_max": 1.050004527769488e-07,
+        "V_min": -99999.99999989501,
+        "sigma_max": 6.562528298552409e-05
+      },
+      "analytic_extrema": {
+        "M_max": 2.100009e-06,
+        "M_max_x": 19.999999999979,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 1.05e-07,
+        "V_min": -99999.99999989501,
+        "w_max": 0.0,
+        "w_max_x": 11.547005383793,
+        "sigma_max": 6.5625283e-05
+      },
+      "beam_fem_extrema": {
+        "M_max": 2.100009e-06,
+        "M_max_x": 19.999999999979,
+        "M_min": -0.0,
+        "M_min_x": 0.0,
+        "V_max": 1.05e-07,
+        "V_min": -99999.99999989498,
+        "w_max": 0.0,
+        "w_max_x": 11.25,
+        "sigma_max": 6.5625283e-05
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 1.0,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 3.233175449376212e-12,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 1.0,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 3.233175449376212e-12,
+        "max_normalized_key": "w_max"
+      }
+    },
+    {
+      "bridge_type": "simply_supported",
+      "x": 19.99999999998,
+      "x_repr": "19.99999999998",
+      "position_note": "右支座容差内→零内力",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 0.0,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 0.0,
+        "V": 0.0,
+        "w": 0.0,
+        "sigma": 0.0
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": 0.0,
+      "fem_meta_error_max_rel": 0.0,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "sigma_max": 0.0
+      },
+      "analytic_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "sigma_max": 0.0
+      },
+      "beam_fem_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "sigma_max": 0.0
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 0.0,
+        "max_rel_key": "",
+        "max_abs_zero": 0.0,
+        "max_normalized": 0.0,
+        "max_normalized_key": ""
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 0.0,
+        "max_rel_key": "",
+        "max_abs_zero": 0.0,
+        "max_normalized": 0.0,
+        "max_normalized_key": ""
+      }
+    },
+    {
+      "bridge_type": "simply_supported",
+      "x": 19.999999999999,
+      "x_repr": "19.999999999999",
+      "position_note": "右支座容差内→零内力",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 0.0,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 0.0,
+        "V": 0.0,
+        "w": 0.0,
+        "sigma": 0.0
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": 0.0,
+      "fem_meta_error_max_rel": 0.0,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "sigma_max": 0.0
+      },
+      "analytic_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "sigma_max": 0.0
+      },
+      "beam_fem_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "sigma_max": 0.0
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 0.0,
+        "max_rel_key": "",
+        "max_abs_zero": 0.0,
+        "max_normalized": 0.0,
+        "max_normalized_key": ""
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 0.0,
+        "max_rel_key": "",
+        "max_abs_zero": 0.0,
+        "max_normalized": 0.0,
+        "max_normalized_key": ""
+      }
+    },
+    {
+      "bridge_type": "simply_supported",
+      "x": 20.0,
+      "x_repr": "20.0",
+      "position_note": "右支座容差内→零内力",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 0.0,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 0.0,
+        "V": 0.0,
+        "w": 0.0,
+        "sigma": 0.0
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": 0.0,
+      "fem_meta_error_max_rel": 0.0,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "sigma_max": 0.0
+      },
+      "analytic_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "sigma_max": 0.0
+      },
+      "beam_fem_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "sigma_max": 0.0
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 0.0,
+        "max_rel_key": "",
+        "max_abs_zero": 0.0,
+        "max_normalized": 0.0,
+        "max_normalized_key": ""
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 0.0,
+        "max_rel_key": "",
+        "max_abs_zero": 0.0,
+        "max_normalized": 0.0,
+        "max_normalized_key": ""
+      }
+    },
+    {
+      "bridge_type": "cantilever",
+      "x": 0.0,
+      "x_repr": "0.0",
+      "position_note": "固端容差内→零内力",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 0.0,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 0.0,
+        "V": 0.0,
+        "w": 0.0,
+        "sigma": 0.0
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": 0.0,
+      "fem_meta_error_max_rel": 0.0,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "sigma_max": 0.0
+      },
+      "analytic_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "sigma_max": 0.0
+      },
+      "beam_fem_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "sigma_max": 0.0
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 0.0,
+        "max_rel_key": "",
+        "max_abs_zero": 0.0,
+        "max_normalized": 0.0,
+        "max_normalized_key": ""
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 0.0,
+        "max_rel_key": "",
+        "max_abs_zero": 0.0,
+        "max_normalized": 0.0,
+        "max_normalized_key": ""
+      }
+    },
+    {
+      "bridge_type": "cantilever",
+      "x": 1e-12,
+      "x_repr": "1e-12",
+      "position_note": "固端容差内→零内力",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 0.0,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 0.0,
+        "V": 0.0,
+        "w": 0.0,
+        "sigma": 0.0
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": 0.0,
+      "fem_meta_error_max_rel": 0.0,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "sigma_max": 0.0
+      },
+      "analytic_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "sigma_max": 0.0
+      },
+      "beam_fem_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "sigma_max": 0.0
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 0.0,
+        "max_rel_key": "",
+        "max_abs_zero": 0.0,
+        "max_normalized": 0.0,
+        "max_normalized_key": ""
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 0.0,
+        "max_rel_key": "",
+        "max_abs_zero": 0.0,
+        "max_normalized": 0.0,
+        "max_normalized_key": ""
+      }
+    },
+    {
+      "bridge_type": "cantilever",
+      "x": 2e-11,
+      "x_repr": "2e-11",
+      "position_note": "固端容差内→零内力",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 0.0,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 0.0,
+        "V": 0.0,
+        "w": 0.0,
+        "sigma": 0.0
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": 0.0,
+      "fem_meta_error_max_rel": 0.0,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "sigma_max": 0.0
+      },
+      "analytic_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "sigma_max": 0.0
+      },
+      "beam_fem_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 0.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 0.0,
+        "sigma_max": 0.0
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 0.0,
+        "max_rel_key": "",
+        "max_abs_zero": 0.0,
+        "max_normalized": 0.0,
+        "max_normalized_key": ""
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 0.0,
+        "max_rel_key": "",
+        "max_abs_zero": 0.0,
+        "max_normalized": 0.0,
+        "max_normalized_key": ""
+      }
+    },
+    {
+      "bridge_type": "cantilever",
+      "x": 2.1e-11,
+      "x_repr": "2.1e-11",
+      "position_note": "非支座",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 0.0,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 3.5e-18,
+        "V": 0.0,
+        "w": 0.0,
+        "sigma": 3.6320000000000004e-18
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 0.004623999999730477,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 2.1e-11,
+        "M_min": -2.1e-06,
+        "M_min_x": 0.0,
+        "w_max": 1.1484374999995973e-24,
+        "w_max_x": 20.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "sigma_max": 6.562499999999998e-05
+      },
+      "analytic_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 2.1e-11,
+        "M_min": -2.1e-06,
+        "M_min_x": 0.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 20.0,
+        "sigma_max": 6.5625e-05
+      },
+      "beam_fem_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 2.1e-11,
+        "M_min": -2.1e-06,
+        "M_min_x": 0.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 20.0,
+        "sigma_max": 6.5625e-05
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 1.0,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 1.6537499999994207e-24,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 1.0,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 1.6537499999994207e-24,
+        "max_normalized_key": "w_max"
+      }
+    },
+    {
+      "bridge_type": "cantilever",
+      "x": 1e-06,
+      "x_repr": "1e-06",
+      "position_note": "非支座",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 1.5e-16,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 3.5e-18,
+        "V": 1.5e-16,
+        "w": 0.0,
+        "sigma": 3.6320000000000004e-18
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 0.004623987438127397,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 1e-06,
+        "M_min": -0.09999999999999999,
+        "M_min_x": 0.0,
+        "w_max": 2.6041666232638876e-15,
+        "w_max_x": 20.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "sigma_max": 3.124999999999999
+      },
+      "analytic_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 1e-06,
+        "M_min": -0.1,
+        "M_min_x": 0.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "w_max": 0.0,
+        "w_max_x": 20.0,
+        "sigma_max": 3.125
+      },
+      "beam_fem_extrema": {
+        "M_max": -0.0,
+        "M_max_x": 1e-06,
+        "M_min": -0.1,
+        "M_min_x": 0.0,
+        "V_max": 99999.99999999999,
+        "V_min": -1.5e-11,
+        "w_max": 0.0,
+        "w_max_x": 20.0,
+        "sigma_max": 3.125
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 1.0,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 3.7499999374999994e-15,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 1.0,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 3.7499999374999994e-15,
+        "max_normalized_key": "w_max"
+      }
+    },
+    {
+      "bridge_type": "cantilever",
+      "x": 0.001,
+      "x_repr": "0.001",
+      "position_note": "非支座",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 1.600710675120354e-19,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 0.0,
+        "V": 0.0,
+        "w": 1.7280000000000007e-11,
+        "sigma": 1.600710675120354e-19
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 0.004611437923959676,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 0.001,
+        "M_min": -100.0,
+        "M_min_x": 0.0,
+        "w_max": 2.604123263888888e-09,
+        "w_max_x": 20.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "sigma_max": 3124.999999999999
+      },
+      "analytic_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 0.001,
+        "M_min": -100.0,
+        "M_min_x": 0.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "w_max": 2.604e-09,
+        "w_max_x": 20.0,
+        "sigma_max": 3124.999999999999
+      },
+      "beam_fem_extrema": {
+        "M_max": -0.0,
+        "M_max_x": 0.001,
+        "M_min": -100.0,
+        "M_min_x": 0.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "w_max": 2.604e-09,
+        "w_max_x": 20.0,
+        "sigma_max": 3125.000000000009
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 4.733412223493017e-05,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 1.7749999999834844e-13,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 4.733412223493017e-05,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 1.7749999999834844e-13,
+        "max_normalized_key": "w_max"
+      }
+    },
+    {
+      "bridge_type": "cantilever",
+      "x": 0.01,
+      "x_repr": "0.01",
+      "position_note": "非支座",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 1.45e-17,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 1.45e-17,
+        "V": 3e-17,
+        "w": 1.6862400000000008e-09,
+        "sigma": 1.4544000000000002e-17
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 0.004498360393393177,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 0.01,
+        "M_min": -1000.0,
+        "M_min_x": 0.0,
+        "w_max": 2.603732638888888e-07,
+        "w_max_x": 20.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "sigma_max": 31249.999999999993
+      },
+      "analytic_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 0.01,
+        "M_min": -1000.0,
+        "M_min_x": 0.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "w_max": 2.60373e-07,
+        "w_max_x": 20.0,
+        "sigma_max": 31249.999999999993
+      },
+      "beam_fem_extrema": {
+        "M_max": -2.9e-11,
+        "M_max_x": 0.01,
+        "M_min": -1000.000000000029,
+        "M_min_x": 0.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "w_max": 2.60373e-07,
+        "w_max_x": 20.0,
+        "sigma_max": 31250.00000000089
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 1.0135022498947348e-06,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 3.799999998199071e-13,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 1.0135022498947348e-06,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 3.799999998199071e-13,
+        "max_normalized_key": "w_max"
+      }
+    },
+    {
+      "bridge_type": "cantilever",
+      "x": 4.0,
+      "x_repr": "4.0",
+      "position_note": "非支座",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 2.65269e-12,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 1.5918922144919635e-12,
+        "V": 4.579633241519332e-12,
+        "w": 1.440008112751912e-12,
+        "sigma": 1.5918910503387454e-12
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 2.70974314415489e-11,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 4.0,
+        "M_min": -400000.0,
+        "M_min_x": 0.0,
+        "w_max": 0.038888888888888876,
+        "w_max_x": 20.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "sigma_max": 12499999.999999996
+      },
+      "analytic_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 4.0,
+        "M_min": -400000.0,
+        "M_min_x": 0.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "w_max": 0.038888888889,
+        "w_max_x": 20.0,
+        "sigma_max": 12499999.999999996
+      },
+      "beam_fem_extrema": {
+        "M_max": -2.864377e-06,
+        "M_max_x": 4.0,
+        "M_min": -400000.0000031838,
+        "M_min_x": 0.0,
+        "V_max": 100000.00000006388,
+        "V_min": 2.65269e-07,
+        "w_max": 0.03888888889,
+        "w_max_x": 20.0,
+        "sigma_max": 12500000.00009949
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 2.8575356366847677e-12,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 2.8575356366847677e-12,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 2.8571787792839953e-11,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 2.8571787792839953e-11,
+        "max_normalized_key": "w_max"
+      }
+    },
+    {
+      "bridge_type": "cantilever",
+      "x": 10.0,
+      "x_repr": "10.0",
+      "position_note": "非支座",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 1.6493722796440125e-11,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 1.0467716492712497e-11,
+        "V": 1.7549609999999998e-11,
+        "w": 8.640008708482586e-12,
+        "sigma": 1.0467708110809329e-11
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 2.64500101820886e-11,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 10.0,
+        "M_min": -1000000.0,
+        "M_min_x": 0.0,
+        "w_max": 0.2170138888888888,
+        "w_max_x": 20.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "sigma_max": 31249999.999999993
+      },
+      "analytic_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 10.0,
+        "M_min": -1000000.0,
+        "M_min_x": 0.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "w_max": 0.217013888889,
+        "w_max_x": 20.0,
+        "sigma_max": 31249999.999999993
+      },
+      "beam_fem_extrema": {
+        "M_max": -6.401024e-06,
+        "M_max_x": 10.0,
+        "M_min": -1000000.0000209354,
+        "M_min_x": 0.0,
+        "V_max": 100000.00000164937,
+        "V_min": 9.4733e-07,
+        "w_max": 0.217013888895,
+        "w_max_x": 20.0,
+        "sigma_max": 31250000.000654224
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 5.123581559018933e-13,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 5.123581559018933e-13,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 2.816038602304617e-11,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 2.816038602304617e-11,
+        "max_normalized_key": "w_max"
+      }
+    },
+    {
+      "bridge_type": "cantilever",
+      "x": 10.01,
+      "x_repr": "10.01",
+      "position_note": "非支座",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 1.6532867448404433e-11,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 1.0485004168003798e-11,
+        "V": 2.008164e-11,
+        "w": 1.6847999995128765e-09,
+        "sigma": 1.0484993457794193e-11
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 5.377823452878626e-09,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 10.01,
+        "M_min": -1001000.0,
+        "M_min_x": 0.0,
+        "w_max": 0.21740464405381937,
+        "w_max_x": 20.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "sigma_max": 31281249.999999993
+      },
+      "analytic_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 10.01,
+        "M_min": -1001000.0,
+        "M_min_x": 0.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "w_max": 0.217404644054,
+        "w_max_x": 20.0,
+        "sigma_max": 31281249.999999993
+      },
+      "beam_fem_extrema": {
+        "M_max": -6.380139e-06,
+        "M_max_x": 10.01,
+        "M_min": -1001000.00002097,
+        "M_min_x": 0.0,
+        "V_max": 100000.00000165329,
+        "V_min": 8.95205e-07,
+        "w_max": 0.21740464406,
+        "w_max_x": 20.0,
+        "sigma_max": 31281250.000655305
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 8.308621321897636e-13,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 8.308621321897636e-13,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 2.8429196444091693e-11,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 2.8429196444091693e-11,
+        "max_normalized_key": "w_max"
+      }
+    },
+    {
+      "bridge_type": "cantilever",
+      "x": 19.0,
+      "x_repr": "19.0",
+      "position_note": "非支座",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 7.680177e-11,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 8.39773565530777e-12,
+        "V": 7.680177e-11,
+        "w": 4.320064306284623e-12,
+        "sigma": 8.397698402404788e-12
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 7.680177481638062e-11,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 19.0,
+        "M_min": -1900000.0,
+        "M_min_x": 0.0,
+        "w_max": 0.6424045138888886,
+        "w_max_x": 20.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "sigma_max": 59374999.999999985
+      },
+      "analytic_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 19.0,
+        "M_min": -1900000.0,
+        "M_min_x": 0.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "w_max": 0.642404513889,
+        "w_max_x": 20.0,
+        "sigma_max": 59374999.999999985
+      },
+      "beam_fem_extrema": {
+        "M_max": 1.747936e-06,
+        "M_max_x": 19.0,
+        "M_min": -1900000.0000167955,
+        "M_min_x": 0.0,
+        "V_max": 100000.00000212342,
+        "V_min": -7.680177e-06,
+        "w_max": 0.642404513892,
+        "w_max_x": 20.0,
+        "sigma_max": 59375000.00052484
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 1.7334151140345725e-13,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 1.7334151140345725e-13,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 2.123415470123291e-11,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 7.680177e-11,
+        "max_normalized_key": "V_min"
+      }
+    },
+    {
+      "bridge_type": "cantilever",
+      "x": 19.99,
+      "x_repr": "19.99",
+      "position_note": "非支座",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 4.542991518974304e-11,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 2.952211070805788e-11,
+        "V": 5.163063178770244e-11,
+        "w": 1.6632001376137856e-09,
+        "sigma": 2.9522061347961434e-11
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 1.6646595034577433e-09,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 19.99,
+        "M_min": -1998999.9999999998,
+        "M_min_x": 0.0,
+        "w_max": 0.6939236111545135,
+        "w_max_x": 20.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "sigma_max": 62468749.99999998
+      },
+      "analytic_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 19.99,
+        "M_min": -1998999.9999999998,
+        "M_min_x": 0.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "w_max": 0.693923611155,
+        "w_max_x": 20.0,
+        "sigma_max": 62468749.99999998
+      },
+      "beam_fem_extrema": {
+        "M_max": 8.50603e-07,
+        "M_max_x": 19.99,
+        "M_min": -1999000.000059044,
+        "M_min_x": 0.0,
+        "V_max": 100000.00000454299,
+        "V_min": 6.3825e-08,
+        "w_max": 0.693923611171,
+        "w_max_x": 20.0,
+        "sigma_max": 62468750.00184511
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 7.010854243471137e-13,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 7.010854243471137e-13,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 4.542991518974304e-11,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 4.542991518974304e-11,
+        "max_normalized_key": "V_max"
+      }
+    },
+    {
+      "bridge_type": "cantilever",
+      "x": 19.999,
+      "x_repr": "19.999",
+      "position_note": "非支座",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 4.543369868770242e-11,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 2.954225055873394e-11,
+        "V": 4.74377884529531e-11,
+        "w": 2.3039969931915046e-11,
+        "sigma": 2.9542207717895516e-11
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 4.74377884529531e-11,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 19.999,
+        "M_min": -1999899.9999999998,
+        "M_min_x": 0.0,
+        "w_max": 0.6943923611111542,
+        "w_max_x": 20.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "sigma_max": 62496874.99999998
+      },
+      "analytic_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 19.999,
+        "M_min": -1999899.9999999998,
+        "M_min_x": 0.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "w_max": 0.694392361111,
+        "w_max_x": 20.0,
+        "sigma_max": 62496874.99999998
+      },
+      "beam_fem_extrema": {
+        "M_max": 6.08801e-07,
+        "M_max_x": 19.999,
+        "M_min": -1999900.0000590843,
+        "M_min_x": 0.0,
+        "V_max": 100000.00000454337,
+        "V_min": -1.095177e-06,
+        "w_max": 0.694392361127,
+        "w_max_x": 20.0,
+        "sigma_max": 62496875.001846366
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 2.2207902442024304e-13,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 2.2207902442024304e-13,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 4.543369868770242e-11,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 4.543369868770242e-11,
+        "max_normalized_key": "V_max"
+      }
+    },
+    {
+      "bridge_type": "cantilever",
+      "x": 19.999999999979,
+      "x_repr": "19.999999999979",
+      "position_note": "非支座",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 4.541128873825073e-11,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 2.954155206680298e-11,
+        "V": 5.232912371866405e-11,
+        "w": 2.4479938076638073e-11,
+        "sigma": 2.954161167144776e-11
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 5.232912371866405e-11,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 19.999999999979,
+        "M_min": -1999999.9999979,
+        "M_min_x": 0.0,
+        "w_max": 0.6944444444433505,
+        "w_max_x": 20.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "sigma_max": 62499999.99993436
+      },
+      "analytic_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 19.999999999979,
+        "M_min": -1999999.9999979,
+        "M_min_x": 0.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "w_max": 0.694444444443,
+        "w_max_x": 20.0,
+        "sigma_max": 62499999.99993436
+      },
+      "beam_fem_extrema": {
+        "M_max": 8.46747e-07,
+        "M_max_x": 19.999999999979,
+        "M_min": -2000000.0000569832,
+        "M_min_x": 0.0,
+        "V_max": 100000.00000454113,
+        "V_min": -5.64585e-07,
+        "w_max": 0.69444444446,
+        "w_max_x": 20.0,
+        "sigma_max": 62500000.00178071
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 5.047162687795882e-13,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 5.047162687795882e-13,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 4.541128873825073e-11,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 4.541128873825073e-11,
+        "max_normalized_key": "V_max"
+      }
+    },
+    {
+      "bridge_type": "cantilever",
+      "x": 19.99999999998,
+      "x_repr": "19.99999999998",
+      "position_note": "自由端容差内→归位 x=L 端部集中力",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 4.545232513919473e-11,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 2.9542017728090285e-11,
+        "V": 5.407448043115437e-11,
+        "w": 2.4479938076638073e-11,
+        "sigma": 2.954196929931641e-11
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 5.407448043115437e-11,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 20.0,
+        "M_min": -2000000.0,
+        "M_min_x": 0.0,
+        "w_max": 0.6944444444444442,
+        "w_max_x": 20.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "sigma_max": 62499999.999999985
+      },
+      "analytic_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 20.0,
+        "M_min": -2000000.0,
+        "M_min_x": 0.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "w_max": 0.694444444444,
+        "w_max_x": 20.0,
+        "sigma_max": 62499999.999999985
+      },
+      "beam_fem_extrema": {
+        "M_max": 9.82247e-07,
+        "M_max_x": 20.0,
+        "M_min": -2000000.000059084,
+        "M_min_x": 0.0,
+        "V_max": 100000.00000454523,
+        "V_min": -8.09057e-07,
+        "w_max": 0.694444444461,
+        "w_max_x": 20.0,
+        "sigma_max": 62500000.00184636
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 6.396483342996364e-13,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 6.396483342996364e-13,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 4.545232513919473e-11,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 4.545232513919473e-11,
+        "max_normalized_key": "V_max"
+      }
+    },
+    {
+      "bridge_type": "cantilever",
+      "x": 19.999999999999,
+      "x_repr": "19.999999999999",
+      "position_note": "自由端容差内→归位 x=L 端部集中力",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 4.545232513919473e-11,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 2.9542017728090285e-11,
+        "V": 5.407448043115437e-11,
+        "w": 2.4479938076638073e-11,
+        "sigma": 2.954196929931641e-11
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 5.407448043115437e-11,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 20.0,
+        "M_min": -2000000.0,
+        "M_min_x": 0.0,
+        "w_max": 0.6944444444444442,
+        "w_max_x": 20.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "sigma_max": 62499999.999999985
+      },
+      "analytic_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 20.0,
+        "M_min": -2000000.0,
+        "M_min_x": 0.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "w_max": 0.694444444444,
+        "w_max_x": 20.0,
+        "sigma_max": 62499999.999999985
+      },
+      "beam_fem_extrema": {
+        "M_max": 9.82247e-07,
+        "M_max_x": 20.0,
+        "M_min": -2000000.000059084,
+        "M_min_x": 0.0,
+        "V_max": 100000.00000454523,
+        "V_min": -8.09057e-07,
+        "w_max": 0.694444444461,
+        "w_max_x": 20.0,
+        "sigma_max": 62500000.00184636
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 6.396483342996364e-13,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 6.396483342996364e-13,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 4.545232513919473e-11,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 4.545232513919473e-11,
+        "max_normalized_key": "V_max"
+      }
+    },
+    {
+      "bridge_type": "cantilever",
+      "x": 20.0,
+      "x_repr": "20.0",
+      "position_note": "自由端容差内→归位 x=L 端部集中力",
+      "ok": true,
+      "analytic_ok": true,
+      "beam_fem_ok": true,
+      "fem_vs_analytic_extrema_max_norm": 4.545232513919473e-11,
+      "fem_vs_analytic_extrema_ok": true,
+      "array_fem_vs_analytic_ok": true,
+      "array_max_rel_to_characteristic": {
+        "M": 2.9542017728090285e-11,
+        "V": 5.407448043115437e-11,
+        "w": 2.4479938076638073e-11,
+        "sigma": 2.954196929931641e-11
+      },
+      "zero_support_convention_ok": true,
+      "zero_max_abs": null,
+      "fem_meta_error_max_rel": 5.407448043115437e-11,
+      "fem_meta_error_ok": true,
+      "theory": {
+        "M_max": 0.0,
+        "M_max_x": 20.0,
+        "M_min": -2000000.0,
+        "M_min_x": 0.0,
+        "w_max": 0.6944444444444442,
+        "w_max_x": 20.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "sigma_max": 62499999.999999985
+      },
+      "analytic_extrema": {
+        "M_max": 0.0,
+        "M_max_x": 20.0,
+        "M_min": -2000000.0,
+        "M_min_x": 0.0,
+        "V_max": 100000.0,
+        "V_min": 0.0,
+        "w_max": 0.694444444444,
+        "w_max_x": 20.0,
+        "sigma_max": 62499999.999999985
+      },
+      "beam_fem_extrema": {
+        "M_max": 9.82247e-07,
+        "M_max_x": 20.0,
+        "M_min": -2000000.000059084,
+        "M_min_x": 0.0,
+        "V_max": 100000.00000454523,
+        "V_min": -8.09057e-07,
+        "w_max": 0.694444444461,
+        "w_max_x": 20.0,
+        "sigma_max": 62500000.00184636
+      },
+      "analytic_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 6.396483342996364e-13,
+        "max_rel_key": "w_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 6.396483342996364e-13,
+        "max_normalized_key": "w_max"
+      },
+      "beam_fem_extrema_check": {
+        "ok": true,
+        "max_rel_nonzero": 4.545232513919473e-11,
+        "max_rel_key": "V_max",
+        "max_abs_zero": 0.0,
+        "max_normalized": 4.545232513919473e-11,
+        "max_normalized_key": "V_max"
+      }
+    }
+  ],
+  "invalid_boundaries": [
+    {
+      "probe": "n_points=4",
+      "expected": "rc=2 / E_INVALID_VALUE / results=[]",
+      "ok": true,
+      "returncode": 2,
+      "error": {
+        "code": "E_INVALID_VALUE",
+        "message": "solver.n_points 必须是 5~10001 的整数，当前为 4"
+      },
+      "results_len": 0
+    },
+    {
+      "probe": "n_points=10002",
+      "expected": "rc=2 / E_INVALID_VALUE / results=[]",
+      "ok": true,
+      "returncode": 2,
+      "error": {
+        "code": "E_INVALID_VALUE",
+        "message": "solver.n_points 必须是 5~10001 的整数，当前为 10002"
+      },
+      "results_len": 0
+    },
+    {
+      "probe": "simply_supported x=-1e-12",
+      "expected": "rc=2 / 工况级 E_INVALID_LOAD_X",
+      "ok": true,
+      "returncode": 2,
+      "error": {
+        "code": "E_INVALID_LOAD_X",
+        "message": "集中力位置 x=-1e-12 超出梁长范围 [0, 20.0]"
+      }
+    },
+    {
+      "probe": "simply_supported x=20.000000000001",
+      "expected": "rc=2 / 工况级 E_INVALID_LOAD_X",
+      "ok": true,
+      "returncode": 2,
+      "error": {
+        "code": "E_INVALID_LOAD_X",
+        "message": "集中力位置 x=20.000000000001 超出梁长范围 [0, 20.0]"
+      }
+    },
+    {
+      "probe": "cantilever x=-1e-12",
+      "expected": "rc=2 / 工况级 E_INVALID_LOAD_X",
+      "ok": true,
+      "returncode": 2,
+      "error": {
+        "code": "E_INVALID_LOAD_X",
+        "message": "集中力位置 x=-1e-12 超出梁长范围 [0, 20.0]"
+      }
+    },
+    {
+      "probe": "cantilever x=20.000000000001",
+      "expected": "rc=2 / 工况级 E_INVALID_LOAD_X",
+      "ok": true,
+      "returncode": 2,
+      "error": {
+        "code": "E_INVALID_LOAD_X",
+        "message": "集中力位置 x=20.000000000001 超出梁长范围 [0, 20.0]"
+      }
+    }
+  ],
+  "summary": {
+    "status": "PASS",
+    "total_checks": 116,
+    "passed": 116,
+    "failed": 0,
+    "sections": {
+      "report_reproducible": {
+        "passed": 1,
+        "total": 1
+      },
+      "standard_cases": {
+        "passed": 13,
+        "total": 13
+      },
+      "n_points_sweep": {
+        "passed": 63,
+        "total": 63
+      },
+      "point_position_boundary": {
+        "passed": 33,
+        "total": 33
+      },
+      "invalid_boundaries": {
+        "passed": 6,
+        "total": 6
+      }
+    }
+  }
+}

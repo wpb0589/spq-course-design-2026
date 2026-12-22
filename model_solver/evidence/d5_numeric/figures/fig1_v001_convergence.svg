@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="430" viewBox="0 0 760 430" font-family="Microsoft YaHei, Segoe UI, Arial, sans-serif">
+<rect width="760" height="430" fill="#ffffff"/>
+<text x="24" y="28" font-size="16" font-weight="700" fill="#1f2328">图 1　V-001 简支均布梁网格加密收敛（双对数坐标）</text>
+<text x="24" y="46" font-size="11.5" fill="#57606a">探针 401 点；纵轴为挠度全场相对误差；灰色虚线为参考斜率 n⁻⁴；红色虚线为判定阈值 1.0×10⁻⁶</text>
+<line x1="78" y1="362.0" x2="718" y2="362.0" stroke="#d0d7de" stroke-width="0.6"/>
+<text x="70" y="365.5" font-size="10.5" text-anchor="end" fill="#57606a">1e-9</text>
+<line x1="78" y1="324.5" x2="718" y2="324.5" stroke="#d0d7de" stroke-width="0.6"/>
+<text x="70" y="328.0" font-size="10.5" text-anchor="end" fill="#57606a">1e-8</text>
+<line x1="78" y1="287.0" x2="718" y2="287.0" stroke="#d0d7de" stroke-width="0.6"/>
+<text x="70" y="290.5" font-size="10.5" text-anchor="end" fill="#57606a">1e-7</text>
+<line x1="78" y1="249.5" x2="718" y2="249.5" stroke="#d0d7de" stroke-width="0.6"/>
+<text x="70" y="253.0" font-size="10.5" text-anchor="end" fill="#57606a">1e-6</text>
+<line x1="78" y1="212.0" x2="718" y2="212.0" stroke="#d0d7de" stroke-width="0.6"/>
+<text x="70" y="215.5" font-size="10.5" text-anchor="end" fill="#57606a">1e-5</text>
+<line x1="78" y1="174.5" x2="718" y2="174.5" stroke="#d0d7de" stroke-width="0.6"/>
+<text x="70" y="178.0" font-size="10.5" text-anchor="end" fill="#57606a">1e-4</text>
+<line x1="78" y1="137.0" x2="718" y2="137.0" stroke="#d0d7de" stroke-width="0.6"/>
+<text x="70" y="140.5" font-size="10.5" text-anchor="end" fill="#57606a">1e-3</text>
+<line x1="78" y1="99.5" x2="718" y2="99.5" stroke="#d0d7de" stroke-width="0.6"/>
+<text x="70" y="103.0" font-size="10.5" text-anchor="end" fill="#57606a">1e-2</text>
+<line x1="78" y1="62.0" x2="718" y2="62.0" stroke="#d0d7de" stroke-width="0.6"/>
+<text x="70" y="65.5" font-size="10.5" text-anchor="end" fill="#57606a">1e-1</text>
+<line x1="78.0" y1="62" x2="78.0" y2="362" stroke="#d0d7de" stroke-width="0.6"/>
+<text x="78.0" y="380" font-size="10.5" text-anchor="middle" fill="#57606a">2</text>
+<line x1="206.0" y1="62" x2="206.0" y2="362" stroke="#d0d7de" stroke-width="0.6"/>
+<text x="206.0" y="380" font-size="10.5" text-anchor="middle" fill="#57606a">4</text>
+<line x1="334.0" y1="62" x2="334.0" y2="362" stroke="#d0d7de" stroke-width="0.6"/>
+<text x="334.0" y="380" font-size="10.5" text-anchor="middle" fill="#57606a">8</text>
+<line x1="462.0" y1="62" x2="462.0" y2="362" stroke="#d0d7de" stroke-width="0.6"/>
+<text x="462.0" y="380" font-size="10.5" text-anchor="middle" fill="#57606a">16</text>
+<line x1="590.0" y1="62" x2="590.0" y2="362" stroke="#d0d7de" stroke-width="0.6"/>
+<text x="590.0" y="380" font-size="10.5" text-anchor="middle" fill="#57606a">32</text>
+<line x1="718.0" y1="62" x2="718.0" y2="362" stroke="#d0d7de" stroke-width="0.6"/>
+<text x="718.0" y="380" font-size="10.5" text-anchor="middle" fill="#57606a">64</text>
+<line x1="78" y1="62" x2="78" y2="362" stroke="#1f2328" stroke-width="1.2"/>
+<line x1="78" y1="362" x2="718" y2="362" stroke="#1f2328" stroke-width="1.2"/>
+<text x="398.0" y="402" font-size="11.5" text-anchor="middle" fill="#1f2328">等长梁单元数 n（h = L/n）</text>
+<text transform="translate(22,212.0) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">挠度全场相对误差  max|w_fem − w_exact| / w_max</text>
+<line x1="78" y1="249.5" x2="718" y2="249.5" stroke="#b91c1c" stroke-width="1.4" stroke-dasharray="7 4"/>
+<text x="714" y="243.5" font-size="10.5" text-anchor="end" fill="#b91c1c">判定阈值 1.0×10⁻⁶（QG-02 极值）</text>
+<polyline points="78.0,95.9 152.9,122.3 206.0,141.0 280.9,167.4 334.0,186.2 408.9,212.6 462.0,231.3 536.9,257.7 590.0,276.5 664.9,302.9 718.0,321.6" fill="none" stroke="#57606a" stroke-width="1.4" stroke-dasharray="5 4"/>
+<polyline points="78.0,95.9 206.0,141.0 334.0,186.2 462.0,231.4 590.0,276.5 718.0,321.7" fill="none" stroke="#1f4e79" stroke-width="2.2"/>
+<circle cx="78.0" cy="95.9" r="3.6" fill="#ffffff" stroke="#1f4e79" stroke-width="2"/>
+<circle cx="206.0" cy="141.0" r="3.6" fill="#ffffff" stroke="#1f4e79" stroke-width="2"/>
+<circle cx="334.0" cy="186.2" r="3.6" fill="#ffffff" stroke="#1f4e79" stroke-width="2"/>
+<circle cx="462.0" cy="231.4" r="3.6" fill="#ffffff" stroke="#1f4e79" stroke-width="2"/>
+<circle cx="590.0" cy="276.5" r="3.6" fill="#ffffff" stroke="#1f4e79" stroke-width="2"/>
+<circle cx="718.0" cy="321.7" r="3.6" fill="#ffffff" stroke="#1f4e79" stroke-width="2"/>
+<text x="712" y="78" font-size="11.5" text-anchor="end" fill="#1f4e79">实测 rel_err_w：1.25e-2 → 1.19e-8（每加密一倍约降为 1/16）</text>
+<text x="712" y="95" font-size="11.5" text-anchor="end" fill="#57606a">虚线：e = e₂·(n/2)⁻⁴；观测阶 p = 4.000 / 4.000 / 4.005 / 4.000 / 4.000</text>
+<rect x="88" y="294" width="214" height="46" fill="#ffffff" fill-opacity="0.88" stroke="#d0d7de" stroke-width="0.6" rx="3"/>
+<line x1="94" y1="308" x2="128" y2="308" stroke="#1f4e79" stroke-width="2.2"/><circle cx="111" cy="308" r="3.2" fill="#fff" stroke="#1f4e79" stroke-width="1.8"/><text x="136" y="312" font-size="10.5" fill="#1f2328">beam_fem（32 单元默认网格）</text>
+<line x1="94" y1="328" x2="128" y2="328" stroke="#57606a" stroke-width="1.4" stroke-dasharray="5 4"/><text x="136" y="332" font-size="10.5" fill="#1f2328">四阶参考线（斜率 −4）</text>
+</svg>
