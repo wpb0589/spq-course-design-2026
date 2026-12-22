@@ -1,19 +1,20 @@
 # post_export D6 交付状态核验证据（结果展示 / CSV 导出 / 异常提示）
 
 - **任务**：D6 后处理缺陷修复与 05/07 素材——② 结果展示、导出与异常提示打磨到交付状态；① D5 分派缺陷（BUG-023，#86）2026-12-22 已由 PR #90（主责 `model_solver`）+ PR #91（协同 `post_export`）整改并复验关闭，本轮在 `main @ d754b63` 复验仍 9/9。
-- **基线**：`main @ d754b63`（2026-12-22，含 PR #89~#92），Windows 11 + Python 3.13.14（仅标准库）。
-- **结论**：**115/115 检查项通过**；套件 `post_export` 42/42、`tests` 60/60、`ui_params` 66/66（合计 168/168）；`run_error_cases.py` 6/6；BUG-023 复验 9/9；主窗口同链路 6 条链路 / 10 个工况全部通过；异常用例 6 项 + D4 边界 2 项、非法输入 3 项全部符合预期；构建机 `-uismoke` 4/4 只读核对通过。
-- **GUI 边界**：本机无 Qt/FastCAE 构建树，未启动 `AppBeamBridge.exe`；主窗口结果区/导出/异常以构建机（组长王鹏博）`-uismoke` 终验记录与 4 张截图为准（`plugin_core/evidence/d5_regression/final_d5/`，`main @ de86116`），本目录只读引用，未修改 `plugin_core/`。
+- **基线**：`main @ 5376f01`（2026-12-22，含 PR #95/#96/#98/#99/#100；`v2.0` tag @ `8311882`，含 `c891b38` BUG-024 修复；本分支合并提交 `1cead8b`），Windows 11 + Python 3.13.14（仅标准库）。
+- **结论**：**115/115 检查项通过**（连续两次运行一致）；套件 `post_export` 42/42、`tests` 61/61、`ui_params` 72/72（合计 **175/175**）；`run_error_cases.py` 6/6；BUG-023 复验 9/9；主窗口同链路 6 条链路 / 10 个工况全部通过；异常用例 6 项 + D4 边界 2 项、非法输入 3 项全部符合预期；构建机 `-uismoke` 4/4（D6/v2.0，`hint_shown=true`）只读核对通过。
+- **缺陷台账（D6/v2.0）**：累计 BUG-001~BUG-024 共 24 条（高 0 / 中 6 / 低 18），**24/24 已关闭**；D5 BUG-023（#86）与 D6 BUG-024（#94，`ui_params` 极端输入，PR #98）均已复验关闭。
+- **GUI 边界**：本机无 Qt/FastCAE 构建树，未启动 `AppBeamBridge.exe`；主窗口结果区/导出/异常以构建机（王鹏博）D6/v2.0 `-uismoke` 终验记录与 4 张截图为准（`plugin_core/evidence/d6/uismoke/`，4/4、`post_fail`/`invalid_input` `hint_shown=true`），本目录只读引用，未修改 `plugin_core/`。
 
 ## 1. 通过数
 
 | 组 | 检查项 | 结果 |
 |---|---|---:|
-| suites | `post_export` 套件 42/42、`tests` 60/60、`ui_params` 66/66；`run_error_cases.py` 6/6；BUG-023 复验 9/9 | 5 项 |
+| suites | `post_export` 套件 42/42、`tests` 61/61、`ui_params` 72/72（175/175）；`run_error_cases.py` 6/6；BUG-023 复验 9/9 | 5 项 |
 | chain:preset/form（6 条链路 × 10 工况） | 每工况：6 文件、CSV 表头/行数/逐格/无 BOM、4 张 SVG 合法、summary 6 项极值、`extrema` 9 键、`id→name` 显示名、`--case` 单工况 6 文件且 CSV 一致 | 94 项 |
 | errors | E-01/E-02/E-03a/E-03b/E-03c/E-04 + D4 顶层 `ok` 非布尔 + D4 `case_id` 路径穿越 | 8 项 |
 | invalid | 非法表单 `L=-5,nu=0.6`；集中力 `x=25`；`continuous`（`E_UNSUPPORTED_TYPE`） | 3 项 |
-| gui（只读） | 构建机 `-uismoke` 4/4（`post_rc=[0,0,3,-1]`）与 4 张截图存在 | 5 项 |
+| gui（只读） | 构建机 D6/v2.0 `-uismoke` 4/4（`post_rc=[0,0,3,-1]`，`hint_shown=[None,None,True,True]`）与 4 张截图存在 | 5 项 |
 | **合计** | | **115/115** |
 
 ### 主窗口同链路（结果展示 + CSV 导出）
@@ -49,8 +50,8 @@ python post_export/evidence/d6_delivery/run_d6_delivery.py
 :: ==== D6 交付核验：115/115 checks passed ====
 ```
 
-- 脚本会重建 `out/d6_delivery/`（被 `.gitignore` 忽略）与本目录的 `verify_results.json`、`transcripts/`；不修改其他受版本控制文件。
-- 单跑套件：`python -m unittest discover -s post_export/tests -t .`（42）、`tests`（60）、`ui_params/tests`（66）、`python post_export/run_error_cases.py`（6/6）、`python post_export/evidence/d6_bug023/run_d6_bug023.py`（9/9）。
+- 脚本会重建 `out/d6_delivery/`（被 `.gitignore` 忽略）与本目录的 `verify_results.json`、`transcripts/`；`os.makedirs(TR, exist_ok=True)` 支持重复执行（连续两次均 `115/115 passed`）；不修改其他受版本控制文件。
+- 单跑套件：`python -m unittest discover -s post_export/tests -t .`（42）、`tests`（61）、`ui_params/tests`（72）、`python post_export/run_error_cases.py`（6/6）、`python post_export/evidence/d6_bug023/run_d6_bug023.py`（9/9）。
 
 ## 3. 文件说明
 
@@ -64,6 +65,6 @@ python post_export/evidence/d6_delivery/run_d6_delivery.py
 
 ## 4. 与交付文档的对应
 
-- `docs/05_操作说明.md` v0.5（D6 交付定稿）：§9.3 D6 交付核验（115/115）、§10 已知限制、§4 主窗口操作、§8.4 主窗口异常提示。
+- `docs/05_操作说明.md` v0.6（D6/v2.0 交付定稿）：§9.1 测试计数 61/72/42=175/175、§9.3 D6 交付核验（115/115）、§10 已知限制（含缺陷台账 24/24 关闭）、§4 主窗口操作、§8.4 主窗口异常提示。
 - `docs/07_汇报视频素材.md`：分镜表、旁白逐字稿、主窗口实机录制步骤、CLI 录屏命令、素材清单。
 - `post_export/README.md` §8：D6 交付状态核验摘要；测试数统一为 42。

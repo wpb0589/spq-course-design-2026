@@ -8,7 +8,7 @@ out/d6_video/ 与 transcripts/。
 
 产出（post_export/evidence/d6_delivery/video/frames/）：
   00_title.png / 01~06 terminal_*.png / 07_curves_2x2.png /
-  08~11 gui_*.png（构建机实测截图，复制自 plugin_core/evidence/d5_regression/final_d5/uis/）/
+  08~11 gui_*.png（构建机 D6/v2.0 实测截图，复制自 plugin_core/evidence/d6/uismoke/）/
   12_web_form.png（本机 ui_params/param_ui.py 实截，可选） / 13_closing.png
 """
 import html
@@ -83,7 +83,7 @@ def shot(html_text, name, w, h, out_name):
     return out
 
 
-def terminal_html(title, text, fs=15, lh=1.55, badge="D6 交付素材 · main @ d754b63"):
+def terminal_html(title, text, fs=15, lh=1.55, badge="D6 交付素材 · main @ 5376f01 / v2.0"):
     lines = []
     for raw in text.splitlines():
         esc = html.escape(raw)
@@ -125,7 +125,7 @@ body { background: linear-gradient(135deg, #0b1f3a 0%%, #123c69 55%%, #1f6f8b 10
 <span style="opacity:.85; font-size:20px;">汇报人：王嘉程（后处理、导出与异常提示） · 2026-12-22</span>
 </div>
 <div style="margin-top:44px; font-size:18px; opacity:.82;">
-<span class="pill">post_export 42/42</span><span class="pill">全量 168/168</span><span class="pill">D6 交付核验 115/115</span><span class="pill">BUG-023 已关闭</span>
+<span class="pill">post_export 42/42</span><span class="pill">全量 175/175</span><span class="pill">D6 交付核验 115/115</span><span class="pill">缺陷 24/24 关闭</span>
 </div>
 </div></body></html>""" % (BASE_CSS % {"w": 1280, "h": 720, "bg": "#0b1f3a", "fg": "#f4f8ff", "pad": "0"})
 
@@ -143,13 +143,13 @@ body { background: #0f172a; color: #e8eefc; }
 <h1 style="font-size:44px; margin-top:18px;">结果展示 · CSV 导出 · 异常提示 已打磨到交付状态</h1>
 <div class="row">
   <div class="box"><div class="k">42/42</div><div class="v">post_export 单元测试<br/>（含 BUG-023 回归 4 项）</div></div>
-  <div class="box"><div class="k">168/168</div><div class="v">全量自动化测试<br/>tests 60 · ui_params 66 · post_export 42</div></div>
+  <div class="box"><div class="k">175/175</div><div class="v">全量自动化测试（v2.0）<br/>tests 61 · ui_params 72 · post_export 42</div></div>
   <div class="box"><div class="k">115/115</div><div class="v">D6 交付核验<br/>6 链路 10 工况 · 异常 8 项 · 非法输入 3 项</div></div>
 </div>
 <div class="row">
   <div class="box"><div class="k">6 文件/工况</div><div class="v">CSV + M/V/w/σ SVG + 摘要；<br/>主窗口同链路与导出当前工况一致</div></div>
   <div class="box"><div class="k">6 异常用例</div><div class="v">E-01~E-04 中文提示、退出码 2、<br/>不崩溃、不产出非法文件</div></div>
-  <div class="box"><div class="k">BUG-023</div><div class="v">V 极值位置口径已对齐并关闭；<br/>05 操作说明 v0.5 · 07 视频素材就绪</div></div>
+  <div class="box"><div class="k">24/24 缺陷关闭</div><div class="v">BUG-023 与 D6 BUG-024（#94）均已关闭<br/>05 操作说明 v0.6 · 07 素材就绪</div></div>
 </div>
 <div class="sub" style="margin-top:34px; font-size:17px; opacity:.85;">
 证据：post_export/evidence/d6_delivery/（run_d6_delivery.py / verify_results.json / transcripts / frames）<br/>
@@ -201,13 +201,13 @@ body { margin:0; background:#0b1220; color:#e8eefc; font-family:"Microsoft YaHei
 .cell img { width:100%%; height:100%%; object-fit:contain; display:block; }
 .cap { position:absolute; left:12px; top:10px; background:rgba(15,23,42,.82); color:#fff; font-size:15px; padding:4px 10px; border-radius:6px; }
 </style></head><body>
-<div class="hd">LC1 · 全跨均布：M / V / w / σ 四张曲线（post_export 输出 SVG，960×540，含极值标注）<span>main @ d754b63 · 实跑输出</span></div>
+<div class="hd">LC1 · 全跨均布：M / V / w / σ 四张曲线（post_export 输出 SVG，960×540，含极值标注）<span>main @ 5376f01（v2.0）· 实跑输出</span></div>
 <div class="grid">%s</div></body></html>""" % "".join(
         '<div class="cell" title="%s"><img src="file:///%s"/></div>' % (html.escape(lb), p) for lb, p in cells)
     shot(grid, "07_curves_2x2", 1720, 1040, "07_curves_2x2.png")
 
     # 4) 复制构建机 GUI 截图（来源如实标注于 README/07 文档）
-    src_gui = os.path.join(ROOT, "plugin_core", "evidence", "d5_regression", "final_d5", "uis")
+    src_gui = os.path.join(ROOT, "plugin_core", "evidence", "d6", "uismoke")
     for src, dst in (("gui_simply_uniform.png", "08_gui_simply_uniform.png"),
                      ("gui_cantilever_tip.png", "09_gui_cantilever_tip.png"),
                      ("gui_invalid_input.png", "10_gui_invalid_input.png"),

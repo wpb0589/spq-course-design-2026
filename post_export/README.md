@@ -191,17 +191,18 @@ python post_export/post_export.py --res <res.json> --outdir <dir>
 - 主窗口实机验证边界：本机（王嘉程）无 Qt/FastCAE 构建环境，主窗口 GUI 目视以 PR #25 的 `-uismoke` 证据为准（王鹏博已于 Issue #6 确认 `ok=true` 与 `LC1 · 全跨均布`/`LC3 · 自由端集中力` 显示）；后处理侧的数据/调用口径核验见 `evidence/d3_r003/`。
 
 
-## 8. D6 交付状态核验（2026-12-22，`main @ d754b63`）
+## 8. D6 交付状态核验（2026-12-22，`main @ 5376f01` / `v2.0` @ `8311882`）
 
-脚本 `evidence/d6_delivery/run_d6_delivery.py`（可复跑，产出 `out/d6_delivery/` 并重建 `verify_results.json`、`transcripts/`）→ **115/115 通过**：
+脚本 `evidence/d6_delivery/run_d6_delivery.py`（可复跑，产出 `out/d6_delivery/` 并重建 `verify_results.json`、`transcripts/`；`os.makedirs(TR, exist_ok=True)`，连续两次运行一致）→ **115/115 通过**：
 
 | 项 | 通过数 / 结果 |
 |---|---|
-| 自动化套件 | `post_export` **42/42**、`tests` **60/60**、`ui_params` **66/66**（合计 168/168）；`run_error_cases.py` **6/6**；BUG-023 复验 `run_d6_bug023.py` **9/9** |
+| 自动化套件 | `post_export` **42/42**、`tests` **61/61**、`ui_params` **72/72**（合计 **175/175**）；`run_error_cases.py` **6/6**；BUG-023 复验 `run_d6_bug023.py` **9/9** |
 | 主窗口同链路（结果展示 + CSV 导出） | 6 条链路（5 预设 + `d3_form_strings.json`）、10 个工况全部通过：每工况 6 文件、CSV 逐格核对、4 张 SVG 合法（960×540/无脚本外链）、summary 6 项极值、`extrema` 9 键、`id→name` 显示名（空名回退 `id`）、`--case` 单工况 6 文件且 CSV 与全量逐字节一致 |
 | 异常用例 | E-01 / E-02 / E-03a / E-03b / E-03c / E-04 **6/6** + D4 边界 2 项（顶层 `ok` 非布尔、`case_id` 路径穿越）：退出码 2、中文提示、无 Traceback、不产出非法文件 |
 | 非法输入拦截 | **3/3**（非法表单 `L=-5,nu=0.6`；集中力 `x=25`；`continuous` → `E_UNSUPPORTED_TYPE`） |
-| 构建机 GUI 终验（只读引用） | `-uismoke` **4/4** + 4 张截图（`plugin_core/evidence/d5_regression/final_d5/`） |
+| 构建机 GUI 终验（只读引用） | `-uismoke` **4/4** + 4 张截图（`plugin_core/evidence/d6/uismoke/`，D6/v2.0；`post_fail`/`invalid_input` `hint_shown=true`） |
+| 缺陷台账（只读引用） | 累计 BUG-001~BUG-024 共 24 条，**24/24 已关闭**（D6 新增 BUG-024 #94 已由 PR #98 整改并关闭） |
 
 - 07 汇报视频素材：`docs/07_汇报视频素材.md` + `evidence/d6_delivery/video/`（14 张分镜帧、CLI 演示脚本 `run_cli_demo.py`、分镜渲染脚本 `render_frames.py`、`transcripts/`）。
-- 05 操作说明：`docs/05_操作说明.md` v0.5（D6 交付定稿：环境与安装 / 快速开始 / 主窗口操作 / 命令行用法 / 异常提示 / 已知限制）。
+- 05 操作说明：`docs/05_操作说明.md` v0.6（D6/v2.0 交付定稿：环境与安装 / 快速开始 / 主窗口操作 / 命令行用法 / 异常提示 / 已知限制）。

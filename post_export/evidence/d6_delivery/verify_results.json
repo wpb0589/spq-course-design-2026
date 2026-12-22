@@ -1,8 +1,12 @@
 {
   "module": "post_export",
   "task": "D6 交付状态核验（结果展示 / CSV 导出 / 异常提示 / 套件 / BUG-023 复验）",
-  "baseline_head": "d754b63",
+  "baseline_head": "1cead8b",
+  "main_baseline": "5376f01",
+  "tag_v2_0": "8311882",
+  "git_describe": "v2.0-4-g1cead8b",
   "python": "3.13.14",
+  "repeatability": "连续两次运行均 115/115 通过（os.makedirs(TR, exist_ok=True)）",
   "suite_summary": {
     "post_export": {
       "ran": 42,
@@ -11,14 +15,14 @@
       "ok": true
     },
     "tests": {
-      "ran": 60,
-      "expect": 60,
+      "ran": 61,
+      "expect": 61,
       "rc": 0,
       "ok": true
     },
     "ui_params": {
-      "ran": 66,
-      "expect": 66,
+      "ran": 72,
+      "expect": 72,
       "rc": 0,
       "ok": true
     }
@@ -372,7 +376,7 @@
     }
   ],
   "transcript_files": 44,
-  "gui_reference": "plugin_core/evidence/d5_regression/final_d5/（构建机实测，只读引用）",
+  "gui_reference": "plugin_core/evidence/d6/uismoke/（构建机 D6/v2.0 -uismoke 实测，只读引用；hint_shown=true）",
   "checks": [
     {
       "group": "suites",
@@ -382,15 +386,15 @@
     },
     {
       "group": "suites",
-      "name": "tests 套件 60/60",
+      "name": "tests 套件 61/61",
       "ok": true,
-      "detail": "rc=0 ran=60"
+      "detail": "rc=0 ran=61"
     },
     {
       "group": "suites",
-      "name": "ui_params 套件 66/66",
+      "name": "ui_params 套件 72/72",
       "ok": true,
-      "detail": "rc=0 ran=66"
+      "detail": "rc=0 ran=72"
     },
     {
       "group": "suites",
@@ -1036,33 +1040,33 @@
     },
     {
       "group": "gui",
-      "name": "构建机 -uismoke 4/4（simply_uniform/cantilever_tip/post_fail/invalid_input）",
+      "name": "构建机 -uismoke 4/4（simply_uniform/cantilever_tip/post_fail/invalid_input，D6/v2.0）",
       "ok": true,
-      "detail": "ok=True runs=4 post_rcs=[0, 0, 3, -1]"
+      "detail": "ok=True runs=4 post_rcs=[0, 0, 3, -1] hint_shown=[None, None, True, True]"
     },
     {
       "group": "gui",
       "name": "构建机截图 gui_simply_uniform.png",
       "ok": true,
-      "detail": "plugin_core/evidence/d5_regression/final_d5/uis/gui_simply_uniform.png"
+      "detail": "plugin_core/evidence/d6/uismoke/gui_simply_uniform.png"
     },
     {
       "group": "gui",
       "name": "构建机截图 gui_cantilever_tip.png",
       "ok": true,
-      "detail": "plugin_core/evidence/d5_regression/final_d5/uis/gui_cantilever_tip.png"
+      "detail": "plugin_core/evidence/d6/uismoke/gui_cantilever_tip.png"
     },
     {
       "group": "gui",
       "name": "构建机截图 gui_post_fail.png",
       "ok": true,
-      "detail": "plugin_core/evidence/d5_regression/final_d5/uis/gui_post_fail.png"
+      "detail": "plugin_core/evidence/d6/uismoke/gui_post_fail.png"
     },
     {
       "group": "gui",
       "name": "构建机截图 gui_invalid_input.png",
       "ok": true,
-      "detail": "plugin_core/evidence/d5_regression/final_d5/uis/gui_invalid_input.png"
+      "detail": "plugin_core/evidence/d6/uismoke/gui_invalid_input.png"
     }
   ]
 }

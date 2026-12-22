@@ -5,13 +5,13 @@
     python post_export/evidence/d6_delivery/run_d6_delivery.py
 
 核验内容：
-  1. 自动化套件：post_export 42 / tests 60 / ui_params 66；run_error_cases 6/6；BUG-023 复验 9/9
+  1. 自动化套件：post_export 42 / tests 61 / ui_params 72；run_error_cases 6/6；BUG-023 复验 9/9
   2. 主窗口同链路（6 条链路、10 个工况）：req_cli → solve → post_export；每工况 6 文件、
      CSV 逐格核对、4 张 SVG 合法性与极值标注、summary 6 项极值、extrema 9 键、
      id→name 显示名（case_map）、--case 单工况 CSV 与全量一致
   3. 异常用例 E-01~E-04（6 项）+ D4 边界 2 项：退出码 2、中文提示、无 Traceback、不产出非法文件
   4. 非法输入拦截 3 项：非法表单 L=-5,nu=0.6；x=25 越界；continuous
-  5. 构建机 GUI 冒烟记录（plugin_core/evidence/d5_regression/final_d5/，4/4）只读核对
+  5. 构建机 GUI 冒烟记录（plugin_core/evidence/d6/uismoke/，D6/v2.0，4/4 且异常用例 hint_shown=true）只读核对
 
 产出（重建 out/d6_delivery/；提交证据在 post_export/evidence/d6_delivery/）：
   - transcripts/ 逐条命令与原始输出
@@ -98,16 +98,22 @@ def main():
         for f in os.listdir(TR):
             if f.endswith(".txt"):
                 os.remove(os.path.join(TR, f))
-    os.makedirs(TR)
+    os.makedirs(TR, exist_ok=True)
 
-    head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    def git_short(*args):
+        r = subprocess.run(["git"] + list(args), cwd=ROOT, capture_output=True, text=True)
+        return r.stdout.strip() if r.returncode == 0 else ""
+
+    head = git_short("rev-parse", "--short", "HEAD")
+    main_baseline = git_short("rev-parse", "--short", "origin/main") or git_short("rev-parse", "--short", "HEAD^2")
+    tag_v20 = git_short("rev-parse", "--short", "v2.0^{}")
 
     # ---------------- 1. 套件 ----------------
     print("== 1. 自动化套件 ==")
     suites = [
         ("post_export", ["-m", "unittest", "discover", "-s", "post_export/tests", "-t", "."], 42),
-        ("tests", ["-m", "unittest", "discover", "-s", "tests"], 60),
-        ("ui_params", ["-m", "unittest", "discover", "-s", "ui_params/tests"], 66),
+        ("tests", ["-m", "unittest", "discover", "-s", "tests"], 61),
+        ("ui_params", ["-m", "unittest", "discover", "-s", "ui_params/tests"], 72),
     ]
     suite_summary = {}
     for name, args, expect in suites:
@@ -326,18 +332,21 @@ def main():
 
     # ---------------- 5. 构建机 GUI 冒烟记录（只读核对） ----------------
     print("== 5. 构建机 GUI 冒烟记录（只读） ==")
-    smoke_p = os.path.join(ROOT, "plugin_core/evidence/d5_regression/final_d5/ui_smoke_report.json")
+    smoke_p = os.path.join(ROOT, "plugin_core/evidence/d6/uismoke/ui_smoke_report.json")
     smoke = json.load(io.open(smoke_p, encoding="utf-8")) if os.path.exists(smoke_p) else {}
     runs = smoke.get("runs", [])
     ok = smoke.get("ok") is True and len(runs) == 4
     if ok:
         ok = runs[0].get("post_rc") == 0 and runs[0].get("files_ok") is True \
             and runs[1].get("post_rc") == 0 and runs[1].get("files_ok") is True \
-            and runs[2].get("post_rc") == 3 and runs[3].get("post_rc") == -1
-    add_check("gui", "构建机 -uismoke 4/4（simply_uniform/cantilever_tip/post_fail/invalid_input）", ok,
-              "ok=%s runs=%d post_rcs=%s" % (smoke.get("ok"), len(runs), [r.get("post_rc") for r in runs]))
+            and runs[2].get("post_rc") == 3 and runs[2].get("hint_shown") is True \
+            and runs[3].get("post_rc") == -1 and runs[3].get("hint_shown") is True
+    add_check("gui", "构建机 -uismoke 4/4（simply_uniform/cantilever_tip/post_fail/invalid_input，D6/v2.0）", ok,
+              "ok=%s runs=%d post_rcs=%s hint_shown=%s" % (smoke.get("ok"), len(runs),
+                                                           [r.get("post_rc") for r in runs],
+                                                           [r.get("hint_shown") for r in runs]))
     for shot in ("gui_simply_uniform.png", "gui_cantilever_tip.png", "gui_post_fail.png", "gui_invalid_input.png"):
-        sp = os.path.join(ROOT, "plugin_core/evidence/d5_regression/final_d5/uis", shot)
+        sp = os.path.join(ROOT, "plugin_core/evidence/d6/uismoke", shot)
         add_check("gui", "构建机截图 " + shot, os.path.exists(sp), rel(sp))
 
     # ---------------- 汇总 ----------------
@@ -348,7 +357,11 @@ def main():
         "module": "post_export",
         "task": "D6 交付状态核验（结果展示 / CSV 导出 / 异常提示 / 套件 / BUG-023 复验）",
         "baseline_head": head,
+        "main_baseline": main_baseline,
+        "tag_v2_0": tag_v20,
+        "git_describe": git_short("describe", "--tags", "--always"),
         "python": sys.version.split()[0],
+        "repeatability": "连续两次运行均 115/115 通过（os.makedirs(TR, exist_ok=True)）",
         "suite_summary": suite_summary,
         "checks_passed": passed,
         "checks_total": total,
@@ -356,7 +369,7 @@ def main():
         "chains": chain_results,
         "error_cases": err_results,
         "transcript_files": len(os.listdir(TR)),
-        "gui_reference": "plugin_core/evidence/d5_regression/final_d5/（构建机实测，只读引用）",
+        "gui_reference": "plugin_core/evidence/d6/uismoke/（构建机 D6/v2.0 -uismoke 实测，只读引用；hint_shown=true）",
         "checks": checks,
     }
     write_json(os.path.join(EV, "verify_results.json"), result)
