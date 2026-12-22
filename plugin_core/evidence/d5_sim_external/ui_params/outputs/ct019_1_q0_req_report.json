@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "module": "ui_params",
+  "mode": "export",
+  "source": "plugin_core\\evidence\\d5_sim_external\\ui_params\\inputs\\ct019_1_q0.json",
+  "ok": false,
+  "exit_code": 2,
+  "req_path": null,
+  "summary": null,
+  "issues": [
+    {
+      "field": "cases[0].q",
+      "code": "E_INVALID_VALUE",
+      "message": "均布荷载 q 必须大于 0（N/m），当前为 0"
+    }
+  ],
+  "cases": [],
+  "case_map": {}
+}

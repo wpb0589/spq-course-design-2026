@@ -1,0 +1,8 @@
+$ python ui_params/req_cli.py --spec ui_params/examples/valid_boundary.json --out plugin_core/evidence/d5_sim_external/ui_params/outputs/ct016_3_req.json --report plugin_core/evidence/d5_sim_external/ui_params/outputs/ct016_3_req_report.json
+[exit] 0
+--- stdout ---
+[OK] 已生成 C:\Users\wpb\SPQ-course-design-2026\plugin_core\evidence\d5_sim_external\ui_params\outputs\ct016_3_req.json
+     桥型：简支梁，L=10 m，截面 0.25×0.5 m，E=25000000000 Pa；工况 3 个；n_points=5；method=analytic
+
+--- stderr ---
+

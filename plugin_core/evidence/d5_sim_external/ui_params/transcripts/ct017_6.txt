@@ -1,0 +1,8 @@
+$ python ui_params/req_cli.py --spec plugin_core/evidence/d5_sim_external/ui_params/inputs/ct017_6_uniform_no_q.json --out plugin_core/evidence/d5_sim_external/ui_params/outputs/ct017_6_uniform_no_q_req.json --report plugin_core/evidence/d5_sim_external/ui_params/outputs/ct017_6_uniform_no_q_req_report.json
+[exit] 2
+--- stdout ---
+
+--- stderr ---
+[校验失败] plugin_core\evidence\d5_sim_external\ui_params\inputs\ct017_6_uniform_no_q.json 校验未通过（共 1 项问题）：
+  1. [E_MISSING_FIELD] cases[0].q：第 1 个工况（LC1）缺少均布荷载 q（N/m）
+

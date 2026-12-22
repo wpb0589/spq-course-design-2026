@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "module": "ui_params",
+  "mode": "export",
+  "source": "plugin_core\\evidence\\d5_sim_external\\ui_params\\inputs\\ct020_3_bad_id_len.json",
+  "ok": false,
+  "exit_code": 2,
+  "req_path": null,
+  "summary": null,
+  "issues": [
+    {
+      "field": "cases[0].id",
+      "code": "E_INVALID_VALUE",
+      "message": "第 1 个工况的编号 id 只能为 1~16 位字母、数字、下划线或短横线，当前为 “AAAAAAAAAAAAAAAAA”"
+    }
+  ],
+  "cases": [],
+  "case_map": {}
+}

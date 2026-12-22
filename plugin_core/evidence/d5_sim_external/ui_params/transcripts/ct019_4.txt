@@ -1,0 +1,8 @@
+$ python ui_params/req_cli.py --spec plugin_core/evidence/d5_sim_external/ui_params/inputs/ct019_4_P_neg.json --out plugin_core/evidence/d5_sim_external/ui_params/outputs/ct019_4_P_neg_req.json --report plugin_core/evidence/d5_sim_external/ui_params/outputs/ct019_4_P_neg_req_report.json
+[exit] 2
+--- stdout ---
+
+--- stderr ---
+[校验失败] plugin_core\evidence\d5_sim_external\ui_params\inputs\ct019_4_P_neg.json 校验未通过（共 1 项问题）：
+  1. [E_INVALID_VALUE] cases[0].P：集中力 P 必须大于 0（N），当前为 -100
+

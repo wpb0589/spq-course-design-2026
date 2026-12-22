@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-label="挠度图 w(x) LC3">
+<defs>
+<linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0%" stop-color="#8ce99a" stop-opacity="0.26"/>
+<stop offset="100%" stop-color="#8ce99a" stop-opacity="0.03"/>
+</linearGradient>
+<filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+<feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#000000" flood-opacity="0.12"/>
+</filter>
+</defs>
+<rect x="0" y="0" width="960" height="540" fill="#ffffff"/>
+<g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, Arial, sans-serif" fill="#1f2933">
+<text x="32" y="34" font-size="22" font-weight="700" fill="#111827">挠度图 w(x)</text>
+<text x="32" y="57" font-size="13" fill="#52606d">工况 LC3 · 悬臂梁 · L = 20.00 m · b = 0.30 m · h = 0.80 m · 采样点 11</text>
+<line x1="96" y1="420.83" x2="914" y2="420.83" stroke="#e4e7eb" stroke-width="1"/>
+<text x="86" y="424.83" font-size="12" text-anchor="end" fill="#52606d">0</text>
+<line x1="96" y1="331.07" x2="914" y2="331.07" stroke="#e4e7eb" stroke-width="1"/>
+<text x="86" y="335.07" font-size="12" text-anchor="end" fill="#52606d">0.1</text>
+<line x1="96" y1="241.31" x2="914" y2="241.31" stroke="#e4e7eb" stroke-width="1"/>
+<text x="86" y="245.31" font-size="12" text-anchor="end" fill="#52606d">0.2</text>
+<line x1="96" y1="151.55" x2="914" y2="151.55" stroke="#e4e7eb" stroke-width="1"/>
+<text x="86" y="155.55" font-size="12" text-anchor="end" fill="#52606d">0.3</text>
+<line x1="96.00" y1="78" x2="96.00" y2="452" stroke="#eef1f4" stroke-width="1"/>
+<line x1="96.00" y1="452" x2="96.00" y2="458" stroke="#52606d" stroke-width="1.2"/>
+<text x="96.00" y="476" font-size="12" text-anchor="middle" fill="#52606d">0</text>
+<line x1="300.50" y1="78" x2="300.50" y2="452" stroke="#eef1f4" stroke-width="1"/>
+<line x1="300.50" y1="452" x2="300.50" y2="458" stroke="#52606d" stroke-width="1.2"/>
+<text x="300.50" y="476" font-size="12" text-anchor="middle" fill="#52606d">5</text>
+<line x1="505.00" y1="78" x2="505.00" y2="452" stroke="#eef1f4" stroke-width="1"/>
+<line x1="505.00" y1="452" x2="505.00" y2="458" stroke="#52606d" stroke-width="1.2"/>
+<text x="505.00" y="476" font-size="12" text-anchor="middle" fill="#52606d">10</text>
+<line x1="709.50" y1="78" x2="709.50" y2="452" stroke="#eef1f4" stroke-width="1"/>
+<line x1="709.50" y1="452" x2="709.50" y2="458" stroke="#52606d" stroke-width="1.2"/>
+<text x="709.50" y="476" font-size="12" text-anchor="middle" fill="#52606d">15</text>
+<line x1="914.00" y1="78" x2="914.00" y2="452" stroke="#eef1f4" stroke-width="1"/>
+<line x1="914.00" y1="452" x2="914.00" y2="458" stroke="#52606d" stroke-width="1.2"/>
+<text x="914.00" y="476" font-size="12" text-anchor="middle" fill="#52606d">20</text>
+<line x1="96" y1="420.83" x2="914" y2="420.83" stroke="#9aa5b1" stroke-width="1.3" stroke-dasharray="6 4"/>
+<rect x="96" y="78" width="818" height="374" fill="none" stroke="#9aa5b1" stroke-width="1.2"/>
+<polygon points="96.0,452.0 96.00,420.83 177.80,416.31 259.60,403.38 341.40,382.97 423.20,356.01 505.00,323.44 586.80,286.19 668.60,245.21 750.40,201.42 832.20,155.76 914.00,109.17 914.0,452.0" fill="url(#areaGrad)" stroke="none"/>
+<polyline points="96.00,420.83 177.80,416.31 259.60,403.38 341.40,382.97 423.20,356.01 505.00,323.44 586.80,286.19 668.60,245.21 750.40,201.42 832.20,155.76 914.00,109.17" fill="none" stroke="#2b8a3e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="96.00" cy="420.83" r="2.6" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<circle cx="177.80" cy="416.31" r="2.6" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<circle cx="259.60" cy="403.38" r="2.6" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<circle cx="341.40" cy="382.97" r="2.6" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<circle cx="423.20" cy="356.01" r="2.6" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<circle cx="505.00" cy="323.44" r="2.6" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<circle cx="586.80" cy="286.19" r="2.6" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<circle cx="668.60" cy="245.21" r="2.6" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<circle cx="750.40" cy="201.42" r="2.6" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<circle cx="832.20" cy="155.76" r="2.6" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<circle cx="914.00" cy="109.17" r="2.6" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<line x1="910.00" y1="109.17" x2="910.00" y2="95.17" stroke="#2b8a3e" stroke-width="1.3" stroke-dasharray="4 3" opacity="0.85"/>
+<circle cx="910.00" cy="109.17" r="10" fill="#2b8a3e" opacity="0.16"/>
+<circle cx="910.00" cy="109.17" r="5" fill="#ffffff" stroke="#2b8a3e" stroke-width="2.6"/>
+<g filter="url(#shadow)">
+<rect x="639.50" y="65.17" width="270.50" height="30" rx="7" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.5"/>
+</g>
+<text x="651.50" y="85.17" font-size="12.5" font-weight="700" fill="#2b8a3e">w_max = 3.472e-01 m  @ x = 20.00 m</text>
+<text x="505.00" y="504" font-size="13" text-anchor="middle" fill="#323f4b">位置 x (m)</text>
+<text x="26" y="265.00" font-size="13" text-anchor="middle" fill="#323f4b" transform="rotate(-90 26 265.00)">挠度 w (m，向下为正)</text>
+<line x1="32" y1="508" x2="928" y2="508" stroke="#e4e7eb" stroke-width="1"/>
+<text x="480.0" y="528" font-size="11.5" text-anchor="middle" fill="#323f4b">关键极值：M_max = 0 N·m @ x = 20.00 m   |   w_max = 3.472e-01 m @ x = 20.00 m   |   sigma_max = 3.125e+07 Pa @ x = 0.00 m</text>
+</g>
+</svg>

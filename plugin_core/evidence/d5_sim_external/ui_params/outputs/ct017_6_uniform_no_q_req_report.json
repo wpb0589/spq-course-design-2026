@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "module": "ui_params",
+  "mode": "export",
+  "source": "plugin_core\\evidence\\d5_sim_external\\ui_params\\inputs\\ct017_6_uniform_no_q.json",
+  "ok": false,
+  "exit_code": 2,
+  "req_path": null,
+  "summary": null,
+  "issues": [
+    {
+      "field": "cases[0].q",
+      "code": "E_MISSING_FIELD",
+      "message": "第 1 个工况（LC1）缺少均布荷载 q（N/m）"
+    }
+  ],
+  "cases": [],
+  "case_map": {}
+}

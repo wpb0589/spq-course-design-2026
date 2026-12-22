@@ -1,0 +1,9 @@
+$ python ui_params/req_cli.py --spec plugin_core/evidence/d5_sim_external/ui_params/inputs/ct017_7_point_no_P_x.json --out plugin_core/evidence/d5_sim_external/ui_params/outputs/ct017_7_point_no_P_x_req.json --report plugin_core/evidence/d5_sim_external/ui_params/outputs/ct017_7_point_no_P_x_req_report.json
+[exit] 2
+--- stdout ---
+
+--- stderr ---
+[校验失败] plugin_core\evidence\d5_sim_external\ui_params\inputs\ct017_7_point_no_P_x.json 校验未通过（共 2 项问题）：
+  1. [E_MISSING_FIELD] cases[0].P：第 1 个工况（LC1）缺少集中力 P（N）
+  2. [E_MISSING_FIELD] cases[0].x：第 1 个工况（LC1）缺少集中力作用位置 x（m）
+

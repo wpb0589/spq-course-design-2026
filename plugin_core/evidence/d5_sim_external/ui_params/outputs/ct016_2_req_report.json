@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "module": "ui_params",
+  "mode": "export",
+  "source": "plugin_core\\evidence\\d5_sim_external\\ui_params\\inputs\\ct016_2_minimal.json",
+  "ok": true,
+  "exit_code": 0,
+  "req_path": "C:\\Users\\wpb\\SPQ-course-design-2026\\plugin_core\\evidence\\d5_sim_external\\ui_params\\outputs\\ct016_2_req.json",
+  "summary": "桥型：悬臂梁，L=10 m，截面 0.2×0.5 m，E=25000000000 Pa；工况 1 个；n_points=101；method=analytic",
+  "issues": [],
+  "cases": [
+    {
+      "id": "LC1",
+      "name": "",
+      "display_name": "LC1",
+      "kind": "point"
+    }
+  ],
+  "case_map": {
+    "LC1": "LC1"
+  }
+}

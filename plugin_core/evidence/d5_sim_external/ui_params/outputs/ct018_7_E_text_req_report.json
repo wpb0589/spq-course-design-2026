@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "module": "ui_params",
+  "mode": "export",
+  "source": "plugin_core\\evidence\\d5_sim_external\\ui_params\\inputs\\ct018_7_E_text.json",
+  "ok": false,
+  "exit_code": 2,
+  "req_path": null,
+  "summary": null,
+  "issues": [
+    {
+      "field": "bridge.E",
+      "code": "E_INVALID_VALUE",
+      "message": "弹性模量 E 必须是数值，当前为 “abc”（单位 Pa）"
+    }
+  ],
+  "cases": [],
+  "case_map": {}
+}

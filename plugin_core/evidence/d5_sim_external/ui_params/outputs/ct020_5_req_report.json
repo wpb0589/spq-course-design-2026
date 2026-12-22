@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "module": "ui_params",
+  "mode": "export",
+  "source": "plugin_core\\evidence\\d5_sim_external\\ui_params\\inputs\\ct020_5_continuous.json",
+  "ok": false,
+  "exit_code": 2,
+  "req_path": null,
+  "summary": null,
+  "issues": [
+    {
+      "field": "bridge.type",
+      "code": "E_UNSUPPORTED_TYPE",
+      "message": "连续梁（continuous）为 v1.1 预留，当前版本不支持，请选择简支梁或悬臂梁"
+    }
+  ],
+  "cases": [],
+  "case_map": {}
+}

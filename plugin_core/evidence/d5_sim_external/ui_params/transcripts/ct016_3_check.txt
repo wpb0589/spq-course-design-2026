@@ -1,0 +1,8 @@
+$ python ui_params/req_cli.py --check plugin_core/evidence/d5_sim_external/ui_params/outputs/ct016_3_req.json
+[exit] 0
+--- stdout ---
+[OK] 校验通过：plugin_core\evidence\d5_sim_external\ui_params\outputs\ct016_3_req.json
+     桥型：简支梁，L=10 m，截面 0.25×0.5 m，E=25000000000 Pa；工况 3 个；n_points=5；method=analytic
+
+--- stderr ---
+

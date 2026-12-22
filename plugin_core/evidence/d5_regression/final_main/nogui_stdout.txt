@@ -1,0 +1,7 @@
+工作目录: C:/Users/wpb/WorkBuddy/2026-12-21-10-35-48/out/d5/verify_main
+请求文件: fixtures/req_simple_uniform.json
+求解命令: python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/uis/nogui_res.json
+求解器退出码: 0
+桥型: simply_supported | L=20 m | b=0.3 m | h=0.8 m | E=3e+10 Pa
+工况 LC1: 成功 | M_max=500000 N·m @ x=10 m | w_max=0.05425347222 m @ x=10 m | sigma_max=15625000 Pa
+结论: 主流程完成：成功（退出码 0，耗时 211 ms）

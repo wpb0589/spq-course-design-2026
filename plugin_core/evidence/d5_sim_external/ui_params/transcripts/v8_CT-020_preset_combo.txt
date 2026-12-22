@@ -1,0 +1,5 @@
+执行时间: 2026-12-22 15:00:34
+$ python ui_params/req_cli.py --preset combo --out out/ct020_req.json
+[exit 0]
+[OK] 已生成 C:\Users\wpb\SPQ-course-design-2026\out\d5\v1_wpb\out\ct020_req.json
+     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 4 个；n_points=101；method=analytic

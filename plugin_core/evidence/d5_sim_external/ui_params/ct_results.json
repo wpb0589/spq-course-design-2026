@@ -1,0 +1,1310 @@
+{
+  "module": "ui_params",
+  "tester": "王鹏博（组长，模拟外组）",
+  "ct_range": "CT-016~CT-020",
+  "total_checks": 32,
+  "passed": 32,
+  "failed": 0,
+  "by_ct": {
+    "CT-016": {
+      "PASS": 3,
+      "FAIL": 0
+    },
+    "CT-017": {
+      "PASS": 7,
+      "FAIL": 0
+    },
+    "CT-018": {
+      "PASS": 8,
+      "FAIL": 0
+    },
+    "CT-019": {
+      "PASS": 6,
+      "FAIL": 0
+    },
+    "CT-020": {
+      "PASS": 8,
+      "FAIL": 0
+    }
+  },
+  "generated_at": "2026-12-22 14:41:33",
+  "results": [
+    {
+      "ct": "CT-016",
+      "name": "① --spec 合法表单（含字符串数值，examples/spec_valid_form.json）",
+      "cmd": "python ui_params/req_cli.py --spec ui_params/examples/spec_valid_form.json --out ... --report ...",
+      "input": "spec_valid_form.json：L=\"20\"、E=\"3e10\"、n_points=\"21\"、2 工况",
+      "expected": "退出码 0；req.json 合法且数值规范化；--check 退出码 0；report ok=true",
+      "actual": "exit=0；--check exit=0；report.ok=True；cases=2；n_points=21",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "--spec 退出码 0",
+          "ok": true
+        },
+        {
+          "desc": "req.json 写出且 --check 退出码 0",
+          "ok": true
+        },
+        {
+          "desc": "report ok=true 且 issues=[]",
+          "ok": true
+        },
+        {
+          "desc": "schema_version=1.0 且 bridge 数值化（L=20.0）",
+          "ok": true
+        },
+        {
+          "desc": "cases 2 条（LC1 uniform q=10000.0；LC2 point P=100000.0 x=10.0）",
+          "ok": true
+        },
+        {
+          "desc": "solver.n_points 规范化为 int 21",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "outputs/ct016_1_req.json",
+        "outputs/ct016_1_req_report.json",
+        "transcripts/ct016_1.txt",
+        "transcripts/ct016_1_check.txt"
+      ]
+    },
+    {
+      "ct": "CT-016",
+      "name": "② --spec 最小合法表单（省略 schema_version/solver；nu=0、x=0 边界）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct016_2_minimal.json --out ... --report ...",
+      "input": "仅 bridge（悬臂，nu=0）+ 1 条 point（x=0），无 schema_version/solver",
+      "expected": "退出码 0；补全 schema_version=1.0、solver 默认 analytic/101；--check 0",
+      "actual": "exit=0；--check exit=0；solver={'method': 'analytic', 'n_points': 101}；schema_version=1.0",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "--spec 退出码 0",
+          "ok": true
+        },
+        {
+          "desc": "--check 退出码 0",
+          "ok": true
+        },
+        {
+          "desc": "默认 solver：method=analytic、n_points=101（--form-spec 默认值）",
+          "ok": true
+        },
+        {
+          "desc": "schema_version 补全为 1.0",
+          "ok": true
+        },
+        {
+          "desc": "nu=0、x=0 边界合法且数值化",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct016_2_minimal.json",
+        "outputs/ct016_2_req.json",
+        "transcripts/ct016_2.txt"
+      ]
+    },
+    {
+      "ct": "CT-016",
+      "name": "③ --spec 边界合法（examples/valid_boundary.json：x=0、x=L、nu=0、n_points=5）",
+      "cmd": "python ui_params/req_cli.py --spec ui_params/examples/valid_boundary.json --out ... --report ...",
+      "input": "valid_boundary.json：x=0、x=10=L、nu=0、n_points=5",
+      "expected": "退出码 0；--check 0；3 工况与 n_points=5 保留",
+      "actual": "exit=0；--check exit=0；cases=3；n_points=5",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "--spec 退出码 0",
+          "ok": true
+        },
+        {
+          "desc": "--check 退出码 0",
+          "ok": true
+        },
+        {
+          "desc": "3 工况保留（x=0、x=L、uniform）",
+          "ok": true
+        },
+        {
+          "desc": "n_points=5 边界接受",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "outputs/ct016_3_req.json",
+        "outputs/ct016_3_req_report.json",
+        "transcripts/ct016_3.txt"
+      ]
+    },
+    {
+      "ct": "CT-017",
+      "name": "缺字段：缺 bridge（inputs/ct017_1_no_bridge.json）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct017_1_no_bridge.json --out ... --report ...",
+      "input": "缺 bridge",
+      "expected": "退出码 2；E_MISSING_FIELD；不写/不覆盖 req.json；中文问题 + 报告 ok=false",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_MISSING_FIELD']；fields=['bridge']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_MISSING_FIELD']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 bridge",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct017_1_no_bridge.json",
+        "outputs/ct017_1_no_bridge_req.json",
+        "outputs/ct017_1_no_bridge_req_report.json",
+        "transcripts/ct017_1.txt"
+      ]
+    },
+    {
+      "ct": "CT-017",
+      "name": "缺字段：bridge 缺 E（inputs/ct017_2_no_E.json）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct017_2_no_E.json --out ... --report ...",
+      "input": "bridge 缺 E",
+      "expected": "退出码 2；E_MISSING_FIELD；不写/不覆盖 req.json；中文问题 + 报告 ok=false",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_MISSING_FIELD']；fields=['bridge.E']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_MISSING_FIELD']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 bridge.E",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct017_2_no_E.json",
+        "outputs/ct017_2_no_E_req.json",
+        "outputs/ct017_2_no_E_req_report.json",
+        "transcripts/ct017_2.txt"
+      ]
+    },
+    {
+      "ct": "CT-017",
+      "name": "缺字段：缺 cases（inputs/ct017_3_no_cases.json）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct017_3_no_cases.json --out ... --report ...",
+      "input": "缺 cases",
+      "expected": "退出码 2；E_MISSING_FIELD；不写/不覆盖 req.json；中文问题 + 报告 ok=false",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_MISSING_FIELD']；fields=['cases']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_MISSING_FIELD']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 cases",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct017_3_no_cases.json",
+        "outputs/ct017_3_no_cases_req.json",
+        "outputs/ct017_3_no_cases_req_report.json",
+        "transcripts/ct017_3.txt"
+      ]
+    },
+    {
+      "ct": "CT-017",
+      "name": "缺字段：cases=[]（空数组）（inputs/ct017_4_empty_cases.json）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct017_4_empty_cases.json --out ... --report ...",
+      "input": "cases=[]（空数组）",
+      "expected": "退出码 2；E_MISSING_FIELD/E_INVALID_VALUE；不写/不覆盖 req.json；中文问题 + 报告 ok=false",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_MISSING_FIELD']；fields=['cases']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_MISSING_FIELD', 'E_INVALID_VALUE']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 cases",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct017_4_empty_cases.json",
+        "outputs/ct017_4_empty_cases_req.json",
+        "outputs/ct017_4_empty_cases_req_report.json",
+        "transcripts/ct017_4.txt"
+      ]
+    },
+    {
+      "ct": "CT-017",
+      "name": "缺字段：工况缺 kind（inputs/ct017_5_case_missing_kind.json）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct017_5_case_missing_kind.json --out ... --report ...",
+      "input": "工况缺 kind",
+      "expected": "退出码 2；E_MISSING_FIELD/E_INVALID_VALUE；不写/不覆盖 req.json；中文问题 + 报告 ok=false",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_MISSING_FIELD']；fields=['cases[0].kind']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_MISSING_FIELD', 'E_INVALID_VALUE']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 cases[0].kind",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct017_5_case_missing_kind.json",
+        "outputs/ct017_5_case_missing_kind_req.json",
+        "outputs/ct017_5_case_missing_kind_req_report.json",
+        "transcripts/ct017_5.txt"
+      ]
+    },
+    {
+      "ct": "CT-017",
+      "name": "缺字段：uniform 缺 q（inputs/ct017_6_uniform_no_q.json）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct017_6_uniform_no_q.json --out ... --report ...",
+      "input": "uniform 缺 q",
+      "expected": "退出码 2；E_MISSING_FIELD/E_INVALID_VALUE；不写/不覆盖 req.json；中文问题 + 报告 ok=false",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_MISSING_FIELD']；fields=['cases[0].q']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_MISSING_FIELD', 'E_INVALID_VALUE']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 cases[0].q",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct017_6_uniform_no_q.json",
+        "outputs/ct017_6_uniform_no_q_req.json",
+        "outputs/ct017_6_uniform_no_q_req_report.json",
+        "transcripts/ct017_6.txt"
+      ]
+    },
+    {
+      "ct": "CT-017",
+      "name": "缺字段：point 缺 P/x（inputs/ct017_7_point_no_P_x.json）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct017_7_point_no_P_x.json --out ... --report ...",
+      "input": "point 缺 P/x",
+      "expected": "退出码 2；E_MISSING_FIELD/E_INVALID_VALUE；不写/不覆盖 req.json；中文问题 + 报告 ok=false",
+      "actual": "exit=2；req.json 未改动=True；issues=2；codes=['E_MISSING_FIELD', 'E_MISSING_FIELD']；fields=['cases[0].P', 'cases[0].x']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_MISSING_FIELD', 'E_INVALID_VALUE']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 cases[0].P",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct017_7_point_no_P_x.json",
+        "outputs/ct017_7_point_no_P_x_req.json",
+        "outputs/ct017_7_point_no_P_x_req_report.json",
+        "transcripts/ct017_7.txt"
+      ]
+    },
+    {
+      "ct": "CT-018",
+      "name": "几何/材料越界：L=0（inputs/ct018_1_L0.json）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct018_1_L0.json --out ... --report ...",
+      "input": "L=0",
+      "expected": "退出码 2；E_INVALID_VALUE；字段 bridge.L 报中文原因；不写/不覆盖 req.json",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_INVALID_VALUE']；fields=['bridge.L']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_INVALID_VALUE']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 bridge.L",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct018_1_L0.json",
+        "outputs/ct018_1_L0_req.json",
+        "outputs/ct018_1_L0_req_report.json",
+        "transcripts/ct018_1.txt"
+      ]
+    },
+    {
+      "ct": "CT-018",
+      "name": "几何/材料越界：b=-0.3（inputs/ct018_2_b_neg.json）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct018_2_b_neg.json --out ... --report ...",
+      "input": "b=-0.3",
+      "expected": "退出码 2；E_INVALID_VALUE；字段 bridge.b 报中文原因；不写/不覆盖 req.json",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_INVALID_VALUE']；fields=['bridge.b']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_INVALID_VALUE']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 bridge.b",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct018_2_b_neg.json",
+        "outputs/ct018_2_b_neg_req.json",
+        "outputs/ct018_2_b_neg_req_report.json",
+        "transcripts/ct018_2.txt"
+      ]
+    },
+    {
+      "ct": "CT-018",
+      "name": "几何/材料越界：h=0（inputs/ct018_3_h0.json）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct018_3_h0.json --out ... --report ...",
+      "input": "h=0",
+      "expected": "退出码 2；E_INVALID_VALUE；字段 bridge.h 报中文原因；不写/不覆盖 req.json",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_INVALID_VALUE']；fields=['bridge.h']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_INVALID_VALUE']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 bridge.h",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct018_3_h0.json",
+        "outputs/ct018_3_h0_req.json",
+        "outputs/ct018_3_h0_req_report.json",
+        "transcripts/ct018_3.txt"
+      ]
+    },
+    {
+      "ct": "CT-018",
+      "name": "几何/材料越界：E=0（inputs/ct018_4_E0.json）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct018_4_E0.json --out ... --report ...",
+      "input": "E=0",
+      "expected": "退出码 2；E_INVALID_VALUE；字段 bridge.E 报中文原因；不写/不覆盖 req.json",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_INVALID_VALUE']；fields=['bridge.E']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_INVALID_VALUE']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 bridge.E",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct018_4_E0.json",
+        "outputs/ct018_4_E0_req.json",
+        "outputs/ct018_4_E0_req_report.json",
+        "transcripts/ct018_4.txt"
+      ]
+    },
+    {
+      "ct": "CT-018",
+      "name": "几何/材料越界：nu=0.5（inputs/ct018_5_nu_half.json）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct018_5_nu_half.json --out ... --report ...",
+      "input": "nu=0.5",
+      "expected": "退出码 2；E_INVALID_VALUE；字段 bridge.nu 报中文原因；不写/不覆盖 req.json",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_INVALID_VALUE']；fields=['bridge.nu']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_INVALID_VALUE']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 bridge.nu",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct018_5_nu_half.json",
+        "outputs/ct018_5_nu_half_req.json",
+        "outputs/ct018_5_nu_half_req_report.json",
+        "transcripts/ct018_5.txt"
+      ]
+    },
+    {
+      "ct": "CT-018",
+      "name": "几何/材料越界：nu=-0.1（inputs/ct018_6_nu_neg.json）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct018_6_nu_neg.json --out ... --report ...",
+      "input": "nu=-0.1",
+      "expected": "退出码 2；E_INVALID_VALUE；字段 bridge.nu 报中文原因；不写/不覆盖 req.json",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_INVALID_VALUE']；fields=['bridge.nu']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_INVALID_VALUE']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 bridge.nu",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct018_6_nu_neg.json",
+        "outputs/ct018_6_nu_neg_req.json",
+        "outputs/ct018_6_nu_neg_req_report.json",
+        "transcripts/ct018_6.txt"
+      ]
+    },
+    {
+      "ct": "CT-018",
+      "name": "几何/材料越界：E=\"abc\"（非数值）（inputs/ct018_7_E_text.json）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct018_7_E_text.json --out ... --report ...",
+      "input": "E=\"abc\"（非数值）",
+      "expected": "退出码 2；E_INVALID_VALUE；字段 bridge.E 报中文原因；不写/不覆盖 req.json",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_INVALID_VALUE']；fields=['bridge.E']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_INVALID_VALUE']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 bridge.E",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct018_7_E_text.json",
+        "outputs/ct018_7_E_text_req.json",
+        "outputs/ct018_7_E_text_req_report.json",
+        "transcripts/ct018_7.txt"
+      ]
+    },
+    {
+      "ct": "CT-018",
+      "name": "⑧ 多问题一次列出（examples/spec_invalid_common.json：L=0、b=-0.3、E=0、nu=0.5、q=0、P=-100、x=-1、缺 P/x/id 等）",
+      "cmd": "python ui_params/req_cli.py --spec ui_params/examples/spec_invalid_common.json --out ... --report ...",
+      "input": "spec_invalid_common.json（12 项问题样例）",
+      "expected": "退出码 2；一次列出全部问题（中文 + E_CODE）；不写/不覆盖 req.json",
+      "actual": "exit=2；req.json 未改动=True；issues=12；codes=['E_INVALID_VALUE', 'E_INVALID_VALUE', 'E_MISSING_FIELD', 'E_INVALID_VALUE', 'E_INVALID_VALUE', 'E_INVALID_VALUE', 'E_INVALID_VALUE', 'E_INVALID_VALUE', 'E_INVALID_LOAD_X', 'E_MISSING_FIELD', 'E_MISSING_FIELD', 'E_MISSING_FIELD']；fields=['bridge.L', 'bridge.b', 'bridge.h', 'bridge.E', 'bridge.nu', 'cases[0].q', 'cases[1].id', 'cases[1].P', 'cases[1].x', 'cases[2].x', 'cases[3].P', 'cases[4].id']；共 12 项",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_INVALID_VALUE', 'E_MISSING_FIELD', 'E_UNSUPPORTED_TYPE', 'E_INVALID_LOAD_X']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "一次列出多项问题（issues≥5）",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "outputs/ct018_8_req.json",
+        "outputs/ct018_8_req_report.json",
+        "transcripts/ct018_8.txt"
+      ]
+    },
+    {
+      "ct": "CT-019",
+      "name": "荷载/位置越界：q=0（inputs/ct019_1_q0.json）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct019_1_q0.json --out ... --report ...",
+      "input": "q=0",
+      "expected": "退出码 2；E_INVALID_VALUE；字段 cases[0].q 报中文原因；不写/不覆盖 req.json",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_INVALID_VALUE']；fields=['cases[0].q']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_INVALID_VALUE']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 cases[0].q",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct019_1_q0.json",
+        "outputs/ct019_1_q0_req.json",
+        "outputs/ct019_1_q0_req_report.json",
+        "transcripts/ct019_1.txt"
+      ]
+    },
+    {
+      "ct": "CT-019",
+      "name": "荷载/位置越界：q=-5000（inputs/ct019_2_q_neg.json）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct019_2_q_neg.json --out ... --report ...",
+      "input": "q=-5000",
+      "expected": "退出码 2；E_INVALID_VALUE；字段 cases[0].q 报中文原因；不写/不覆盖 req.json",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_INVALID_VALUE']；fields=['cases[0].q']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_INVALID_VALUE']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 cases[0].q",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct019_2_q_neg.json",
+        "outputs/ct019_2_q_neg_req.json",
+        "outputs/ct019_2_q_neg_req_report.json",
+        "transcripts/ct019_2.txt"
+      ]
+    },
+    {
+      "ct": "CT-019",
+      "name": "荷载/位置越界：P=0（inputs/ct019_3_P0.json）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct019_3_P0.json --out ... --report ...",
+      "input": "P=0",
+      "expected": "退出码 2；E_INVALID_VALUE；字段 cases[0].P 报中文原因；不写/不覆盖 req.json",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_INVALID_VALUE']；fields=['cases[0].P']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_INVALID_VALUE']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 cases[0].P",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct019_3_P0.json",
+        "outputs/ct019_3_P0_req.json",
+        "outputs/ct019_3_P0_req_report.json",
+        "transcripts/ct019_3.txt"
+      ]
+    },
+    {
+      "ct": "CT-019",
+      "name": "荷载/位置越界：P=-100（inputs/ct019_4_P_neg.json）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct019_4_P_neg.json --out ... --report ...",
+      "input": "P=-100",
+      "expected": "退出码 2；E_INVALID_VALUE；字段 cases[0].P 报中文原因；不写/不覆盖 req.json",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_INVALID_VALUE']；fields=['cases[0].P']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_INVALID_VALUE']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 cases[0].P",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct019_4_P_neg.json",
+        "outputs/ct019_4_P_neg_req.json",
+        "outputs/ct019_4_P_neg_req_report.json",
+        "transcripts/ct019_4.txt"
+      ]
+    },
+    {
+      "ct": "CT-019",
+      "name": "荷载/位置越界：x=-1（inputs/ct019_5_x_neg.json）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct019_5_x_neg.json --out ... --report ...",
+      "input": "x=-1",
+      "expected": "退出码 2；E_INVALID_LOAD_X；字段 cases[0].x 报中文原因；不写/不覆盖 req.json",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_INVALID_LOAD_X']；fields=['cases[0].x']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_INVALID_LOAD_X']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 cases[0].x",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct019_5_x_neg.json",
+        "outputs/ct019_5_x_neg_req.json",
+        "outputs/ct019_5_x_neg_req_report.json",
+        "transcripts/ct019_5.txt"
+      ]
+    },
+    {
+      "ct": "CT-019",
+      "name": "荷载/位置越界：x=25（L=20）（inputs/ct019_6_x_over.json）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct019_6_x_over.json --out ... --report ...",
+      "input": "x=25（L=20）",
+      "expected": "退出码 2；E_INVALID_LOAD_X；字段 cases[0].x 报中文原因；不写/不覆盖 req.json",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_INVALID_LOAD_X']；fields=['cases[0].x']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_INVALID_LOAD_X']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 cases[0].x",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct019_6_x_over.json",
+        "outputs/ct019_6_x_over_req.json",
+        "outputs/ct019_6_x_over_req_report.json",
+        "transcripts/ct019_6.txt"
+      ]
+    },
+    {
+      "ct": "CT-020",
+      "name": "① 重复 id（两条 LC1）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct020_1_dup_id.json --out ... --report ...",
+      "input": "两条工况 id 均为 LC1",
+      "expected": "退出码 2；E_INVALID_VALUE 指向 cases[1].id；不写/不覆盖 req.json",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_INVALID_VALUE']；fields=['cases[1].id']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_INVALID_VALUE']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 cases[1].id",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct020_1_dup_id.json",
+        "outputs/ct020_1_req_report.json",
+        "transcripts/ct020_1.txt"
+      ]
+    },
+    {
+      "ct": "CT-020",
+      "name": "② 非法 id：id=\"bad id\"（含空格）（inputs/ct020_2_bad_id_space.json）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct020_2_bad_id_space.json --out ... --report ...",
+      "input": "id=\"bad id\"（含空格）",
+      "expected": "退出码 2；E_INVALID_VALUE 指向 cases[0].id；不写/不覆盖 req.json",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_INVALID_VALUE']；fields=['cases[0].id']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_INVALID_VALUE']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 cases[0].id",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct020_2_bad_id_space.json",
+        "outputs/ct020_2_bad_id_space_req_report.json",
+        "transcripts/ct020_2a.txt"
+      ]
+    },
+    {
+      "ct": "CT-020",
+      "name": "② 非法 id：id 17 位（超 16 位上限）（inputs/ct020_3_bad_id_len.json）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct020_3_bad_id_len.json --out ... --report ...",
+      "input": "id 17 位（超 16 位上限）",
+      "expected": "退出码 2；E_INVALID_VALUE 指向 cases[0].id；不写/不覆盖 req.json",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_INVALID_VALUE']；fields=['cases[0].id']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_INVALID_VALUE']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 cases[0].id",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct020_3_bad_id_len.json",
+        "outputs/ct020_3_bad_id_len_req_report.json",
+        "transcripts/ct020_2b.txt"
+      ]
+    },
+    {
+      "ct": "CT-020",
+      "name": "② 非法 id：id=\"LC1\\n\"（尾部换行）（inputs/ct020_4_bad_id_newline.json）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct020_4_bad_id_newline.json --out ... --report ...",
+      "input": "id=\"LC1\\n\"（尾部换行）",
+      "expected": "退出码 2；E_INVALID_VALUE 指向 cases[0].id；不写/不覆盖 req.json",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_INVALID_VALUE']；fields=['cases[0].id']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_INVALID_VALUE']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 cases[0].id",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct020_4_bad_id_newline.json",
+        "outputs/ct020_4_bad_id_newline_req_report.json",
+        "transcripts/ct020_2c.txt"
+      ]
+    },
+    {
+      "ct": "CT-020",
+      "name": "③ --form-spec 元数据（键/选项/约束）",
+      "cmd": "python ui_params/req_cli.py --form-spec",
+      "input": "无输入",
+      "expected": "退出码 0；合法 JSON；bridge_types 3（continuous 置灰）、case_kinds 2、solver_methods 2、limits 5~10001/101、id 1~16、0≤nu<0.5",
+      "actual": "exit=0；bridge_types=3；case_kinds=2；solver_methods=2；solver_limits={'n_points_min': 5, 'n_points_max': 10001, 'n_points_default': 101, 'method_default': 'analytic'}",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 0 且 stdout 为合法 JSON",
+          "ok": true
+        },
+        {
+          "desc": "bridge_types 3 项且连续梁 enabled=false",
+          "ok": true
+        },
+        {
+          "desc": "case_kinds 2 项（uniform/point）",
+          "ok": true
+        },
+        {
+          "desc": "solver_methods 2 项（analytic/beam_fem）",
+          "ok": true
+        },
+        {
+          "desc": "solver_limits 5~10001 默认 101",
+          "ok": true
+        },
+        {
+          "desc": "numeric_limits：id 1~16、nu [0, 0.5)",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "transcripts/ct020_3_form_spec.txt"
+      ]
+    },
+    {
+      "ct": "CT-020",
+      "name": "④ --case-map 显示名映射与无 name 回退",
+      "cmd": "python ui_params/req_cli.py --case-map outputs/ct016_1_req.json（及 ct016_2_req.json）",
+      "input": "ct016_1（LC1/LC2 有 name）、ct016_2（LC1 无 name）",
+      "expected": "退出码 0；LC1→全跨均布、LC2→跨中集中力；无 name 回退 id",
+      "actual": "exit=0；case_map={'LC1': '全跨均布', 'LC2': '跨中集中力'}；回退={'LC1': 'LC1'}",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 0 且输出合法 JSON",
+          "ok": true
+        },
+        {
+          "desc": "LC1→全跨均布、LC2→跨中集中力",
+          "ok": true
+        },
+        {
+          "desc": "无 name 工况回退为 id（LC1→LC1）",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "transcripts/ct020_4_case_map.txt",
+        "transcripts/ct020_4_case_map_fallback.txt"
+      ]
+    },
+    {
+      "ct": "CT-020",
+      "name": "⑤ 桥型 continuous（v1.1 预留）",
+      "cmd": "python ui_params/req_cli.py --spec inputs/ct020_5_continuous.json --out ... --report ...",
+      "input": "bridge.type=continuous",
+      "expected": "退出码 2；E_UNSUPPORTED_TYPE；不写/不覆盖 req.json",
+      "actual": "exit=2；req.json 未改动=True；issues=1；codes=['E_UNSUPPORTED_TYPE']；fields=['bridge.type']",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "退出码 2",
+          "ok": true
+        },
+        {
+          "desc": "不写/不覆盖 req.json",
+          "ok": true
+        },
+        {
+          "desc": "报告 ok=false 且 issues 非空",
+          "ok": true
+        },
+        {
+          "desc": "错误码属于期望集合 ['E_UNSUPPORTED_TYPE']",
+          "ok": true
+        },
+        {
+          "desc": "提示为中文且含 [E_ 错误码",
+          "ok": true
+        },
+        {
+          "desc": "issues 含字段 bridge.type",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "inputs/ct020_5_continuous.json",
+        "outputs/ct020_5_req_report.json",
+        "transcripts/ct020_5.txt"
+      ]
+    },
+    {
+      "ct": "CT-020",
+      "name": "⑥ Web/表单行为（param_ui.py：bootstrap/页面/校验/导出）",
+      "cmd": "python ui_params/param_ui.py --port 8792 --no-browser；GET /api/bootstrap、GET /、POST /api/validate（合法/非法）、POST /api/export（非法/合法）",
+      "input": "合法：简支 L=20 q=10000；非法①：L=-5、nu=0.5、id=\"bad id\"、P=0、x=25（L 无效时 x 检查不展开）；非法②：仅 x=25>L（L=20、P=100000）",
+      "expected": "bootstrap 200；页面含表单；合法校验 ok=true；非法① 4 项中文逐项；非法② 单独报 E_INVALID_LOAD_X；非法导出不写文件；合法导出写出合法 req.json",
+      "actual": "bootstrap=200；index=200；validate(合法).ok=True；validate(非法①).ok=False issues=4 codes=['E_INVALID_VALUE', 'E_INVALID_VALUE', 'E_INVALID_VALUE', 'E_INVALID_VALUE']；validate(非法② x越界).ok=False codes=['E_INVALID_LOAD_X']；export(非法).ok=False 文件存在=False；export(合法).ok=True 文件存在=True",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "desc": "服务启动成功，/api/bootstrap 200 且含 bridge_fields/presets",
+          "ok": true
+        },
+        {
+          "desc": "GET / 200 且页面含中文表单文案",
+          "ok": true
+        },
+        {
+          "desc": "POST /api/validate 合法 → ok=true、issues=[]、req 非空",
+          "ok": true
+        },
+        {
+          "desc": "POST /api/validate 非法 → ok=false、4 项问题（L/nu/id/P）中文",
+          "ok": true
+        },
+        {
+          "desc": "POST /api/validate 仅 x=25>L（L=20 有效）→ ok=false、E_INVALID_LOAD_X 指向 cases[0].x",
+          "ok": true
+        },
+        {
+          "desc": "POST /api/export 非法 → ok=false 且不写文件",
+          "ok": true
+        },
+        {
+          "desc": "POST /api/export 合法 → ok=true、写出 req.json、内容为合法请求（schema_version=1.0）",
+          "ok": true
+        }
+      ],
+      "evidence": [
+        "transcripts/ct020_6_web.json",
+        "outputs/ct020_6_web_export.json"
+      ]
+    }
+  ]
+}

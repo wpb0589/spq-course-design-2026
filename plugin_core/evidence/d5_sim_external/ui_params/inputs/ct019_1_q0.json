@@ -1,0 +1,17 @@
+{
+  "bridge": {
+    "type": "simply_supported",
+    "L": 20.0,
+    "b": 0.3,
+    "h": 0.8,
+    "E": 30000000000.0,
+    "nu": 0.2
+  },
+  "cases": [
+    {
+      "id": "LC1",
+      "kind": "uniform",
+      "q": 0
+    }
+  ]
+}

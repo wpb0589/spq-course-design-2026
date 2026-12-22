@@ -1,0 +1,1155 @@
+{
+  "generated_at": "2026-12-22 14:40:32",
+  "label": "main@448e079",
+  "label_source": "manual",
+  "args": [
+    "--repeat",
+    "3",
+    "--all-suites",
+    "--label",
+    "main@448e079",
+    "--out",
+    "plugin_core/evidence/d5_regression/d5_regression_report.json",
+    "--md",
+    "plugin_core/evidence/d5_regression/d5_regression_report.md"
+  ],
+  "environment": {
+    "python": "3.13.14",
+    "platform": "Windows 11",
+    "git": {
+      "branch": "main",
+      "commit": "448e079",
+      "tag": "",
+      "dirty": false,
+      "describe": "v1.0-39-g448e079"
+    }
+  },
+  "tests": {
+    "total": 60,
+    "counts": {
+      "passed": 60,
+      "failed": 0,
+      "error": 0,
+      "skipped": 0,
+      "expected_failure": 0,
+      "unexpected_success": 0
+    },
+    "passed_rate": 1.0,
+    "passed_rate_basis": "passed / total（skipped、expected_failure 不计为通过）",
+    "ok": true,
+    "elapsed_s": 17.021,
+    "output_tail": [
+      "Ran 60 tests in 17.021s",
+      "",
+      "OK"
+    ],
+    "records": [
+      {
+        "id": "test_contract.TestBeamFem.test_fem_arrays_shape_and_sigma",
+        "class": "TestBeamFem",
+        "name": "test_fem_arrays_shape_and_sigma",
+        "doc": "FEM：x/M/V/w/sigma 数组长度等于 n_points、x 等距含端点、sigma = M/W。",
+        "status": "passed",
+        "ms": 221.504
+      },
+      {
+        "id": "test_contract.TestBeamFem.test_fem_cantilever_uniform_matches_oracle",
+        "class": "TestBeamFem",
+        "name": "test_fem_cantilever_uniform_matches_oracle",
+        "doc": "FEM：悬臂全跨均布极值应与 oracle 一致。",
+        "status": "passed",
+        "ms": 206.934
+      },
+      {
+        "id": "test_contract.TestBeamFem.test_fem_consistent_with_analytic",
+        "class": "TestBeamFem",
+        "name": "test_fem_consistent_with_analytic",
+        "doc": "FEM 与 analytic 在同一采样网格上的数组应一致（相对误差 ≤ 1e-4）。",
+        "status": "passed",
+        "ms": 389.82
+      },
+      {
+        "id": "test_contract.TestBeamFem.test_fem_convergence_fields_and_order",
+        "class": "TestBeamFem",
+        "name": "test_fem_convergence_fields_and_order",
+        "doc": "FEM：meta.convergence 含 2/4/8/16/32/64 单元，V-001 挠度误差随加密单调下降且阶数≈4。",
+        "status": "passed",
+        "ms": 197.689
+      },
+      {
+        "id": "test_contract.TestBeamFem.test_fem_error_handling_matches_analytic",
+        "class": "TestBeamFem",
+        "name": "test_fem_error_handling_matches_analytic",
+        "doc": "FEM 下输入校验语义不变：continuous → E_UNSUPPORTED_TYPE；越界 x → E_INVALID_LOAD_X；退出码 2。",
+        "status": "passed",
+        "ms": 379.961
+      },
+      {
+        "id": "test_contract.TestBeamFem.test_fem_error_meta",
+        "class": "TestBeamFem",
+        "name": "test_fem_error_meta",
+        "doc": "FEM：meta.error 字段齐全且相对解析参考解的误差在合理量级。",
+        "status": "passed",
+        "ms": 195.736
+      },
+      {
+        "id": "test_contract.TestBeamFem.test_fem_load_near_node_fallback",
+        "class": "TestBeamFem",
+        "name": "test_fem_load_near_node_fallback",
+        "doc": "FEM：集中力距节点极近（10.01 m，<5% 单元长）走一致等效节点力分支，仍应满足精度。",
+        "status": "passed",
+        "ms": 196.519
+      },
+      {
+        "id": "test_contract.TestBeamFem.test_fem_n_points_boundaries",
+        "class": "TestBeamFem",
+        "name": "test_fem_n_points_boundaries",
+        "doc": "FEM：n_points=5 与 10001 两个边界都应成功且数组长度一致。",
+        "status": "passed",
+        "ms": 466.804
+      },
+      {
+        "id": "test_contract.TestBeamFem.test_fem_offcenter_point_matches_oracle",
+        "class": "TestBeamFem",
+        "name": "test_fem_offcenter_point_matches_oracle",
+        "doc": "FEM：偏心集中力（a=4 m，节点不在默认网格上需插点）极值应与 oracle 一致。",
+        "status": "passed",
+        "ms": 221.585
+      },
+      {
+        "id": "test_contract.TestBeamFem.test_fem_v001_uniform_matches_oracle",
+        "class": "TestBeamFem",
+        "name": "test_fem_v001_uniform_matches_oracle",
+        "doc": "FEM：简支全跨均布（V-001）极值应与 oracle 一致。",
+        "status": "passed",
+        "ms": 194.315
+      },
+      {
+        "id": "test_contract.TestBeamFem.test_fem_v002_midpoint_matches_oracle",
+        "class": "TestBeamFem",
+        "name": "test_fem_v002_midpoint_matches_oracle",
+        "doc": "FEM：简支跨中集中力（V-002）极值应与 oracle 一致。",
+        "status": "passed",
+        "ms": 202.377
+      },
+      {
+        "id": "test_contract.TestBeamFem.test_fem_v003_cantilever_tip_matches_oracle",
+        "class": "TestBeamFem",
+        "name": "test_fem_v003_cantilever_tip_matches_oracle",
+        "doc": "FEM：悬臂自由端集中力（V-003）极值应与 oracle 一致。",
+        "status": "passed",
+        "ms": 196.776
+      },
+      {
+        "id": "test_contract.TestBoundaryValues.test_bridge_dimensions_non_positive",
+        "class": "TestBoundaryValues",
+        "name": "test_bridge_dimensions_non_positive",
+        "doc": "L / b / h / E ≤ 0 均为全局 E_INVALID_VALUE，退出码 2。",
+        "status": "passed",
+        "ms": 1539.988
+      },
+      {
+        "id": "test_contract.TestBoundaryValues.test_cases_empty",
+        "class": "TestBoundaryValues",
+        "name": "test_cases_empty",
+        "doc": "cases 为空数组：全局 E_MISSING_FIELD，退出码 2。",
+        "status": "passed",
+        "ms": 190.057
+      },
+      {
+        "id": "test_contract.TestBoundaryValues.test_cases_key_missing",
+        "class": "TestBoundaryValues",
+        "name": "test_cases_key_missing",
+        "doc": "缺少 cases 键：E_MISSING_FIELD，退出码 2。",
+        "status": "passed",
+        "ms": 189.144
+      },
+      {
+        "id": "test_contract.TestBoundaryValues.test_duplicate_case_id",
+        "class": "TestBoundaryValues",
+        "name": "test_duplicate_case_id",
+        "doc": "工况 id 重复：第二个工况 E_INVALID_VALUE，退出码 2，第一个仍成功。",
+        "status": "passed",
+        "ms": 389.165
+      },
+      {
+        "id": "test_contract.TestBoundaryValues.test_invalid_case_id_format",
+        "class": "TestBoundaryValues",
+        "name": "test_invalid_case_id_format",
+        "doc": "工况 id 非法（超长/含空格）应报 E_INVALID_VALUE。",
+        "status": "passed",
+        "ms": 585.776
+      },
+      {
+        "id": "test_contract.TestBoundaryValues.test_missing_load_fields",
+        "class": "TestBoundaryValues",
+        "name": "test_missing_load_fields",
+        "doc": "缺荷载字段：uniform 缺 q、point 缺 P 为 E_INVALID_VALUE；point 缺 x 为 E_INVALID_LOAD_X。",
+        "status": "passed",
+        "ms": 583.417
+      },
+      {
+        "id": "test_contract.TestBoundaryValues.test_n_points_out_of_range",
+        "class": "TestBoundaryValues",
+        "name": "test_n_points_out_of_range",
+        "doc": "n_points 越界（4 / 10002）：全局 E_INVALID_VALUE，退出码 2。",
+        "status": "passed",
+        "ms": 591.269
+      },
+      {
+        "id": "test_contract.TestBoundaryValues.test_non_numeric_or_bool_bridge_values",
+        "class": "TestBoundaryValues",
+        "name": "test_non_numeric_or_bool_bridge_values",
+        "doc": "非数值 / 布尔值冒充数值（true）应被拒绝：E_INVALID_VALUE。",
+        "status": "passed",
+        "ms": 826.744
+      },
+      {
+        "id": "test_contract.TestBoundaryValues.test_nu_may_be_omitted",
+        "class": "TestBoundaryValues",
+        "name": "test_nu_may_be_omitted",
+        "doc": "nu 为可选字段：省略后仍应正常计算。",
+        "status": "passed",
+        "ms": 192.97
+      },
+      {
+        "id": "test_contract.TestBoundaryValues.test_nu_out_of_range",
+        "class": "TestBoundaryValues",
+        "name": "test_nu_out_of_range",
+        "doc": "nu 必须满足 0 <= nu < 0.5。",
+        "status": "passed",
+        "ms": 582.494
+      },
+      {
+        "id": "test_contract.TestBoundaryValues.test_point_at_supports_is_valid",
+        "class": "TestBoundaryValues",
+        "name": "test_point_at_supports_is_valid",
+        "doc": "x = 0 与 x = L 是闭区间端点，应合法：荷载直接传入支座，梁内零内力。",
+        "status": "passed",
+        "ms": 412.091
+      },
+      {
+        "id": "test_contract.TestBoundaryValues.test_point_load_P_non_positive",
+        "class": "TestBoundaryValues",
+        "name": "test_point_load_P_non_positive",
+        "doc": "集中力 P ≤ 0：工况级 E_INVALID_VALUE，退出码 2。",
+        "status": "passed",
+        "ms": 389.553
+      },
+      {
+        "id": "test_contract.TestBoundaryValues.test_point_x_above_L",
+        "class": "TestBoundaryValues",
+        "name": "test_point_x_above_L",
+        "doc": "集中力位置 x > L：E_INVALID_LOAD_X，退出码 2（含刚好超出 1e-6 的边界）。",
+        "status": "passed",
+        "ms": 570.052
+      },
+      {
+        "id": "test_contract.TestBoundaryValues.test_point_x_negative",
+        "class": "TestBoundaryValues",
+        "name": "test_point_x_negative",
+        "doc": "集中力位置 x < 0：E_INVALID_LOAD_X，退出码 2。",
+        "status": "passed",
+        "ms": 211.114
+      },
+      {
+        "id": "test_contract.TestBoundaryValues.test_uniform_load_q_non_positive",
+        "class": "TestBoundaryValues",
+        "name": "test_uniform_load_q_non_positive",
+        "doc": "均布荷载 q ≤ 0：工况级 E_INVALID_VALUE，退出码 2。",
+        "status": "passed",
+        "ms": 425.276
+      },
+      {
+        "id": "test_contract.TestBoundaryValues.test_unknown_kind_and_method",
+        "class": "TestBoundaryValues",
+        "name": "test_unknown_kind_and_method",
+        "doc": "未知工况类型 / 未知求解方法：E_INVALID_VALUE，退出码 2。",
+        "status": "passed",
+        "ms": 383.41
+      },
+      {
+        "id": "test_contract.TestCli.test_success_exit_code_zero",
+        "class": "TestCli",
+        "name": "test_success_exit_code_zero",
+        "doc": "全部工况成功时顶层 ok=true、退出码 0。",
+        "status": "passed",
+        "ms": 187.396
+      },
+      {
+        "id": "test_contract.TestCli.test_unwritable_output_returns_3",
+        "class": "TestCli",
+        "name": "test_unwritable_output_returns_3",
+        "doc": "无法写出结果文件（输出目录不存在）：退出码 3，进程不崩溃。",
+        "status": "passed",
+        "ms": 184.4
+      },
+      {
+        "id": "test_contract.TestCli.test_vtk_output",
+        "class": "TestCli",
+        "name": "test_vtk_output",
+        "doc": "--vtk 输出可选的线网格 VTK，含 w 标量场。",
+        "status": "passed",
+        "ms": 192.245
+      },
+      {
+        "id": "test_contract.TestExceptions.test_bad_json",
+        "class": "TestExceptions",
+        "name": "test_bad_json",
+        "doc": "JSON 语法错误：按契约应 E_INVALID_JSON / 顶层 ok=false / 退出码 2。",
+        "status": "passed",
+        "ms": 200.431
+      },
+      {
+        "id": "test_contract.TestExceptions.test_continuous_not_supported_yet",
+        "class": "TestExceptions",
+        "name": "test_continuous_not_supported_yet",
+        "doc": "连续梁（continuous）为 v1.1 预留：返回 E_UNSUPPORTED_TYPE，退出码 2。",
+        "status": "passed",
+        "ms": 189.914
+      },
+      {
+        "id": "test_contract.TestExceptions.test_input_file_missing",
+        "class": "TestExceptions",
+        "name": "test_input_file_missing",
+        "doc": "请求文件不存在：不崩溃、写顶层错误、退出码 2。",
+        "status": "passed",
+        "ms": 190.106
+      },
+      {
+        "id": "test_contract.TestExceptions.test_missing_bridge",
+        "class": "TestExceptions",
+        "name": "test_missing_bridge",
+        "doc": "缺少 bridge：E_MISSING_FIELD，退出码 2。",
+        "status": "passed",
+        "ms": 189.23
+      },
+      {
+        "id": "test_contract.TestExceptions.test_missing_required_bridge_field",
+        "class": "TestExceptions",
+        "name": "test_missing_required_bridge_field",
+        "doc": "bridge 缺少必填字段（L/b/h/E 逐一）：E_MISSING_FIELD。",
+        "status": "passed",
+        "ms": 757.806
+      },
+      {
+        "id": "test_contract.TestExceptions.test_missing_schema_version",
+        "class": "TestExceptions",
+        "name": "test_missing_schema_version",
+        "doc": "缺少 schema_version：E_INVALID_VALUE，退出码 2。",
+        "status": "passed",
+        "ms": 187.343
+      },
+      {
+        "id": "test_contract.TestExceptions.test_partial_failure_keeps_good_case",
+        "class": "TestExceptions",
+        "name": "test_partial_failure_keeps_good_case",
+        "doc": "两个工况中第二个越界失败：第一个仍成功，整体 ok=false，退出码 2。",
+        "status": "passed",
+        "ms": 186.376
+      },
+      {
+        "id": "test_contract.TestExceptions.test_partial_failure_multiple_cases_continue",
+        "class": "TestExceptions",
+        "name": "test_partial_failure_multiple_cases_continue",
+        "doc": "三个工况中两端成功、中间失败：仍全部处理且退出码 2。",
+        "status": "passed",
+        "ms": 190.598
+      },
+      {
+        "id": "test_contract.TestExceptions.test_top_level_not_object",
+        "class": "TestExceptions",
+        "name": "test_top_level_not_object",
+        "doc": "顶层是 JSON 数组而非对象：E_INVALID_JSON，退出码 2。",
+        "status": "passed",
+        "ms": 189.713
+      },
+      {
+        "id": "test_contract.TestExceptions.test_wrong_schema_version",
+        "class": "TestExceptions",
+        "name": "test_wrong_schema_version",
+        "doc": "schema_version 非 1.0：E_INVALID_VALUE，退出码 2。",
+        "status": "passed",
+        "ms": 191.054
+      },
+      {
+        "id": "test_contract.TestFixtures.test_fixture_pair_matches_solver",
+        "class": "TestFixtures",
+        "name": "test_fixture_pair_matches_solver",
+        "doc": "fixtures 成对样例与 solve.py 实跑结果一致（忽略 meta.elapsed_ms）。",
+        "status": "passed",
+        "ms": 432.06
+      },
+      {
+        "id": "test_contract.TestFixtures.test_result_arrays_shape",
+        "class": "TestFixtures",
+        "name": "test_result_arrays_shape",
+        "doc": "样例结果数组长度/端点/极值字段集合符合契约。",
+        "status": "passed",
+        "ms": 0.304
+      },
+      {
+        "id": "test_report_export.TestReportExport.test_default_label_prefers_exact_tag",
+        "class": "TestReportExport",
+        "name": "test_default_label_prefers_exact_tag",
+        "doc": "有精确 tag 用 tag；无 tag 回退 分支@提交；dirty 追加 -dirty。",
+        "status": "passed",
+        "ms": 0.026
+      },
+      {
+        "id": "test_report_export.TestReportExport.test_passed_rate_excludes_skipped_and_expected_failure",
+        "class": "TestReportExport",
+        "name": "test_passed_rate_excludes_skipped_and_expected_failure",
+        "doc": "T4-03：通过率 = passed / total，跳过与预期失败不计为通过；OK 判定只看失败/错误/意外通过。",
+        "status": "passed",
+        "ms": 0.059
+      },
+      {
+        "id": "test_report_export.TestReportExport.test_render_md_command_line_and_label_source",
+        "class": "TestReportExport",
+        "name": "test_render_md_command_line_and_label_source",
+        "doc": "T4-04：报告记录实际参数 args 与 label_source，Markdown 渲染实际命令行与标签来源。",
+        "status": "passed",
+        "ms": 0.149
+      },
+      {
+        "id": "test_report_export.TestReportExport.test_render_md_env_line_uses_tag_when_exact_match",
+        "class": "TestReportExport",
+        "name": "test_render_md_env_line_uses_tag_when_exact_match",
+        "doc": "精确 tag 匹配时环境行写 `git <tag> @ <commit>`，不再显示特性分支名；无 tag 时保持分支@提交。",
+        "status": "passed",
+        "ms": 0.07
+      },
+      {
+        "id": "test_report_export.TestReportExport.test_render_md_other_suites_counts_and_footnote",
+        "class": "TestReportExport",
+        "name": "test_render_md_other_suites_counts_and_footnote",
+        "doc": "未传 --all-suites 时给出 tests 套件口径脚注；传入时列出另两套件实跑计数与全量合计。",
+        "status": "passed",
+        "ms": 0.034
+      },
+      {
+        "id": "test_report_export.TestReportExport.test_render_md_other_suites_failure_output_and_retry_note",
+        "class": "TestReportExport",
+        "name": "test_render_md_other_suites_failure_output_and_retry_note",
+        "doc": "R-033：全量回归表标注重试结果，失败子套件输出尾部在 Markdown 中可见。",
+        "status": "passed",
+        "ms": 0.037
+      },
+      {
+        "id": "test_report_export.TestReportExport.test_run_other_suites_retry_and_output_tail",
+        "class": "TestReportExport",
+        "name": "test_run_other_suites_retry_and_output_tail",
+        "doc": "R-033：子套件失败时自动重跑 1 次并记录 retried/first_returncode，仍失败保留输出尾部；成功路径不重试。",
+        "status": "passed",
+        "ms": 0.388
+      },
+      {
+        "id": "test_contract.TestTheory.test_n_points_boundaries",
+        "class": "TestTheory",
+        "name": "test_n_points_boundaries",
+        "doc": "n_points 合法上下界 5 与 10001 均应被接受，数组长度一致。",
+        "status": "passed",
+        "ms": 436.245
+      },
+      {
+        "id": "test_contract.TestTheory.test_offcenter_point_load",
+        "class": "TestTheory",
+        "name": "test_offcenter_point_load",
+        "doc": "非跨中集中力：a=4 m，核对特征弯矩与反力。",
+        "status": "passed",
+        "ms": 213.165
+      },
+      {
+        "id": "test_contract.TestTheory.test_offcenter_right_half_via_oracle",
+        "class": "TestTheory",
+        "name": "test_offcenter_right_half_via_oracle",
+        "doc": "集中力位于右半跨（a > L/2）时，oracle 与求解器一致。",
+        "status": "passed",
+        "ms": 202.552
+      },
+      {
+        "id": "test_contract.TestTheory.test_sigma_equals_M_over_W_elementwise",
+        "class": "TestTheory",
+        "name": "test_sigma_equals_M_over_W_elementwise",
+        "doc": "逐点校验 sigma = M / W，验证截面应力换算的一致性。",
+        "status": "passed",
+        "ms": 191.755
+      },
+      {
+        "id": "test_contract.TestTheory.test_v001_simple_uniform",
+        "class": "TestTheory",
+        "name": "test_v001_simple_uniform",
+        "doc": "V-001 简支梁全跨均布：M=qL²/8、w=5qL⁴/(384EI)、V=±qL/2、σ=M/W。",
+        "status": "passed",
+        "ms": 188.13
+      },
+      {
+        "id": "test_contract.TestTheory.test_v001_via_independent_oracle",
+        "class": "TestTheory",
+        "name": "test_v001_via_independent_oracle",
+        "doc": "用独立 oracle 交叉校验简支均布（几何不同于基线）。",
+        "status": "passed",
+        "ms": 189.14
+      },
+      {
+        "id": "test_contract.TestTheory.test_v002_simple_midpoint",
+        "class": "TestTheory",
+        "name": "test_v002_simple_midpoint",
+        "doc": "V-002 简支梁跨中集中力：M=PL/4、w=PL³/(48EI)，极值位置在跨中。",
+        "status": "passed",
+        "ms": 217.419
+      },
+      {
+        "id": "test_contract.TestTheory.test_v002_via_independent_oracle",
+        "class": "TestTheory",
+        "name": "test_v002_via_independent_oracle",
+        "doc": "独立 oracle 校验简支跨中集中力。",
+        "status": "passed",
+        "ms": 192.244
+      },
+      {
+        "id": "test_contract.TestTheory.test_v003_and_cantilever_uniform_via_oracle",
+        "class": "TestTheory",
+        "name": "test_v003_and_cantilever_uniform_via_oracle",
+        "doc": "V-003 与悬臂均布两种工况都用独立 oracle 校验。",
+        "status": "passed",
+        "ms": 390.564
+      },
+      {
+        "id": "test_contract.TestTheory.test_v003_cantilever_tip",
+        "class": "TestTheory",
+        "name": "test_v003_cantilever_tip",
+        "doc": "V-003 悬臂梁自由端集中力：M_fixed=-PL、w_free=PL³/(3EI)、σ=abs(M)/W。",
+        "status": "passed",
+        "ms": 196.186
+      }
+    ]
+  },
+  "theory": [
+    {
+      "id": "V-001",
+      "name": "简支梁全跨均布 q",
+      "method": "analytic",
+      "returncode": 0,
+      "ok": true,
+      "solver": "analytic-stub-v0",
+      "expected": {
+        "M_max": 500000.0,
+        "M_min": 0.0,
+        "w_max": 0.0542534722222222,
+        "V_max": 100000.0,
+        "V_min": -100000.0,
+        "sigma_max": 15624999.999999996
+      },
+      "got": {
+        "M_max": 500000.0,
+        "M_min": 0.0,
+        "w_max": 0.054253472222,
+        "V_max": 100000.0,
+        "V_min": -100000.0,
+        "sigma_max": 15624999.999999996
+      },
+      "rel_err": {
+        "M_max": 0.0,
+        "M_min": null,
+        "w_max": 4.0956678049042254e-12,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "sigma_max": 0.0
+      },
+      "abs_err": {
+        "M_max": 0.0,
+        "M_min": 0.0,
+        "w_max": 2.2220419948482117e-13,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "sigma_max": 0.0
+      }
+    },
+    {
+      "id": "V-001",
+      "name": "简支梁全跨均布 q",
+      "method": "beam_fem",
+      "returncode": 0,
+      "ok": true,
+      "solver": "beam-fem-eb2-v1",
+      "expected": {
+        "M_max": 500000.0,
+        "M_min": 0.0,
+        "w_max": 0.0542534722222222,
+        "V_max": 100000.0,
+        "V_min": -100000.0,
+        "sigma_max": 15624999.999999996
+      },
+      "got": {
+        "M_max": 500000.00000170124,
+        "M_min": -1.667e-09,
+        "w_max": 0.054253472222,
+        "V_max": 100000.0000004184,
+        "V_min": -100000.0000001652,
+        "sigma_max": 15625000.00005316
+      },
+      "rel_err": {
+        "M_max": 3.4024706110358238e-12,
+        "M_min": null,
+        "w_max": 4.0956678049042254e-12,
+        "V_max": 4.183966666460037e-12,
+        "V_min": 1.651933416724205e-12,
+        "sigma_max": 3.402471542358399e-12
+      },
+      "abs_err": {
+        "M_max": 1.701235305517912e-06,
+        "M_min": 1.667e-09,
+        "w_max": 2.2220419948482117e-13,
+        "V_max": 4.183966666460037e-07,
+        "V_min": 1.651933416724205e-07,
+        "sigma_max": 5.3163617849349976e-05
+      },
+      "fem_error": {
+        "rel_err_w": 1.9012399411622035e-07,
+        "rel_err_M": 3.936118446290493e-12,
+        "rel_err_V": 5.282463462208398e-12,
+        "rel_err_sigma": 3.936171531677247e-12,
+        "rel_err_w_max": 3.3538611887706806e-12,
+        "abs_err_w_max_x": 3.176126028847648e-12
+      },
+      "convergence": [
+        {
+          "n_elements": 2,
+          "n_nodes": 3,
+          "h_max": 10.0,
+          "max_abs_err_w": 0.0006781684027777762,
+          "rel_err_w": 0.012499999999999976,
+          "max_abs_err_M": 1.1641532182693481e-10,
+          "rel_err_M": 2.328306436538696e-16,
+          "max_abs_err_V": 7.275957614183426e-12,
+          "rel_err_V": 7.275957614183426e-17,
+          "rel_err_w_max": 0.0,
+          "rel_err_M_max": 0.0,
+          "rel_err_V_extrema": 0.0,
+          "rel_err_sigma_max": 0.0
+        },
+        {
+          "n_elements": 4,
+          "n_nodes": 5,
+          "h_max": 5.0,
+          "max_abs_err_w": 4.23855251736327e-05,
+          "rel_err_w": 0.0007812500000003982,
+          "max_abs_err_M": 1.2223608791828156e-09,
+          "rel_err_M": 2.444721758365631e-15,
+          "max_abs_err_V": 3.092281986027956e-10,
+          "rel_err_V": 3.092281986027956e-15,
+          "rel_err_w_max": 5.115907697472723e-16,
+          "rel_err_M_max": 2.0954757928848267e-15,
+          "rel_err_V_extrema": 1.6007106751203538e-15,
+          "rel_err_sigma_max": 2.145767211914063e-15
+        },
+        {
+          "n_elements": 8,
+          "n_nodes": 9,
+          "h_max": 2.5,
+          "max_abs_err_w": 2.649095323273981e-06,
+          "rel_err_w": 4.882812499858604e-05,
+          "max_abs_err_M": 1.4493707567453384e-08,
+          "rel_err_M": 2.8987415134906767e-14,
+          "max_abs_err_V": 3.2159732654690742e-09,
+          "rel_err_V": 3.2159732654690745e-14,
+          "rel_err_w_max": 1.2150280781497718e-14,
+          "rel_err_M_max": 1.327134668827057e-14,
+          "rel_err_V_extrema": 1.0622898116707801e-14,
+          "rel_err_sigma_max": 1.3232231140136722e-14
+        },
+        {
+          "n_elements": 16,
+          "n_nodes": 17,
+          "h_max": 1.25,
+          "max_abs_err_w": 1.650390600571594e-07,
+          "rel_err_w": 3.041999954973563e-06,
+          "max_abs_err_M": 2.9156217351555824e-07,
+          "rel_err_M": 5.831243470311165e-13,
+          "max_abs_err_V": 4.9782101996243e-08,
+          "rel_err_V": 4.9782101996243e-13,
+          "rel_err_w_max": 4.917666274195655e-13,
+          "rel_err_M_max": 5.831243470311165e-13,
+          "rel_err_V_extrema": 4.0410668589174747e-13,
+          "rel_err_sigma_max": 5.83171844482422e-13
+        },
+        {
+          "n_elements": 32,
+          "n_nodes": 33,
+          "h_max": 0.625,
+          "max_abs_err_w": 1.0314933882732413e-08,
+          "rel_err_w": 1.901248613265239e-07,
+          "max_abs_err_M": 1.9783619791269302e-06,
+          "rel_err_M": 3.95672395825386e-12,
+          "max_abs_err_V": 5.282463462208398e-07,
+          "rel_err_V": 5.282463462208398e-12,
+          "rel_err_w_max": 3.3538611887706806e-12,
+          "rel_err_M_max": 3.4024706110358238e-12,
+          "rel_err_V_extrema": 4.183966666460037e-12,
+          "rel_err_sigma_max": 3.402471542358399e-12
+        },
+        {
+          "n_elements": 64,
+          "n_nodes": 65,
+          "h_max": 0.3125,
+          "max_abs_err_w": 6.446730740385098e-10,
+          "rel_err_w": 1.1882614100677817e-08,
+          "max_abs_err_M": 8.858798537403345e-06,
+          "rel_err_M": 1.771759707480669e-11,
+          "max_abs_err_V": 2.831831807270646e-06,
+          "rel_err_V": 2.8318318072706462e-11,
+          "rel_err_w_max": 1.2779921121364173e-11,
+          "rel_err_M_max": 1.6398145817220212e-11,
+          "rel_err_V_extrema": 2.7154164854437113e-11,
+          "rel_err_sigma_max": 1.639819145202637e-11
+        }
+      ]
+    },
+    {
+      "id": "V-002",
+      "name": "简支梁跨中集中力 P",
+      "method": "analytic",
+      "returncode": 0,
+      "ok": true,
+      "solver": "analytic-stub-v0",
+      "expected": {
+        "M_max": 500000.0,
+        "M_min": 0.0,
+        "w_max": 0.04340277777777776,
+        "V_max": 50000.0,
+        "V_min": -50000.0,
+        "sigma_max": 15624999.999999996
+      },
+      "got": {
+        "M_max": 500000.0,
+        "M_min": 0.0,
+        "w_max": 0.043402777778,
+        "V_max": 50000.0,
+        "V_min": -50000.0,
+        "sigma_max": 15624999.999999996
+      },
+      "rel_err": {
+        "M_max": 0.0,
+        "M_min": null,
+        "w_max": 5.1203841167080116e-12,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "sigma_max": 0.0
+      },
+      "abs_err": {
+        "M_max": 0.0,
+        "M_min": 0.0,
+        "w_max": 2.222388939543407e-13,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "sigma_max": 0.0
+      }
+    },
+    {
+      "id": "V-002",
+      "name": "简支梁跨中集中力 P",
+      "method": "beam_fem",
+      "returncode": 0,
+      "ok": true,
+      "solver": "beam-fem-eb2-v1",
+      "expected": {
+        "M_max": 500000.0,
+        "M_min": 0.0,
+        "w_max": 0.04340277777777776,
+        "V_max": 50000.0,
+        "V_min": -50000.0,
+        "sigma_max": 15624999.999999996
+      },
+      "got": {
+        "M_max": 500000.0000013048,
+        "M_min": -1.364e-09,
+        "w_max": 0.043402777778,
+        "V_max": 50000.000000326705,
+        "V_min": -50000.00000005057,
+        "sigma_max": 15625000.000040771
+      },
+      "rel_err": {
+        "M_max": 2.6095658540725706e-12,
+        "M_min": null,
+        "w_max": 5.1203841167080116e-12,
+        "V_max": 6.5341009758412834e-12,
+        "V_min": 1.0113581083714963e-12,
+        "sigma_max": 2.609610557556153e-12
+      },
+      "abs_err": {
+        "M_max": 1.3047829270362854e-06,
+        "M_min": 1.364e-09,
+        "w_max": 2.222388939543407e-13,
+        "V_max": 3.267050487920642e-07,
+        "V_min": 5.056790541857481e-08,
+        "sigma_max": 4.077516496181488e-05
+      },
+      "fem_error": {
+        "rel_err_w": 3.312710106229134e-12,
+        "rel_err_M": 3.1169038265943526e-12,
+        "rel_err_V": 7.254129741340876e-12,
+        "rel_err_sigma": 3.116965293884278e-12,
+        "rel_err_w_max": 3.2788172177333774e-12,
+        "abs_err_w_max_x": 2.547295707699959e-12
+      },
+      "convergence": [
+        {
+          "n_elements": 2,
+          "n_nodes": 3,
+          "h_max": 10.0,
+          "max_abs_err_w": 2.0816681711721685e-17,
+          "rel_err_w": 4.796163466380678e-16,
+          "max_abs_err_M": 1.7462298274040222e-10,
+          "rel_err_M": 3.4924596548080445e-16,
+          "max_abs_err_V": 2.1827872842550278e-11,
+          "rel_err_V": 4.3655745685100557e-16,
+          "rel_err_w_max": 0.0,
+          "rel_err_M_max": 1.164153218269348e-16,
+          "rel_err_V_extrema": 4.3655745685100557e-16,
+          "rel_err_sigma_max": 1.1920928955078128e-16
+        },
+        {
+          "n_elements": 4,
+          "n_nodes": 5,
+          "h_max": 5.0,
+          "max_abs_err_w": 5.551115123125783e-17,
+          "rel_err_w": 1.2789769243681809e-15,
+          "max_abs_err_M": 9.313225746154785e-10,
+          "rel_err_M": 1.862645149230957e-15,
+          "max_abs_err_V": 2.9103830456733704e-10,
+          "rel_err_V": 5.820766091346741e-15,
+          "rel_err_w_max": 9.592326932761355e-16,
+          "rel_err_M_max": 1.0477378964424134e-15,
+          "rel_err_V_extrema": 1.4551915228366853e-15,
+          "rel_err_sigma_max": 1.0728836059570316e-15
+        },
+        {
+          "n_elements": 8,
+          "n_nodes": 9,
+          "h_max": 2.5,
+          "max_abs_err_w": 5.620504062164855e-16,
+          "rel_err_w": 1.294964135922783e-14,
+          "max_abs_err_M": 1.0884832590818405e-08,
+          "rel_err_M": 2.176966518163681e-14,
+          "max_abs_err_V": 3.5142875276505947e-09,
+          "rel_err_V": 7.02857505530119e-14,
+          "rel_err_w_max": 1.2470025012589762e-14,
+          "rel_err_M_max": 1.3038516044616699e-14,
+          "rel_err_V_extrema": 4.030880518257618e-14,
+          "rel_err_sigma_max": 1.2993812561035159e-14
+        },
+        {
+          "n_elements": 16,
+          "n_nodes": 17,
+          "h_max": 1.25,
+          "max_abs_err_w": 2.1184443088628768e-14,
+          "rel_err_w": 4.88089568762007e-13,
+          "max_abs_err_M": 2.3690517991781235e-07,
+          "rel_err_M": 4.738103598356247e-13,
+          "max_abs_err_V": 4.759203875437379e-08,
+          "rel_err_V": 9.518407750874757e-13,
+          "rel_err_w_max": 4.877698245309149e-13,
+          "rel_err_M_max": 4.738103598356247e-13,
+          "rel_err_V_extrema": 5.969195626676083e-13,
+          "rel_err_sigma_max": 4.738569259643556e-13
+        },
+        {
+          "n_elements": 32,
+          "n_nodes": 33,
+          "h_max": 0.625,
+          "max_abs_err_w": 1.437946983706695e-13,
+          "rel_err_w": 3.3130298504602262e-12,
+          "max_abs_err_M": 1.5728874132037163e-06,
+          "rel_err_M": 3.1457748264074327e-12,
+          "max_abs_err_V": 3.627064870670438e-07,
+          "rel_err_V": 7.254129741340876e-12,
+          "rel_err_w_max": 3.2788172177333774e-12,
+          "rel_err_M_max": 2.6095658540725706e-12,
+          "rel_err_V_extrema": 6.5341009758412834e-12,
+          "rel_err_sigma_max": 2.609610557556153e-12
+        },
+        {
+          "n_elements": 64,
+          "n_nodes": 65,
+          "h_max": 0.3125,
+          "max_abs_err_w": 5.712444406391626e-13,
+          "rel_err_w": 1.316147191232631e-11,
+          "max_abs_err_M": 6.99248630553484e-06,
+          "rel_err_M": 1.398497261106968e-11,
+          "max_abs_err_V": 2.629494701977819e-06,
+          "rel_err_V": 5.2589894039556384e-11,
+          "rel_err_w_max": 1.2693686102238648e-11,
+          "rel_err_M_max": 1.2666336260735988e-11,
+          "rel_err_V_extrema": 5.175912519916892e-11,
+          "rel_err_sigma_max": 1.2666344642639163e-11
+        }
+      ]
+    },
+    {
+      "id": "V-003",
+      "name": "悬臂梁自由端集中力 P",
+      "method": "analytic",
+      "returncode": 0,
+      "ok": true,
+      "solver": "analytic-stub-v0",
+      "expected": {
+        "M_max": 0.0,
+        "M_min": -1000000.0,
+        "w_max": 0.3472222222222221,
+        "V_max": 50000.0,
+        "V_min": 0.0,
+        "sigma_max": 31249999.999999993
+      },
+      "got": {
+        "M_max": 0.0,
+        "M_min": -1000000.0,
+        "w_max": 0.347222222222,
+        "V_max": 50000.0,
+        "V_min": 0.0,
+        "sigma_max": 31249999.999999993
+      },
+      "rel_err": {
+        "M_max": null,
+        "M_min": 0.0,
+        "w_max": 6.396483342996364e-13,
+        "V_max": 0.0,
+        "V_min": null,
+        "sigma_max": 0.0
+      },
+      "abs_err": {
+        "M_max": 0.0,
+        "M_min": 0.0,
+        "w_max": 2.2210011607626257e-13,
+        "V_max": 0.0,
+        "V_min": 0.0,
+        "sigma_max": 0.0
+      }
+    },
+    {
+      "id": "V-003",
+      "name": "悬臂梁自由端集中力 P",
+      "method": "beam_fem",
+      "returncode": 0,
+      "ok": true,
+      "solver": "beam-fem-eb2-v1",
+      "expected": {
+        "M_max": 0.0,
+        "M_min": -1000000.0,
+        "w_max": 0.3472222222222221,
+        "V_max": 50000.0,
+        "V_min": 0.0,
+        "sigma_max": 31249999.999999993
+      },
+      "got": {
+        "M_max": 4.91124e-07,
+        "M_min": -1000000.000029542,
+        "w_max": 0.34722222223,
+        "V_max": 50000.000002272616,
+        "V_min": -4.04529e-07,
+        "sigma_max": 31250000.00092318
+      },
+      "rel_err": {
+        "M_max": null,
+        "M_min": 2.9542017728090285e-11,
+        "w_max": 2.240032159761541e-11,
+        "V_max": 4.545232513919473e-11,
+        "V_min": null,
+        "sigma_max": 2.954196929931641e-11
+      },
+      "abs_err": {
+        "M_max": 4.91124e-07,
+        "M_min": 2.9542017728090286e-05,
+        "w_max": 7.777889443616459e-12,
+        "V_max": 2.2726162569597363e-06,
+        "V_min": 4.04529e-07,
+        "sigma_max": 0.0009231865406036377
+      },
+      "fem_error": {
+        "rel_err_w": 2.3510793312198084e-11,
+        "rel_err_M": 2.9542017728090285e-11,
+        "rel_err_V": 5.407448043115437e-11,
+        "rel_err_sigma": 2.954196929931641e-11,
+        "rel_err_w_max": 2.3510793312198084e-11,
+        "abs_err_w_max_x": 0.0
+      },
+      "convergence": [
+        {
+          "n_elements": 2,
+          "n_nodes": 3,
+          "h_max": 10.0,
+          "max_abs_err_w": 1.6653345369377348e-16,
+          "rel_err_w": 4.796163466380678e-16,
+          "max_abs_err_M": 2.3283064365386963e-10,
+          "rel_err_M": 2.328306436538696e-16,
+          "max_abs_err_V": 1.4551915228366852e-11,
+          "rel_err_V": 2.9103830456733706e-16,
+          "rel_err_w_max": 0.0,
+          "rel_err_M_max": 0.0,
+          "rel_err_V_extrema": 2.9103830456733706e-16,
+          "rel_err_sigma_max": 1.1920928955078128e-16
+        },
+        {
+          "n_elements": 4,
+          "n_nodes": 5,
+          "h_max": 5.0,
+          "max_abs_err_w": 7.549516567451064e-15,
+          "rel_err_w": 2.1742607714259072e-14,
+          "max_abs_err_M": 2.176966518163681e-08,
+          "rel_err_M": 2.176966518163681e-14,
+          "max_abs_err_V": 1.5352270565927029e-09,
+          "rel_err_V": 3.0704541131854056e-14,
+          "rel_err_w_max": 2.1742607714259072e-14,
+          "rel_err_M_max": 1.367880031466484e-15,
+          "rel_err_V_extrema": 1.9499566406011582e-14,
+          "rel_err_sigma_max": 2.1815299987792973e-14
+        },
+        {
+          "n_elements": 8,
+          "n_nodes": 9,
+          "h_max": 2.5,
+          "max_abs_err_w": 3.9190872769268026e-14,
+          "rel_err_w": 1.1286971357549195e-13,
+          "max_abs_err_M": 1.3120006769895554e-07,
+          "rel_err_M": 1.3120006769895553e-13,
+          "max_abs_err_V": 1.2711097951978445e-08,
+          "rel_err_V": 2.542219590395689e-13,
+          "rel_err_w_max": 1.1286971357549195e-13,
+          "rel_err_M_max": 1.9121216610074044e-14,
+          "rel_err_V_extrema": 1.6952981241047383e-13,
+          "rel_err_sigma_max": 1.312494277954102e-13
+        },
+        {
+          "n_elements": 16,
+          "n_nodes": 17,
+          "h_max": 1.25,
+          "max_abs_err_w": 1.7314483180541629e-12,
+          "rel_err_w": 4.986571155995991e-12,
+          "max_abs_err_M": 5.848938599228859e-06,
+          "rel_err_M": 5.848938599228859e-12,
+          "max_abs_err_V": 4.5662454795092344e-07,
+          "rel_err_V": 9.13249095901847e-12,
+          "rel_err_w_max": 4.986571155995991e-12,
+          "rel_err_M_max": 9.276845958083867e-14,
+          "rel_err_V_extrema": 7.746712071821093e-12,
+          "rel_err_sigma_max": 5.8488845825195324e-12
+        },
+        {
+          "n_elements": 32,
+          "n_nodes": 33,
+          "h_max": 0.625,
+          "max_abs_err_w": 8.163469900068776e-12,
+          "rel_err_w": 2.3510793312198084e-11,
+          "max_abs_err_M": 2.9542017728090286e-05,
+          "rel_err_M": 2.9542017728090285e-11,
+          "max_abs_err_V": 2.7037240215577185e-06,
+          "rel_err_V": 5.407448043115437e-11,
+          "rel_err_w_max": 2.3510793312198084e-11,
+          "rel_err_M_max": 4.911235009785742e-13,
+          "rel_err_V_extrema": 4.545232513919473e-11,
+          "rel_err_sigma_max": 2.954196929931641e-11
+        },
+        {
+          "n_elements": 64,
+          "n_nodes": 65,
+          "h_max": 0.3125,
+          "max_abs_err_w": 1.2543344141136004e-10,
+          "rel_err_w": 3.61248311264717e-10,
+          "max_abs_err_M": 0.0004500509239733219,
+          "rel_err_M": 4.5005092397332193e-10,
+          "max_abs_err_V": 3.454647958278656e-05,
+          "rel_err_V": 6.909295916557312e-10,
+          "rel_err_w_max": 3.61248311264717e-10,
+          "rel_err_M_max": 1.0913754522334784e-13,
+          "rel_err_V_extrema": 6.80729717714712e-10,
+          "rel_err_sigma_max": 4.500509500503541e-10
+        }
+      ]
+    }
+  ],
+  "batch": {
+    "summary": {
+      "total_batches": 4,
+      "passed_batches": 4,
+      "failed_batches": 0,
+      "pass_rate": 1.0,
+      "total_cases": 14,
+      "avg_ms": 190.395,
+      "min_ms": 182.494,
+      "max_ms": 196.297
+    },
+    "details": [
+      {
+        "batch": "builtin/n_points=11",
+        "n_cases": 4,
+        "n_points": 11,
+        "repeat": 3,
+        "avg_ms": 186.563,
+        "min_ms": 184.285,
+        "max_ms": 189.443,
+        "returncode": 0,
+        "ok": true,
+        "n_results": 4,
+        "error_code": null
+      },
+      {
+        "batch": "builtin/n_points=101",
+        "n_cases": 4,
+        "n_points": 101,
+        "repeat": 3,
+        "avg_ms": 196.297,
+        "min_ms": 185.177,
+        "max_ms": 216.002,
+        "returncode": 0,
+        "ok": true,
+        "n_results": 4,
+        "error_code": null
+      },
+      {
+        "batch": "builtin/n_points=501",
+        "n_cases": 4,
+        "n_points": 501,
+        "repeat": 3,
+        "avg_ms": 196.228,
+        "min_ms": 189.809,
+        "max_ms": 208.773,
+        "returncode": 0,
+        "ok": true,
+        "n_results": 4,
+        "error_code": null
+      },
+      {
+        "batch": "builtin/cantilever",
+        "n_cases": 2,
+        "n_points": 101,
+        "repeat": 3,
+        "avg_ms": 182.494,
+        "min_ms": 179.32,
+        "max_ms": 184.312,
+        "returncode": 0,
+        "ok": true,
+        "n_results": 2,
+        "error_code": null
+      }
+    ]
+  },
+  "other_suites": [
+    {
+      "suite": "ui_params",
+      "total": 66,
+      "ok": true,
+      "returncode": 0,
+      "elapsed_s": 24.711,
+      "retried": false
+    },
+    {
+      "suite": "post_export",
+      "total": 38,
+      "ok": true,
+      "returncode": 0,
+      "elapsed_s": 1.234,
+      "retried": false
+    }
+  ]
+}

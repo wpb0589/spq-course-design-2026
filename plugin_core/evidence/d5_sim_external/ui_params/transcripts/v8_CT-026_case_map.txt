@@ -1,0 +1,27 @@
+执行时间: 2026-12-22 15:00:35
+$ python ui_params/req_cli.py --case-map out/ct026_req.json
+[exit 0]
+{
+  "schema_version": "1.0",
+  "module": "ui_params",
+  "ok": true,
+  "source": "out\\ct026_req.json",
+  "cases": [
+    {
+      "id": "LC1",
+      "name": "全跨均布",
+      "display_name": "全跨均布",
+      "kind": "uniform"
+    },
+    {
+      "id": "LC2",
+      "name": "",
+      "display_name": "LC2",
+      "kind": "point"
+    }
+  ],
+  "case_map": {
+    "LC1": "全跨均布",
+    "LC2": "LC2"
+  }
+}

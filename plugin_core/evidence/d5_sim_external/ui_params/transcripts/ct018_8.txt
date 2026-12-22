@@ -1,0 +1,19 @@
+$ python ui_params/req_cli.py --spec ui_params/examples/spec_invalid_common.json --out plugin_core/evidence/d5_sim_external/ui_params/outputs/ct018_8_req.json --report plugin_core/evidence/d5_sim_external/ui_params/outputs/ct018_8_req_report.json
+[exit] 2
+--- stdout ---
+
+--- stderr ---
+[校验失败] ui_params\examples\spec_invalid_common.json 校验未通过（共 12 项问题）：
+  1. [E_INVALID_VALUE] bridge.L：跨径 L 必须大于 0（单位 m），当前为 0
+  2. [E_INVALID_VALUE] bridge.b：截面宽 b 必须大于 0（单位 m），当前为 -0.3
+  3. [E_MISSING_FIELD] bridge.h：缺少必填参数 截面高 h（bridge.h）
+  4. [E_INVALID_VALUE] bridge.E：弹性模量 E 必须大于 0（单位 Pa），当前为 0
+  5. [E_INVALID_VALUE] bridge.nu：泊松比 nu 必须满足 0 ≤ nu < 0.5，当前为 0.5
+  6. [E_INVALID_VALUE] cases[0].q：均布荷载 q 必须大于 0（N/m），当前为 0
+  7. [E_INVALID_VALUE] cases[1].id：工况编号 id 重复：LC1（与第 1 个工况相同）
+  8. [E_INVALID_VALUE] cases[1].P：集中力 P 必须大于 0（N），当前为 -100
+  9. [E_INVALID_LOAD_X] cases[1].x：集中力位置 x=-1 超出梁长范围 [0, L]（m）
+  10. [E_MISSING_FIELD] cases[2].x：第 3 个工况（LC3）缺少集中力作用位置 x（m）
+  11. [E_MISSING_FIELD] cases[3].P：第 4 个工况（LC4）缺少集中力 P（N）
+  12. [E_MISSING_FIELD] cases[4].id：第 5 个工况缺少工况编号 id
+
