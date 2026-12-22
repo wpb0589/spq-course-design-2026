@@ -1,0 +1,98 @@
+# R-002 主窗口链路算例：正常② 简支梁 + 跨中集中力 P（LC2 · 跨中集中力，V-002）
+# 口径：与 AppBeamBridge 主窗口 runFlow 相同的路线 A 命令链
+#   BeamReqBuilder::toRawJson → ui_params/req_cli.py --spec → model_solver/solve.py → post_export/post_export.py
+# n_points=101（主窗口默认 101；11 为 fixture 采样点对齐）
+# 说明：本机无 Qt/FastCAE 构建树，未启动 GUI；命令与主窗口一致
+
+[1] 主窗口表单序列化 → out/d3_mainwindow_cases/N2_simply_point_LC2/default101/ui_form.json（BeamReqBuilder::toRawJson 同构）
+{
+  "bridge": {
+    "type": "simply_supported",
+    "L": "20",
+    "b": "0.3",
+    "h": "0.8",
+    "E": "3e10",
+    "nu": "0.2"
+  },
+  "cases": [
+    {
+      "id": "LC2",
+      "name": "跨中集中力",
+      "kind": "point",
+      "P": "100000",
+      "x": "10"
+    }
+  ],
+  "solver": {
+    "method": "analytic",
+    "n_points": "101"
+  }
+}
+
+[2] $ python ui_params/req_cli.py --spec out/d3_mainwindow_cases/N2_simply_point_LC2/default101/ui_form.json --out out/d3_mainwindow_cases/N2_simply_point_LC2/default101/req.json --report out/d3_mainwindow_cases/N2_simply_point_LC2/default101/req_report.json
+exit=0
+stdout:
+[OK] 已生成 <repo>\out\d3_mainwindow_cases\N2_simply_point_LC2\default101\req.json
+     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=101；method=analytic
+stderr:
+（空）
+
+[3] $ python model_solver/solve.py --in out/d3_mainwindow_cases/N2_simply_point_LC2/default101/req.json --out out/d3_mainwindow_cases/N2_simply_point_LC2/default101/res.json
+exit=0
+stdout:
+（空）
+stderr:
+（空）
+
+[4] $ python post_export/post_export.py --res out/d3_mainwindow_cases/N2_simply_point_LC2/default101/res.json --outdir out/d3_mainwindow_cases/N2_simply_point_LC2/default101/post
+exit=0
+stdout:
+[完成] 工况 LC2：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=4.3403e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m
+[输出] 工况 LC2：已生成 6 个文件 -> out\d3_mainwindow_cases\N2_simply_point_LC2\default101\post
+stderr:
+（空）
+
+[5] $ python ui_params/req_cli.py --case-map out/d3_mainwindow_cases/N2_simply_point_LC2/default101/req.json
+exit=0
+stdout:
+{
+  "schema_version": "1.0",
+  "module": "ui_params",
+  "ok": true,
+  "source": "out\\d3_mainwindow_cases\\N2_simply_point_LC2\\default101\\req.json",
+  "cases": [
+    {
+      "id": "LC2",
+      "name": "跨中集中力",
+      "display_name": "跨中集中力",
+      "kind": "point"
+    }
+  ],
+  "case_map": {
+    "LC2": "跨中集中力"
+  }
+}
+stderr:
+（空）
+
+[核对] 极值 res.json vs 理论值
+  M_max      res=500000  theory=500000  rel_err=0.000e+00  OK
+  M_max_x    res=10  theory=10  rel_err=0.000e+00  OK
+  M_min      res=0  theory=0  rel_err=0.000e+00  OK
+  M_min_x    res=0  theory=0  rel_err=0.000e+00  OK
+  V_max      res=50000  theory=50000  rel_err=0.000e+00  OK
+  V_min      res=-50000  theory=-50000  rel_err=0.000e+00  OK
+  w_max      res=0.043402777778  theory=0.0434027777778  rel_err=5.120e-12  OK
+  w_max_x    res=10  theory=10  rel_err=0.000e+00  OK
+  sigma_max  res=15625000  theory=15625000  rel_err=0.000e+00  OK
+  理论公式: {"M_max": "PL/4", "V_max": "P/2", "V_min": "-P/2", "w_max": "PL³/(48EI)", "sigma_max": "M_max/W"}
+  9 键齐全: True；res.ok: True；meta.solver: analytic-stub-v0；n_points=101
+[后处理] 文件=['LC2.csv', 'LC2_M.svg', 'LC2_V.svg', 'LC2_sigma.svg', 'LC2_summary.txt', 'LC2_w.svg']
+  CSV 表头=['x', 'M', 'V', 'w', 'sigma'] 行数=101；SVG 4 张均合法=True
+  文件仅用 case_id=True；含中文名文件/摘要=False/False
+[R-003 显示] 主窗口表头/下拉='LC2 · 跨中集中力'，工况名称行='跨中集中力'；--case-map display_name='跨中集中力'；一致=True
+[结论] all_ok=True
+
+[补充] fixture 采样点对齐（同一链路 n_points=11）
+  fixtures/res_simple_midpoint.json 逐字段比对（仅忽略 meta.elapsed_ms）：diffs=0；相等=True
+  req 关键字段（bridge/cases/solver）对 fixtures/req_simple_midpoint.json：diffs=0；相等=True

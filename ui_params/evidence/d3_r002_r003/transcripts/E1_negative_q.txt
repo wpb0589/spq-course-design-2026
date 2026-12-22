@@ -1,0 +1,63 @@
+# R-002 主窗口链路异常算例：异常① 负数：简支梁均布 q = -5000 N/m（LC1）
+# 口径：与主窗口 runFlow 相同的路线 A 命令链（req_cli.py --spec 校验失败即终止，不进入 solve/post）
+# 说明：本机无 Qt/FastCAE 构建树，未启动 GUI；主窗口预期日志/状态栏取自 BeamBridgeMainWindow.cpp runFlow
+
+[1] 主窗口表单序列化 → out/d3_mainwindow_cases/E1_negative_q/ui_form.json
+{
+  "bridge": {
+    "type": "simply_supported",
+    "L": "20",
+    "b": "0.3",
+    "h": "0.8",
+    "E": "3e10",
+    "nu": "0.2"
+  },
+  "cases": [
+    {
+      "id": "LC1",
+      "name": "负均布荷载",
+      "kind": "uniform",
+      "q": "-5000"
+    }
+  ],
+  "solver": {
+    "method": "analytic",
+    "n_points": "101"
+  }
+}
+
+[2] $ python ui_params/req_cli.py --spec out/d3_mainwindow_cases/E1_negative_q/ui_form.json --out out/d3_mainwindow_cases/E1_negative_q/req.json --report out/d3_mainwindow_cases/E1_negative_q/req_report.json
+exit=2
+stdout:
+（空）
+stderr:
+[校验失败] out\d3_mainwindow_cases\E1_negative_q\ui_form.json 校验未通过（共 1 项问题）：
+  1. [E_INVALID_VALUE] cases[0].q：均布荷载 q 必须大于 0（N/m），当前为 -5000
+req.json 是否生成: False（预期 False）
+
+[3] 已有 req.json 不覆盖检查：先写入哨兵文件再以同一 --spec 重跑
+$ python ui_params/req_cli.py --spec out/d3_mainwindow_cases/E1_negative_q/ui_form.json --out out/d3_mainwindow_cases/E1_negative_q/req.json
+exit=2；哨兵文件未变=True（sha256 一致）
+
+[报告 req_report.json]
+{
+  "ok": false,
+  "exit_code": 2,
+  "req_path": null,
+  "issues": [
+    {
+      "field": "cases[0].q",
+      "code": "E_INVALID_VALUE",
+      "message": "均布荷载 q 必须大于 0（N/m），当前为 -5000"
+    }
+  ],
+  "cases": [],
+  "case_map": {}
+}
+
+[主窗口预期行为（BeamBridgeMainWindow::runFlow 源码口径）]
+  日志区显示 stderr 问题清单（首行：[校验失败] out\d3_mainwindow_cases\E1_negative_q\ui_form.json 校验未通过（共 1 项问题）：）
+  状态栏：输入校验失败（退出码 2），未生成 req.json
+  不进入第 2 步 solve.py 与第 3 步 post_export.py；不切到结果页
+[结论] all_ok=True
+

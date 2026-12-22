@@ -1,0 +1,95 @@
+# R-002 主窗口链路算例：正常③ 悬臂梁 + 自由端集中力 P（LC3 · 自由端集中力，V-003）
+# 口径：与 AppBeamBridge 主窗口 runFlow 相同的路线 A 命令链
+#   BeamReqBuilder::toRawJson → ui_params/req_cli.py --spec → model_solver/solve.py → post_export/post_export.py
+# n_points=101（主窗口默认 101；11 为 fixture 采样点对齐）
+# 说明：本机无 Qt/FastCAE 构建树，未启动 GUI；命令与主窗口一致
+
+[1] 主窗口表单序列化 → out/d3_mainwindow_cases/N3_cantilever_point_LC3/default101/ui_form.json（BeamReqBuilder::toRawJson 同构）
+{
+  "bridge": {
+    "type": "cantilever",
+    "L": "20",
+    "b": "0.3",
+    "h": "0.8",
+    "E": "3e10",
+    "nu": "0.2"
+  },
+  "cases": [
+    {
+      "id": "LC3",
+      "name": "自由端集中力",
+      "kind": "point",
+      "P": "50000",
+      "x": "20"
+    }
+  ],
+  "solver": {
+    "method": "analytic",
+    "n_points": "101"
+  }
+}
+
+[2] $ python ui_params/req_cli.py --spec out/d3_mainwindow_cases/N3_cantilever_point_LC3/default101/ui_form.json --out out/d3_mainwindow_cases/N3_cantilever_point_LC3/default101/req.json --report out/d3_mainwindow_cases/N3_cantilever_point_LC3/default101/req_report.json
+exit=0
+stdout:
+[OK] 已生成 <repo>\out\d3_mainwindow_cases\N3_cantilever_point_LC3\default101\req.json
+     桥型：悬臂梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=101；method=analytic
+stderr:
+（空）
+
+[3] $ python model_solver/solve.py --in out/d3_mainwindow_cases/N3_cantilever_point_LC3/default101/req.json --out out/d3_mainwindow_cases/N3_cantilever_point_LC3/default101/res.json
+exit=0
+stdout:
+（空）
+stderr:
+（空）
+
+[4] $ python post_export/post_export.py --res out/d3_mainwindow_cases/N3_cantilever_point_LC3/default101/res.json --outdir out/d3_mainwindow_cases/N3_cantilever_point_LC3/default101/post
+exit=0
+stdout:
+[完成] 工况 LC3：M_max=0.0000e+00 N·m @ x=20.00 m；w_max=3.4722e-01 m @ x=20.00 m；sigma_max=3.1250e+07 Pa @ x=0.00 m
+[输出] 工况 LC3：已生成 6 个文件 -> out\d3_mainwindow_cases\N3_cantilever_point_LC3\default101\post
+stderr:
+（空）
+
+[5] $ python ui_params/req_cli.py --case-map out/d3_mainwindow_cases/N3_cantilever_point_LC3/default101/req.json
+exit=0
+stdout:
+{
+  "schema_version": "1.0",
+  "module": "ui_params",
+  "ok": true,
+  "source": "out\\d3_mainwindow_cases\\N3_cantilever_point_LC3\\default101\\req.json",
+  "cases": [
+    {
+      "id": "LC3",
+      "name": "自由端集中力",
+      "display_name": "自由端集中力",
+      "kind": "point"
+    }
+  ],
+  "case_map": {
+    "LC3": "自由端集中力"
+  }
+}
+stderr:
+（空）
+
+[核对] 极值 res.json vs 理论值
+  M_max      res=0  theory=0  rel_err=0.000e+00  OK
+  M_max_x    res=20  theory=20  rel_err=0.000e+00  OK
+  M_min      res=-1000000  theory=-1000000  rel_err=0.000e+00  OK
+  M_min_x    res=0  theory=0  rel_err=0.000e+00  OK
+  V_max      res=50000  theory=50000  rel_err=0.000e+00  OK
+  V_min      res=0  theory=0  rel_err=0.000e+00  OK
+  w_max      res=0.347222222222  theory=0.347222222222  rel_err=6.396e-13  OK
+  w_max_x    res=20  theory=20  rel_err=0.000e+00  OK
+  sigma_max  res=31250000  theory=31250000  rel_err=0.000e+00  OK
+  理论公式: {"M_min": "-PL", "V_max": "P", "w_max": "PL³/(3EI)", "sigma_max": "|M_min|/W"}
+  9 键齐全: True；res.ok: True；meta.solver: analytic-stub-v0；n_points=101
+[后处理] 文件=['LC3.csv', 'LC3_M.svg', 'LC3_V.svg', 'LC3_sigma.svg', 'LC3_summary.txt', 'LC3_w.svg']
+  CSV 表头=['x', 'M', 'V', 'w', 'sigma'] 行数=101；SVG 4 张均合法=True
+  文件仅用 case_id=True；含中文名文件/摘要=False/False
+[R-003 显示] 主窗口表头/下拉='LC3 · 自由端集中力'，工况名称行='自由端集中力'；--case-map display_name='自由端集中力'；一致=True
+[结论] all_ok=True
+
