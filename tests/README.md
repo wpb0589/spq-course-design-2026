@@ -11,7 +11,7 @@
 | `test_contract.py` | 自动化用例主文件：53 条用例，覆盖接口与集成、边界值、异常、数值正确性（analytic + beam_fem） |
 | `test_report_export.py` | `report_export.py` 的纯函数单测（7 条，TC-054~TC-060）：版本标签 `default_label`、环境行 tag 优先、`--all-suites` 全量口径、通过率口径 `passed/total`（T4-03）、执行命令行与标签来源渲染（T4-04）、子套件失败重试与输出尾部保留（R-033，TC-059/TC-060） |
 | `oracle.py` | 独立理论解 oracle：只按材料力学闭式公式计算期望极值，不依赖求解器 |
-| `batch_runner.py` | 批量工况运行与耗时统计脚本（墙钟耗时、退出码、通过率，可导出 JSON） |
+| `batch_runner.py` | 批量工况运行与耗时统计脚本（墙钟耗时、退出码、通过率）；**默认落盘 `out/batch_stats.json`**（未指定 `--out` 也写出，含 `generated_at`/`args`/`summary`/`details`；仅打印加 `--no-out`）——O-02 整改 |
 | `report_export.py` | 测试执行汇总与质量指标导出脚本：跑全部用例 + V-001~V-003 误差表 + FEM 收敛 + 批量耗时，写 JSON/Markdown；环境行在精确 tag 匹配时写 `git <tag> @ <commit>`，`--all-suites` 可另实跑 `ui_params`/`post_export` 给出全量口径，子套件失败时自动重跑 1 次并把失败输出尾部写入报告（R-033） |
 | `evidence/test_report.md` / `.json` | V1.0 基线测试报告（`v1.0` tag @ `3eaffff`，环境行 `git v1.0 @ 3eaffff`，第 1 节附 `--all-suites` 全量 144 条口径；**保持为 D3/D4 的 V1.0 证据，不随 D5 覆盖**） |
 | `evidence/v1.0_baseline.md` | V1.0 测试基线记录：全量测试数（tests 53 / ui_params 60 / post_export 31）、批量耗时、V-001~V-003 误差与缺陷状态 |
@@ -28,8 +28,12 @@
 :: 全量自动化用例（main / D5 基线 60 条，应显示 OK；v1.0 tag 上为 53 条）
 python -m unittest discover -s tests -v
 
-:: 批量工况运行与耗时统计（默认内置 4 个批次）
+:: 批量工况运行与耗时统计（默认内置 4 个批次；取数统一带 --out）
 python tests/batch_runner.py --repeat 3 --out out/batch_stats.json
+
+:: 不写 --out 也会默认落盘 out/batch_stats.json；仅看 stdout 时加 --no-out
+python tests/batch_runner.py --repeat 3
+python tests/batch_runner.py --repeat 3 --no-out
 
 :: 一键生成测试报告（写 tests/evidence/test_report.json 与 test_report.md）
 python tests/report_export.py
@@ -292,4 +296,14 @@ python tests/report_export.py
 - **补充表 v8（不并列为主表，过程合规修订）**：补充表 v8-CT-001~CT-027（`v1.0` @ `3eaffff` 全新克隆）27 条，**P 27 / F 0 / 阻塞 0**、0 新缺陷、观察项 O-01（v8-CT-019）/O-02（v8-CT-015）；27 条日志为**杨喆统一脚本化执行留痕（14:42~14:44，本机 `out/sim_ext`）、各成员复核确认**，不表述为各成员本人执行；杨喆在独立第二份克隆抽查 v8-CT-001/006/011/016 **4/4 一致**（`spotcheck.txt/json`）；组长另按 v8 原命令复跑 v8-CT-001~007 7/7、ui_params 相关 4 条 4/4。
 - **证据归档**：`tests/evidence/cross_test_2026-12-22_sim/`（`README.md`、`ENV.txt`、`CT-001.txt`~`CT-027.txt`、`summary.json`、`spotcheck.txt/json`、`main_spotcheck/`、`known_v10_defects.txt`、`issue_draft.md`）；清单 v9 第 5.1（主口径）/5.2（补充表）、6、7、8 节已回填；`d5_dispatch.md` 已更新为 v9 对接包。
 - **报告成稿**：`docs/03_软件测试报告.md`（v0.2）、`docs/04_软件质量改进报告.md`（v0.2）均注明“组内模拟外组测试（非真实第三方）”，并按 Issue #78 口径计入 BUG-023（合计 23 条，22/23 关闭）。
+
+## 12. D5 收尾整改（2026-12-22，O-02）
+
+| 项 | 内容 |
+|---|---|
+| 观察项 | **O-02**（低，补充表 v8-CT-015）：`tests/batch_runner.py --repeat 3` 不带 `--out` 只打印 stdout、不落盘 JSON，报告取数不便 |
+| 整改 | `batch_runner.py` 新增默认落盘：未指定 `--out` 时写仓库根目录 `out/batch_stats.json`（父目录自动创建），JSON 增 `generated_at` 与 `args`（`cases`/`repeat`/`out`/`no_out`）；新增 `--no-out` 供仅打印场景；终端明确提示“已写出路径（未指定 `--out`，默认落盘）”。取数命令统一写 `--out out/batch_stats.json`（README 第 2 节、`docs/03` §2 已同步） |
+| 实测 | ① 无 `--out`：`python tests/batch_runner.py --repeat 1` → 生成 `out/batch_stats.json`，键 `generated_at/args/summary/details`、`args.out=null`、4/4 通过；② 显式 `--out out/_o02/custom.json` → 写到指定路径、4/4 通过；③ `--no-out` → 不生成文件；④ `--repeat 3` 无 `--out` → `summary.repeat=3`、4/4 通过。证据见 `tests/evidence/d5_wrapup/o02_batch_runner.txt` |
+| 文档同步 | `tests/cross_test_checklist.md` **v10**（补充表 v8-CT-015 命令补 `--out out/batch_stats.json` 并标注 O-02 已闭环）、`docs/03_软件测试报告.md` v0.3、`docs/04_软件质量改进报告.md` v0.3（O-02 标记已闭环） |
+| 状态 | **已闭环**（不改动用例数，`tests` 仍 60 条） |
 - **GitHub 留痕**：汇总 Issue **#80**（交王鹏博）https://github.com/wpb0589/spq-course-design-2026/issues/80 ；PR **#81**（`test/d5-sim-cross` → `main`）https://github.com/wpb0589/spq-course-design-2026/pull/81 ；BUG-023 **#86**；组织与分派 **#78**。
