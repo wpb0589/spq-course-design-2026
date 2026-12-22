@@ -386,7 +386,11 @@ class TestBoundaryValues(unittest.TestCase):
         self.assertEqual(res["error"]["code"], "E_MISSING_FIELD")
 
     def test_duplicate_case_id(self):
-        """工况 id 重复：第二个工况 E_INVALID_VALUE，退出码 2，第一个仍成功。"""
+        """工况 id 重复：第二个工况 E_INVALID_VALUE，退出码 2，第一个仍成功。
+
+        另覆盖 Issue #8 回归场景：首个工况自身校验失败时，其 id 仍计入已用 id，
+        后续同 id 工况按「id 重复」失败（T4-02）。
+        """
         req = base_req(cases=[
             {"id": "LC1", "kind": "uniform", "q": 10000.0},
             {"id": "LC1", "kind": "uniform", "q": 8000.0},
@@ -396,6 +400,20 @@ class TestBoundaryValues(unittest.TestCase):
         self.assertTrue(res["results"][0]["ok"])
         self.assertFalse(res["results"][1]["ok"])
         self.assertEqual(res["results"][1]["error"]["code"], "E_INVALID_VALUE")
+
+        with self.subTest("首个工况失败仍占用 id"):
+            req = base_req(cases=[
+                {"id": "LC1", "kind": "uniform", "q": -5.0},
+                {"id": "LC1", "kind": "uniform", "q": 10000.0},
+            ])
+            proc, res = run_req(req)
+            self.assertEqual(proc.returncode, 2)
+            self.assertEqual(len(res["results"]), 2)
+            self.assertFalse(res["results"][0]["ok"])
+            self.assertFalse(res["results"][1]["ok"])
+            self.assertEqual(res["results"][0]["error"]["code"], "E_INVALID_VALUE")
+            self.assertEqual(res["results"][1]["error"]["code"], "E_INVALID_VALUE")
+            self.assertIn("重复", res["results"][1]["error"]["message"])
 
     def test_invalid_case_id_format(self):
         """工况 id 非法（超长/含空格）应报 E_INVALID_VALUE。"""
@@ -638,8 +656,9 @@ class TestBeamFem(unittest.TestCase):
         r = res["results"][0]
         self.assertIsNone(r["meta"]["fem"]["load_node_x"])
         self.assertIsNotNone(r["meta"]["fem"]["load_inside_element_x"])
+        # T4-05：近节点一致等效节点力分支同样满足 FEM 极值 ≤1e-6 的统一容差（实测最大 5.34e-7）
         assert_extrema_rel(self, r["extrema"],
-                           O.simply_point_extrema(self.L, P, a, self.E, self.b, self.h), self.L, rel=1e-4)
+                           O.simply_point_extrema(self.L, P, a, self.E, self.b, self.h), self.L, rel=1e-6)
 
     def test_fem_arrays_shape_and_sigma(self):
         """FEM：x/M/V/w/sigma 数组长度等于 n_points、x 等距含端点、sigma = M/W。"""

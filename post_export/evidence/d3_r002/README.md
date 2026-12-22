@@ -37,7 +37,7 @@
 
 ## 3. 自动化回归
 
-- `python -m unittest discover -s post_export/tests -t .` → 31 个用例全部通过（含新增 `TestD3StabilityConvention`：两个 fixture 文件名/SVG 约定 + 重复运行字节级一致）。
+- `python -m unittest discover -s post_export/tests -t .` → 38 个用例全部通过（D3 时为 31 个：含 `TestD3StabilityConvention` 两个 fixture 文件名/SVG 约定 + 重复运行字节级一致；D4 评审整改新增 7 个输入边界用例后为 38 个，见 `post_export/README.md` §3.3）。
 - `python post_export/run_error_cases.py` → 异常用例演示全部通过。
 - `python -m unittest discover -s tests` → 仓库基线测试全部通过。
 

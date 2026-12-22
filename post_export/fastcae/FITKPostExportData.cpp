@@ -30,6 +30,21 @@ namespace PostExport
             double dummy = 0.0;
             return isFiniteNumber(value, dummy);
         }
+
+        bool isValidCaseId(const QString &caseId)
+        {
+            if (caseId.isEmpty() || caseId.size() > 16)
+                return false;
+            for (const QChar &ch : caseId)
+            {
+                const ushort code = ch.unicode();
+                const bool valid = (code >= 'A' && code <= 'Z') || (code >= 'a' && code <= 'z')
+                    || (code >= '0' && code <= '9') || code == '_' || code == '-';
+                if (!valid)
+                    return false;
+            }
+            return true;
+        }
     }
 
     bool CaseData::hasNegativeMoment() const
@@ -121,13 +136,30 @@ namespace PostExport
         }
 
         const QJsonObject obj = raw.toObject();
-        QString caseId = obj.value(QStringLiteral("case_id")).toString();
-        if (caseId.isEmpty())
-            caseId = QStringLiteral("CASE_%1").arg(index + 1);
+        const QJsonValue caseIdValue = obj.value(QStringLiteral("case_id"));
+        if (!caseIdValue.isString() || !isValidCaseId(caseIdValue.toString()))
+        {
+            warnings.append(QStringLiteral("%1的 case_id 不合法或缺失（须为 1~16 位字母/数字/下划线/短横线），已跳过。")
+                                .arg(indexLabel));
+            return false;
+        }
+        const QString caseId = caseIdValue.toString();
 
-        // 单工况失败（ok=false）：只跳过该工况，其余工况继续
-        if (obj.contains(QStringLiteral("ok")) && obj.value(QStringLiteral("ok")).isBool()
-            && !obj.value(QStringLiteral("ok")).toBool())
+        // 单工况 ok 必须是布尔值；false 只跳过该工况，其余工况继续
+        if (!obj.contains(QStringLiteral("ok")))
+        {
+            warnings.append(QStringLiteral("工况 %1 缺少字段 ok，无法确认计算状态，已跳过。其余工况继续处理。")
+                                .arg(caseId));
+            return false;
+        }
+        const QJsonValue caseOk = obj.value(QStringLiteral("ok"));
+        if (!caseOk.isBool())
+        {
+            warnings.append(QStringLiteral("工况 %1 的字段 ok 必须为布尔值 true 或 false，无法确认计算状态，已跳过。其余工况继续处理。")
+                                .arg(caseId));
+            return false;
+        }
+        if (!caseOk.toBool())
         {
             warnings.append(
                 QStringLiteral("工况 %1 计算失败，已跳过（%2）。其余工况继续处理。")
@@ -309,17 +341,24 @@ namespace PostExport
         }
 
         const QJsonObject root = doc.object();
-        if (root.contains(QStringLiteral("ok")) && root.value(QStringLiteral("ok")).isBool()
-            && !root.value(QStringLiteral("ok")).toBool())
+        if (!root.contains(QStringLiteral("ok")))
+        {
+            outcome.errors.append(QStringLiteral("结果文件缺少顶层字段 ok，无法确认求解状态。请重新运行求解生成完整结果文件。"));
+            return outcome;
+        }
+        const QJsonValue rootOk = root.value(QStringLiteral("ok"));
+        if (!rootOk.isBool())
+        {
+            outcome.errors.append(
+                QStringLiteral("结果文件顶层字段 ok 必须为布尔值 true 或 false，实际类型错误。"
+                               "无法确认求解状态，请重新运行求解生成完整结果文件。"));
+            return outcome;
+        }
+        if (!rootOk.toBool())
         {
             outcome.errors.append(
                 QStringLiteral("结果文件标记求解失败（ok=false，%1）。请根据错误提示修正输入后重新求解。")
                     .arg(formatErrorObj(root.value(QStringLiteral("error")))));
-            return outcome;
-        }
-        if (!root.contains(QStringLiteral("ok")))
-        {
-            outcome.errors.append(QStringLiteral("结果文件缺少顶层字段 ok，无法确认求解状态。请重新运行求解生成完整结果文件。"));
             return outcome;
         }
         if (!root.value(QStringLiteral("results")).isArray())

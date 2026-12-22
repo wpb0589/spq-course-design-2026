@@ -101,6 +101,76 @@ class TestLoadResult(unittest.TestCase):
         self.assertIn("E_INVALID_VALUE", ctx.exception.message)
         self.assertIn("超出梁长范围", ctx.exception.message)
 
+    def test_top_level_ok_must_be_bool(self):
+        for label, value in (("string", "false"), ("number", 0), ("null", None)):
+            with self.subTest(kind=label), tempfile.TemporaryDirectory() as tmp:
+                data = _fixture_data()
+                data["ok"] = value
+                path = _write_json(Path(tmp), "ok_type.json", data)
+                with self.assertRaises(PostExportError) as ctx:
+                    load_result_file(path)
+                self.assertEqual(ctx.exception.code, "E_INVALID_VALUE")
+                self.assertIn("ok", ctx.exception.message)
+                self.assertIn("布尔", ctx.exception.message)
+
+    def test_case_ok_non_bool_or_missing_is_skipped(self):
+        mutations = (
+            ("string", lambda case: case.__setitem__("ok", "true"), "布尔"),
+            ("number", lambda case: case.__setitem__("ok", 1), "布尔"),
+            ("null", lambda case: case.__setitem__("ok", None), "布尔"),
+            ("missing", lambda case: case.pop("ok", None), "缺少字段 ok"),
+        )
+        for label, mutate, expected_fragment in mutations:
+            with self.subTest(kind=label), tempfile.TemporaryDirectory() as tmp:
+                data = _fixture_data()
+                second = json.loads(json.dumps(data["results"][0]))
+                second["case_id"] = "LC2"
+                mutate(second)
+                data["results"].append(second)
+                path = _write_json(Path(tmp), "case_ok_type.json", data)
+                loaded = load_result_file(path)
+                self.assertEqual([c.case_id for c in loaded.cases], ["LC1"])
+                self.assertEqual(loaded.skipped_cases, 1)
+                joined = "\n".join(loaded.warnings)
+                self.assertIn("LC2", joined)
+                self.assertIn(expected_fragment, joined)
+                self.assertIn("已跳过", joined)
+
+    def test_invalid_case_id_is_skipped(self):
+        invalid_ids = (
+            ("traversal", "../escaped"),
+            ("slash", "a/b"),
+            ("backslash", "a\\b"),
+            ("quote", 'a"b'),
+            ("colon", "LC1:2"),
+            ("too_long", "A" * 17),
+            ("trailing_newline", "LC1\n"),
+            ("space", "LC 1"),
+            ("empty", ""),
+            ("missing", None),
+        )
+        for label, case_id in invalid_ids:
+            with self.subTest(kind=label), tempfile.TemporaryDirectory() as tmp:
+                data = _fixture_data()
+                if case_id is None:
+                    data["results"][0].pop("case_id")
+                else:
+                    data["results"][0]["case_id"] = case_id
+                path = _write_json(Path(tmp), "bad_case_id.json", data)
+                loaded = load_result_file(path)
+                self.assertEqual(loaded.cases, [])
+                self.assertEqual(loaded.skipped_cases, 1)
+                joined = "\n".join(loaded.warnings)
+                self.assertIn("case_id", joined)
+                self.assertIn("已跳过", joined)
+        # 合法边界：16 位字母仍可正常读取
+        with tempfile.TemporaryDirectory() as tmp:
+            data = _fixture_data()
+            data["results"][0]["case_id"] = "A" * 16
+            path = _write_json(Path(tmp), "max_case_id.json", data)
+            loaded = load_result_file(path)
+            self.assertEqual([c.case_id for c in loaded.cases], ["A" * 16])
+
     def test_array_length_mismatch_skips_case_with_warning(self):
         loaded = load_result_file(TESTCASES / "array_length_mismatch.json")
         self.assertEqual(loaded.cases, [])
@@ -283,6 +353,16 @@ class TestSvgPlot(unittest.TestCase):
         self.assertEqual(ctx.exception.code, "E_INVALID_VALUE")
         self.assertIn("不支持的曲线类型", ctx.exception.message)
 
+    def test_aria_label_escapes_double_quotes(self):
+        case = load_result_file(FIXTURE).cases[0]
+        case.case_id = 'LC"1&<'
+        with tempfile.TemporaryDirectory() as tmp:
+            path = render_curve_svg(case, "M", Path(tmp) / "quoted.svg")
+            text = path.read_text(encoding="utf-8")
+            root = ET.fromstring(text)  # 含引号/尖括号的 case_id 仍必须是合法 XML
+            self.assertEqual(root.get("aria-label"), '弯矩图 M(x) LC"1&<')
+            self.assertIn('aria-label="弯矩图 M(x) LC&quot;1&amp;&lt;"', text)
+
 
 class TestRunExport(unittest.TestCase):
     def test_success_exports_all_files(self):
@@ -327,6 +407,50 @@ class TestRunExport(unittest.TestCase):
             code = run_export(TESTCASES / "ok_false.json", tmp, stream=out, err_stream=err)
             self.assertEqual(code, 2)
             self.assertIn("ok=false", err.getvalue())
+
+    def test_top_level_ok_non_bool_returns_2_and_writes_nothing(self):
+        for label, value in (("string", "false"), ("number", 0), ("null", None)):
+            with self.subTest(kind=label), tempfile.TemporaryDirectory() as tmp:
+                data = _fixture_data()
+                data["ok"] = value
+                path = _write_json(Path(tmp), "ok_type.json", data)
+                outdir = Path(tmp) / "out"
+                out = io.StringIO()
+                err = io.StringIO()
+                code = run_export(path, outdir, stream=out, err_stream=err)
+                self.assertEqual(code, 2)
+                self.assertIn("E_INVALID_VALUE", err.getvalue())
+                self.assertIn("布尔", err.getvalue())
+                self.assertFalse(outdir.exists())
+                self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), ["ok_type.json"])
+
+    def test_invalid_case_id_blocks_path_traversal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            data = _fixture_data()
+            data["results"][0]["case_id"] = "../escaped"
+            res_path = _write_json(tmp_path, "traversal.json", data)
+            outdir = tmp_path / "out"
+            out = io.StringIO()
+            err = io.StringIO()
+            code = run_export(res_path, outdir, stream=out, err_stream=err)
+            self.assertEqual(code, 2)
+            self.assertIn("case_id", err.getvalue())
+            self.assertIn("已跳过", err.getvalue())
+            # 不得创建输出目录，也不得在 outdir 之外（tmp_path）落任何导出文件
+            self.assertFalse(outdir.exists())
+            self.assertEqual(sorted(p.name for p in tmp_path.iterdir()), ["traversal.json"])
+
+    def test_write_failure_reports_error_code(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            outdir = Path(tmp) / "out"
+            (outdir / "LC1.csv").mkdir(parents=True)  # 同名目录阻塞 CSV 写入
+            out = io.StringIO()
+            err = io.StringIO()
+            code = run_export(FIXTURE, outdir, stream=out, err_stream=err)
+            self.assertEqual(code, 3)
+            self.assertIn("无法写入 CSV 文件", err.getvalue())
+            self.assertIn("E_WRITE_FAILED", err.getvalue())
 
     def test_length_mismatch_returns_2_and_no_files(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -14,6 +14,7 @@
     python tests/report_export.py                       # 默认写 tests/evidence/test_report.json 与 .md
     python tests/report_export.py --repeat 3            # 批量耗时每批重复 3 次取平均
     python tests/report_export.py --no-batch            # 跳过耗时统计（只跑用例与理论解核对）
+    python tests/report_export.py --all-suites          # 另实跑 ui_params / post_export 套件，给出全量回归口径
     python tests/report_export.py --label V1.0          # 可选：手工覆盖版本标签；默认自动取 git tag/提交
 """
 from __future__ import annotations
@@ -22,6 +23,7 @@ import argparse
 import io
 import json
 import platform
+import re
 import subprocess
 import sys
 import tempfile
@@ -41,6 +43,7 @@ import oracle as O  # noqa: E402  独立理论解 oracle
 CATEGORY = {
     "TestFixtures": "接口与集成",
     "TestCli": "接口与集成",
+    "TestReportExport": "接口与集成",
     "TestTheory": "数值正确性",
     "TestBeamFem": "数值正确性",
     "TestBoundaryValues": "边界值",
@@ -48,6 +51,12 @@ CATEGORY = {
 }
 # 任务书硬指标：功能 5 / 接口与集成 2 / 边界值 2 / 异常 3 / 数值正确性 3（另加回归）
 REQUIRED_MIN = {"接口与集成": 2, "边界值": 2, "异常": 3, "数值正确性": 3}
+
+# 模块套件（全量回归时由 --all-suites 一并实跑统计；不在 tests/ 套件内）
+OTHER_SUITES = (
+    ("ui_params", ["-m", "unittest", "discover", "-s", "ui_params/tests"]),
+    ("post_export", ["-m", "unittest", "discover", "-s", "post_export/tests", "-t", "."]),
+)
 
 
 # --------------------------------------------------------------------------- #
@@ -100,6 +109,16 @@ class RecordingResult(unittest.TextTestResult):
         self._add(test, "unexpected_success")
 
 
+def pass_rate(counts, total):
+    """通过率口径：仅统计 passed / total；skipped、expected_failure 不计为通过（T4-03）。"""
+    return round(counts["passed"] / total, 4) if total else 0.0
+
+
+def tests_ok(counts):
+    """用例套件是否 OK：无失败、无错误、无意外通过（跳过/预期失败不影响 OK 判定）。"""
+    return counts["failed"] == 0 and counts["error"] == 0 and counts["unexpected_success"] == 0
+
+
 def run_tests():
     loader = unittest.TestLoader()
     suite = loader.discover(start_dir=str(HERE), top_level_dir=str(HERE))
@@ -114,11 +133,12 @@ def run_tests():
     for r in records:
         counts[r["status"]] += 1
     total = len(records)
-    bad = counts["failed"] + counts["error"] + counts["unexpected_success"]
     return {
         "total": total,
         "counts": counts,
-        "passed_rate": round((total - bad) / total, 4) if total else 0.0,
+        "passed_rate": pass_rate(counts, total),
+        "passed_rate_basis": "passed / total（skipped、expected_failure 不计为通过）",
+        "ok": tests_ok(counts),
         "elapsed_s": round(elapsed, 3),
         "output_tail": buf.getvalue().strip().splitlines()[-3:],
         "records": records,
@@ -290,6 +310,68 @@ def default_label(git):
     return f"{base}-dirty" if git.get("dirty") else base
 
 
+def git_env_text(git: dict) -> str:
+    """环境行用的 git 描述：有精确 tag 时显示 `git <tag> @ <commit>`，否则 `git <branch> @ <commit>`。"""
+    if git.get("tag"):
+        text = f"git {git['tag']} @ {git.get('commit', '')}"
+    else:
+        ref = git.get("branch") or "detached"
+        if ref == "HEAD":
+            ref = "detached"
+        text = f"git {ref} @ {git.get('commit', '')}"
+    if git.get("dirty"):
+        text += "（工作区有未提交改动）"
+    return text
+
+
+def command_text(report):
+    """执行命令文本：按本次实际参数（report['args']）渲染；旧报告无 args 时回退默认命令（T4-04）。"""
+    base = "python tests/report_export.py"
+    parts = []
+    for a in report.get("args") or []:
+        a = str(a)
+        parts.append(a if re.fullmatch(r"[A-Za-z0-9_./:=@+\-]+", a) else '"' + a.replace('"', '\\"') + '"')
+    return base + (" " + " ".join(parts) if parts else "")
+
+
+def label_text(report):
+    """版本标签文本：标注是手工 --label 指定还是自动取 git tag/分支。"""
+    label = report.get("label", "")
+    src = report.get("label_source")
+    if src == "manual":
+        return f"{label}（手工指定 --label）"
+    if src == "auto":
+        return f"{label}（自动取 git tag/分支@提交）"
+    return str(label)
+
+
+def run_other_suites():
+    """实跑模块套件（ui_params / post_export），返回用例数与结果；供 --all-suites 全量口径说明。"""
+    rows = []
+    for suite, args in OTHER_SUITES:
+        t0 = time.perf_counter()
+        try:
+            proc = subprocess.run(
+                [sys.executable, *args], cwd=str(ROOT), capture_output=True, text=True,
+                encoding="utf-8", errors="replace", timeout=300,
+            )
+            rc = proc.returncode
+            output = (proc.stderr or "") + (proc.stdout or "")
+        except Exception as exc:  # noqa: BLE001 - 子套件执行异常也要如实记录
+            rc = -1
+            output = str(exc)
+        elapsed = time.perf_counter() - t0
+        m = re.search(r"Ran (\d+) tests?", output)
+        rows.append({
+            "suite": suite,
+            "total": int(m.group(1)) if m else None,
+            "ok": rc == 0,
+            "returncode": rc,
+            "elapsed_s": round(elapsed, 3),
+        })
+    return rows
+
+
 # --------------------------------------------------------------------------- #
 # 5. Markdown 渲染
 # --------------------------------------------------------------------------- #
@@ -298,9 +380,9 @@ def render_md(report):
     env, tests, theory = report["environment"], report["tests"], report["theory"]
     lines.append("# 自动化测试执行与质量指标报告")
     lines.append("")
-    lines.append(f"- 生成时间：{report['generated_at']}　版本标签：{report['label']}")
-    lines.append(f"- 环境：Python {env['python']}，{env['platform']}，git {env['git']['branch']} @ {env['git']['commit']}")
-    lines.append(f"- 执行命令：`python tests/report_export.py`（数据来自实际运行，非手工填写）")
+    lines.append(f"- 生成时间：{report['generated_at']}　版本标签：{label_text(report)}")
+    lines.append(f"- 环境：Python {env['python']}，{env['platform']}，{git_env_text(env['git'])}")
+    lines.append(f"- 执行命令：`{command_text(report)}`（数据来自实际运行，非手工填写）")
     lines.append("")
 
     c = tests["counts"]
@@ -316,6 +398,30 @@ def render_md(report):
     lines.append(f"| 预期失败 | {c['expected_failure']} |")
     lines.append(f"| 通过率 | {tests['passed_rate'] * 100:.1f}% |")
     lines.append(f"| 用例总耗时 | {tests['elapsed_s']:.2f} s |")
+    lines.append("")
+    lines.append("> 通过率口径：通过 / 用例总数（`passed / total`，跳过与预期失败不计为通过；见 `tests.passed_rate_basis`）。")
+    lines.append("")
+    other = report.get("other_suites")
+    if other:
+        total_n = tests["total"] + sum((r.get("total") or 0) for r in other)
+        tests_ok_flag = tests.get("ok")
+        if tests_ok_flag is None:
+            tests_ok_flag = tests_ok(c)
+        lines.append("全量回归（`tests/` 套件 + 模块套件，同机同次执行）：")
+        lines.append("")
+        lines.append("| 套件 | 用例数 | 结果 | 耗时 s |")
+        lines.append("|---|---:|---|---:|")
+        lines.append(f"| tests（本报告第 1 节） | {tests['total']} | {'OK' if tests_ok_flag else 'FAIL'} | {tests['elapsed_s']:.2f} |")
+        for r in other:
+            n = r.get("total")
+            lines.append(f"| {r['suite']} | {n if n is not None else '?'} | {'OK' if r['ok'] else 'FAIL'} | {r['elapsed_s']:.2f} |")
+        lines.append(f"| 合计 | {total_n} | — | — |")
+        lines.append("")
+        lines.append(f"> 口径说明：第 1 节只统计 `tests/` 套件（{tests['total']} 条）；上表为同次 `--all-suites` 实跑的另两套模块套件，全量合计 {total_n} 条。")
+    else:
+        lines.append("> 口径说明：第 1 节只统计 `tests/` 套件；全量回归另含 `ui_params`、`post_export` 模块套件，"
+                     "加 `--all-suites` 可一并实跑统计（V1.0 基线 53 + 60 + 31 = 144 条见 "
+                     "`tests/evidence/v1.0_baseline.md` 第 1 节），单独阅读时勿将本表总数当作全量用例数。")
     lines.append("")
 
     lines.append("## 2. 分类覆盖（对照任务书硬指标）")
@@ -428,16 +534,23 @@ def main(argv=None):
     ap.add_argument("--md", default=str(HERE / "evidence" / "test_report.md"), help="Markdown 报告路径")
     ap.add_argument("--repeat", type=int, default=1, help="批量耗时每批重复次数")
     ap.add_argument("--no-batch", action="store_true", help="跳过批量耗时统计")
+    ap.add_argument("--all-suites", action="store_true",
+                    help="另实跑 ui_params / post_export 模块套件并在报告第 1 节给出全量用例口径")
     ap.add_argument("--label", default="", help="版本标签；默认自动取 git tag（无 tag 时用 分支@提交）")
     args = ap.parse_args(argv)
 
     tests = run_tests()
     theory = theory_report()
     batch = None if args.no_batch else batch_report(args.repeat)
+    other = run_other_suites() if args.all_suites else None
     git = git_info()
+    raw_args = list(sys.argv[1:] if argv is None else argv)
+    label_source = "manual" if args.label.strip() else "auto"
     report = {
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "label": args.label.strip() or default_label(git),
+        "label_source": label_source,
+        "args": raw_args,
         "environment": {
             "python": platform.python_version(),
             "platform": f"{platform.system()} {platform.release()}",
@@ -446,6 +559,7 @@ def main(argv=None):
         "tests": tests,
         "theory": theory,
         "batch": batch,
+        "other_suites": other,
     }
 
     out = Path(args.out)
@@ -469,9 +583,13 @@ def main(argv=None):
     if batch:
         s = batch["summary"]
         print(f"批量耗时：{s['passed_batches']}/{s['total_batches']} 通过，平均 {s['avg_ms']:.3f} ms")
+    if other:
+        total_n = tests["total"] + sum((r.get("total") or 0) for r in other)
+        print("全量回归：" + "、".join(f"{r['suite']} {r.get('total')}（{'OK' if r['ok'] else 'FAIL'}）" for r in other)
+              + f"；合计 {total_n} 条")
     print(f"已写出: {out}")
     print(f"已写出: {md}")
-    return 0 if c["failed"] == 0 and c["error"] == 0 and c["unexpected_success"] == 0 else 1
+    return 0 if tests_ok(c) else 1
 
 
 if __name__ == "__main__":

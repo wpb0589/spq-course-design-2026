@@ -11,6 +11,7 @@
 | `beam_fem.py` | 2 节点 Euler-Bernoulli 梁单元有限元内核（三次 Hermite 插值、带状 LDL^T、内力回代、极值、误差统计） |
 | `verify_convergence.py` | V-001~V-003 理论解对比与单元加密收敛性验证脚本，可导出 JSON 报告 |
 | `verify_driver_call.py` | D3 外部进程调用验收（与 `AppBeamBridge -nogui` 同构）：fixtures、`beam_fem`、V-003 与异常路径退出码/错误码，可导出 JSON 报告 |
+| `verify_regression.py` | D4 交叉评审整改回归（RG-01~RG-05）：README 误差上界与验证报告一致、支座容差口径统一、`id` ASCII 限定、`meta`/`solver` 类型校验 |
 | `verification_report.json` | `verify_convergence.py` 生成的 V-001~V-003 验证报告样例（供测试报告/汇报引用，可重新生成） |
 
 ## 2. 运行环境与依赖
@@ -38,6 +39,11 @@ python model_solver/solve.py --in req.json --out out/res.json --vtk out/res.vtu
 
 > 说明：契约规定 `solver.method` 缺省为 `analytic`，因此缺省行为与 fixtures 基线不变；
 > 需要有限元结果时在请求中传 `"solver": {"method": "beam_fem", "n_points": 101}`。
+
+入口校验（与 `ui_params/req_cli.py --check` 严格口径一致）：
+- `solver`：省略或 `null` 时取默认 `{"method": "analytic", "n_points": 101}`；其余必须是 JSON 对象，`[]`、`""`、`0`、`false` 等非对象值返回顶层 `E_INVALID_VALUE`（退出码 2，`results=[]`）；
+- `meta`：省略、`null` 或对象（任意透传）；字符串、数组、数字、布尔等非对象值返回顶层 `E_INVALID_VALUE`；
+- `cases[].id`：`1~16` 位 **ASCII** 字母/数字/下划线/短横线（正则 `^[A-Za-z0-9_-]{1,16}$`），中文等非 ASCII 字符返回工况级 `E_INVALID_VALUE`（`ok=false`，其余工况继续计算，退出码 2）。
 > 另外修正了悬臂梁集中力作用于固端 `x=0` 时解析解的边界处理（按荷载直接传入支座处理，梁内零内力），
 > 与简支梁荷载作用于支座的约定一致；不影响 fixtures 与原有 11 个测试用例。
 
@@ -61,7 +67,11 @@ python model_solver/solve.py --in req.json --out out/res.json --vtk out/res.vtu
   若作用点离相邻节点过近（插入会产生小于单元长度 5% 的极小单元、导致刚度矩阵病态），
   则不插入节点，按一致等效节点力 `f_eq = P·[N1, N2, N3, N4](ξ_a)` 施加到所在单元，
   并在该单元内按真实突变回代内力（保证任意 `0 ≤ x ≤ L` 都不出现奇异）。
-- 注意：`x=0` 或 `x=L` 作用于简支支座时按“荷载直接传入支座”处理，梁内零内力（与解析基线一致）。
+- 注意：支座判定容差在解析基线与 FEM 共用同一来源 `beam_fem.support_tol(L) = 1e-12 · max(L, 1.0)`（`L=20` 时为 `2e-11 m`）：
+  集中力位置距支座/端节点不超过该容差时视为直接作用于支座/端节点（`solve.py` 的 `_snap_support_x` 与 `beam_fem.build_mesh` 口径一致）——
+  简支梁 `x` 距两端、悬臂梁 `x` 距固端在此范围内按“荷载直接传入支座、梁内零内力/零变形”处理；
+  悬臂梁 `L-tol <= x <= L` 归位到自由端 `x=L` 按端部集中力计算，不产生病态小单元。超出该容差时 `x` 保持原值按偏心荷载/单元内集中力计算。
+  （刚超出容差的极小 `x`，如 `2.1e-11 m`，内力绝对值仅 `~1e-6 N·m`，`meta.error` 的相对误差按该极小参考值归一可能到 `~4e-6`，属归一尺度放大；绝对误差约 `1e-11` 量级，极值与解析解物理一致。）
 
 ### 4.3 边界条件与求解
 - 简支：`w(0)=0`、`w(L)=0`（两端转角自由）；
@@ -119,10 +129,20 @@ python model_solver/solve.py --in req.json --out out/res.json --vtk out/res.vtu
 python model_solver/verify_convergence.py --out model_solver/verification_report.json
 ```
 
-默认 32 单元、`n_points=101` 时 FEM 极值与理论解对比（相对误差量级）：
-- V-001 简支梁全跨均布：`M_max=qL²/8`、`w_max=5qL⁴/(384EI)`、`V=±qL/2` 相对误差 ≤ 4e-12；
-- V-002 简支梁跨中集中力：`M_max=PL/4`、`w_max=PL³/(48EI)` 相对误差 ≤ 3e-12；
-- V-003 悬臂梁自由端集中力：`M_fixed=-PL`、`w_free=PL³/(3EI)` 相对误差 ≤ 3e-11。
+默认 32 单元、`n_points=101` 时 FEM 相对理论解的误差（数值见 `verification_report.json`，由 `verify_convergence.py` 生成）：
+
+| 算例 | 理论式 | 上界（极值与点态内力/应力） | 实测最大相对误差（极值口径） | 实测 `meta.error` 点态 `rel_err_V` |
+|---|---|---:|---:|---:|
+| V-001 简支梁全跨均布 | `M_max=qL²/8`、`w_max=5qL⁴/(384EI)`、`V=±qL/2` | ≤ 6e-12 | 4.184e-12（`V_max`） | 5.282e-12 |
+| V-002 简支梁跨中集中力 | `M_max=PL/4`、`w_max=PL³/(48EI)`、`V=±P/2` | ≤ 8e-12 | 6.534e-12（`V_max`） | 7.254e-12 |
+| V-003 悬臂梁自由端集中力 | `M_fixed=-PL`、`w_free=PL³/(3EI)`、`V=P` | ≤ 6e-11 | 4.545e-11（`V_max`） | 5.407e-11 |
+
+口径说明（避免按不同归一方式对不上）：
+- **极值口径**：`verification_report.json` 的 `fem_extrema` 对 `theory`，非零理论项按 `|FEM−理论|/|理论|`；
+  理论值为 0 的项（V-003 的 `M_max`、`V_min`）按绝对误差 ≤ 1e-6（浮点舍入量级）；
+- **`meta.error` 点态口径**：`rel_err_V` / `rel_err_M` / `rel_err_sigma` 按参考解数组最大绝对值归一，上界列对两者均成立；
+- 挠度点态 `rel_err_w` 不受上表上界约束（V-001 为四次曲线，三次 Hermite 插值误差为 `1.901e-7`，对应下表的 `O(h⁴)` 收敛；
+  V-002、V-003 的 `rel_err_w` 分别为 `3.313e-12`、`2.351e-11`）。
 
 单元加密收敛（探针网格 401 点，`rel_err_w` 为挠度相对误差）：
 
@@ -134,6 +154,9 @@ python model_solver/verify_convergence.py --out model_solver/verification_report
 | 16 | 1.25 | 3.042e-06 | 4.00 | 4.88e-13 | 4.99e-12 |
 | 32 | 0.625 | 1.901e-07 | 4.00 | 3.31e-12 | 2.35e-11 |
 | 64 | 0.3125 | 1.188e-08 | 4.00 | 1.32e-11 | 3.61e-10 |
+
+注：上表 V-001~V-003 的误差为单元加密收敛研究（`n_elements = 2~64`，401 点探针网格）结果；
+默认 32 单元时对应行（`n_elements=32`）即第 5 节上表的实测值，`verification_report.json` 重跑须逐字段一致。
 
 结论：
 - V-001 四次挠度曲线由三次 Hermite 单元插值，误差 `O(h⁴)`，实测收敛阶 `p=4.00`；
@@ -204,6 +227,7 @@ python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/res
 python model_solver/solve.py --in fixtures/req_simple_midpoint.json --out out/res.json
 python model_solver/verify_convergence.py
 python model_solver/verify_driver_call.py --out out/d3_driver_check.json
+python model_solver/verify_regression.py --out out/d4_solver_regression.json
 ```
 
 `beam_fem` 请求示例：

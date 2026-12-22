@@ -10,13 +10,19 @@
 - 校验不通过时 build_request 抛 ValidationError，调用方不得写出 req.json，
   保证“绝不产出非法请求”。
 - 两档口径（见 validate / validate_form / build_request 的 strict 参数）：
-  * 严格口径（validate() 默认、req_cli.py --check）：与 model_solver/solve.py 的入口
-    校验一致——schema_version 必须存在且为字符串 "1.0"；solver.n_points 只接受 int，
-    拒绝 bool、整值 float（如 11.0）与文本；L/b/h/E/nu/q/P/x 只接受 JSON 数值
-    （有限 int/float，拒绝 bool 与数字字符串 "10000"）。
+  * 严格口径（validate() 默认、req_cli.py --check）：入口主要规则与
+    model_solver/solve.py 一致——schema_version 必须存在且为字符串 "1.0"；
+    solver.n_points 只接受 int，拒绝 bool、整值 float（如 11.0）与文本；
+    L/b/h/E/nu/q/P/x 只接受 JSON 数值（有限 int/float，拒绝 bool 与任何字符串，
+    含数字字符串 "10000" 与空白串）；solver.method 出现时必须为 analytic/beam_fem
+    （null、空白串同样拒绝）。已知错误码/宽松差异清单见 STRICT_CHECK_DIFF.md。
   * 宽松口径（validate_form()、build_request() 默认）：面向界面/表单原始输入，
     schema_version 可缺省（输出补 "1.0"），n_points 接受 "11" / 11.0 并规范化为 int，
-    数值字段接受数字字符串并解析为 float。
+    数值字段接受数字字符串并解析为 float；空白串按 U-25 视为未填写
+    （可选 nu 省略，method 取默认 analytic）。
+
+单一来源：桥型/工况类型/求解方法枚举、id 长度、n_points 与 nu 边界均从
+form_spec.py 派生（本模块不另写一套常量），避免“界面元数据改了、校验没跟着改”。
 
 字段路径约定
 ------------
@@ -36,6 +42,8 @@ import re
 from dataclasses import dataclass
 from typing import Any, Mapping
 
+from . import form_spec
+
 SCHEMA_VERSION = "1.0"
 DEFAULT_PROJECT = "SPQ-2026-G08 梁桥受力分析"
 DEFAULT_AUTHOR = "马法镇"
@@ -48,28 +56,32 @@ E_INVALID_VALUE = "E_INVALID_VALUE"
 E_INVALID_LOAD_X = "E_INVALID_LOAD_X"
 E_UNSUPPORTED_TYPE = "E_UNSUPPORTED_TYPE"
 
-SUPPORTED_TYPES = ("simply_supported", "cantilever")
-UNSUPPORTED_TYPES = ("continuous",)
-CASE_KINDS = ("uniform", "point")
-SOLVER_METHODS = ("analytic", "beam_fem")
+# 枚举与边界常量统一从 form_spec.py（界面/文档/校验的单一来源）派生。
+SUPPORTED_TYPES = tuple(item["value"] for item in form_spec.BRIDGE_TYPES if item.get("enabled"))
+UNSUPPORTED_TYPES = tuple(item["value"] for item in form_spec.BRIDGE_TYPES if not item.get("enabled"))
+CASE_KINDS = tuple(item["value"] for item in form_spec.CASE_KINDS)
+SOLVER_METHODS = tuple(item["value"] for item in form_spec.SOLVER_METHODS)
 
-ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,16}$")
-NUMBER_PATTERN = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$")
-INT_PATTERN = re.compile(r"^[+-]?\d+$")
+DEFAULT_SOLVER_METHOD = form_spec.SOLVER_LIMITS["method_default"]
+N_POINTS_MIN = int(form_spec.SOLVER_LIMITS["n_points_min"])
+N_POINTS_MAX = int(form_spec.SOLVER_LIMITS["n_points_max"])
+N_POINTS_DEFAULT = int(form_spec.SOLVER_LIMITS["n_points_default"])
+NU_MIN = float(form_spec.NUMERIC_LIMITS["nu_min"])
+NU_MAX_EXCLUSIVE = float(form_spec.NUMERIC_LIMITS["nu_max_exclusive"])
+ID_MIN_LEN = int(form_spec.NUMERIC_LIMITS["id_min_len"])
+ID_MAX_LEN = int(form_spec.NUMERIC_LIMITS["id_max_len"])
+
+# 用 fullmatch 匹配（不依赖 $，避免 Python 中 $ 放行尾部换行）
+ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{%d,%d}" % (ID_MIN_LEN, ID_MAX_LEN))
+NUMBER_PATTERN = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?")
+INT_PATTERN = re.compile(r"[+-]?\d+")
 _ABSENT = object()  # 区分“字段缺省”与“字段值为 null”
 
-N_POINTS_MIN = 5
-N_POINTS_MAX = 10001
-N_POINTS_DEFAULT = 101
-NU_MIN = 0.0
-NU_MAX_EXCLUSIVE = 0.5
-
-# 桥梁数值参数：(键, 中文名, 单位)
-_BRIDGE_POSITIVE_FIELDS = (
-    ("L", "跨径 L", "m"),
-    ("b", "截面宽 b", "m"),
-    ("h", "截面高 h", "m"),
-    ("E", "弹性模量 E", "Pa"),
+# 桥梁数值参数：(键, 中文名, 单位) —— 取自 form_spec.BRIDGE_FIELDS（不含可省略的 nu）
+_BRIDGE_POSITIVE_FIELDS = tuple(
+    (field["key"], field["label"], field["unit"])
+    for field in form_spec.BRIDGE_FIELDS
+    if field["key"] != "nu"
 )
 
 
@@ -145,7 +157,7 @@ def parse_number(value: Any) -> tuple[float | None, str | None]:
         text = value.strip()
         if not text:
             return None, "missing"
-        if not NUMBER_PATTERN.match(text):
+        if not NUMBER_PATTERN.fullmatch(text):
             return None, "not_number"
         try:
             number = float(text)
@@ -160,15 +172,13 @@ def parse_number(value: Any) -> tuple[float | None, str | None]:
 def parse_strict_number(value: Any) -> tuple[float | None, str | None]:
     """严格口径的数值解析：与 model_solver/solve.py 的 ``_num()`` 一致。
 
-    只接受 JSON 数值（int/float，排除 bool）且必须有限；数字字符串（如 ``"10000"``）
-    按“非数值”拒绝（宽松表单口径才由 :func:`parse_number` 解析文本）。
-    返回值约定同 :func:`parse_number`。
+    只接受 JSON 数值（int/float，排除 bool）且必须有限；**任何字符串**（数字字符串
+    ``"10000"`` 与空白串 ``"   "``）都按“非数值”拒绝（宽松表单口径才由
+    :func:`parse_number` 解析文本、按 U-25 把空白串视为未填写）。``None`` 视为
+    缺失，返回 ``"missing"`` 由调用方按字段语义处理。返回值约定同 :func:`parse_number`。
     """
     if value is None:
         return None, "missing"
-    if isinstance(value, str):
-        # 与表单口径一致：空白串视为“未填写”（U-25）；非空数字字符串严格拒绝
-        return (None, "missing") if not value.strip() else (None, "not_number")
     if isinstance(value, bool):
         return None, "not_number"
     if isinstance(value, (int, float)):
@@ -176,6 +186,7 @@ def parse_strict_number(value: Any) -> tuple[float | None, str | None]:
         if not math.isfinite(number):
             return None, "not_finite"
         return number, None
+    # str（含空白串）与其它类型一律按“非数值”拒绝，与 solve.py::_num 一致
     return None, "not_number"
 
 
@@ -195,7 +206,7 @@ def _parse_int(value: Any) -> tuple[int | None, str | None]:
         text = value.strip()
         if not text:
             return None, "missing"
-        if not INT_PATTERN.match(text):
+        if not INT_PATTERN.fullmatch(text):
             return None, "not_int"
         return int(text), None
     return None, "not_int"
@@ -211,15 +222,16 @@ def _check(raw: Any, *, strict: bool = False) -> tuple[dict | None, list[Issue]]
 
     strict=False：宽松口径（界面/表单原始输入），缺省 schema_version 可接受、
     n_points 接受整值 float 与数字字符串并规范化为 int，数值字段接受数字字符串。
-    strict=True：严格口径（--check / 已有 req.json），与 solve.py 的入口校验一致：
-    schema_version 必须为 "1.0"、n_points 仅 int、数值字段仅 JSON 数值（拒绝数字字符串）。
+    strict=True：严格口径（--check / 已有 req.json），入口主要规则与 solve.py 一致：
+    schema_version 必须为 "1.0"、n_points 仅 int、数值字段仅 JSON 数值（拒绝任何字符串）、
+    solver.method 出现时必须合法（null/空白拒绝）。
     """
     issues: list[Issue] = []
 
     def add(field: str, code: str, message: str) -> None:
         issues.append(Issue(field, code, message))
 
-    # 数值字段解析：严格口径与 solve.py::_num 一致（拒绝数字字符串），表单口径保留宽松解析
+    # 数值字段解析：严格口径与 solve.py::_num 一致（拒绝 bool 与任何字符串），表单口径保留宽松解析
     parse_num = parse_strict_number if strict else parse_number
 
     # ---------------- 顶层 ----------------
@@ -358,7 +370,7 @@ def _check(raw: Any, *, strict: bool = False) -> tuple[dict | None, list[Issue]]
                 add(f"{base}.id", E_MISSING_FIELD, f"{default_tag}缺少工况编号 id")
             elif not isinstance(id_raw, str):
                 add(f"{base}.id", E_INVALID_VALUE, f"{default_tag}的编号 id 必须是文本，当前为 {_fmt(id_raw)}")
-            elif not ID_PATTERN.match(id_raw):
+            elif not ID_PATTERN.fullmatch(id_raw):
                 add(
                     f"{base}.id",
                     E_INVALID_VALUE,
@@ -467,24 +479,43 @@ def _check(raw: Any, *, strict: bool = False) -> tuple[dict | None, list[Issue]]
 
     # ---------------- solver ----------------
     solver_raw = raw.get("solver")
-    method_out = "analytic"
+    method_out = DEFAULT_SOLVER_METHOD
     n_points_out = N_POINTS_DEFAULT
     if solver_raw is None:
         pass  # 缺省：analytic / 101
     elif not isinstance(solver_raw, Mapping):
         add("solver", E_INVALID_VALUE, f"solver 必须是对象，当前为 {_fmt(solver_raw)}")
     else:
-        method_raw = solver_raw.get("method")
-        if method_raw is None or (isinstance(method_raw, str) and not method_raw.strip()):
-            method_out = "analytic"
-        elif not isinstance(method_raw, str) or method_raw not in SOLVER_METHODS:
-            add(
-                "solver.method",
-                E_INVALID_VALUE,
-                f"solver.method 只能是 analytic 或 beam_fem，当前为 {_fmt(method_raw)}",
-            )
+        method_raw = solver_raw.get("method", _ABSENT)
+        method_desc = " 或 ".join(SOLVER_METHODS)
+        if strict:
+            # 与 solve.py 一致：键缺省才取默认 analytic；键存在为 null/空白/非字符串/未知值一律拒绝
+            if method_raw is _ABSENT:
+                method_out = DEFAULT_SOLVER_METHOD
+            elif not isinstance(method_raw, str) or method_raw not in SOLVER_METHODS:
+                add(
+                    "solver.method",
+                    E_INVALID_VALUE,
+                    f"solver.method 只能是 {method_desc}，当前为 {_fmt(method_raw)}",
+                )
+            else:
+                method_out = method_raw
         else:
-            method_out = method_raw
+            # 表单口径：null/空白视为未填写，取默认 analytic
+            if (
+                method_raw is _ABSENT
+                or method_raw is None
+                or (isinstance(method_raw, str) and not method_raw.strip())
+            ):
+                method_out = DEFAULT_SOLVER_METHOD
+            elif not isinstance(method_raw, str) or method_raw not in SOLVER_METHODS:
+                add(
+                    "solver.method",
+                    E_INVALID_VALUE,
+                    f"solver.method 只能是 {method_desc}，当前为 {_fmt(method_raw)}",
+                )
+            else:
+                method_out = method_raw
 
         if strict:
             # 与 solve.py 一致：n_points 必须是 int（bool 是 int 子类需单独排除），
@@ -545,10 +576,12 @@ def _check(raw: Any, *, strict: bool = False) -> tuple[dict | None, list[Issue]]
 def validate(raw: Any, *, strict: bool = True) -> list[Issue]:
     """校验请求原始内容，返回全部问题；空列表表示合法。
 
-    默认 strict=True，与 model_solver/solve.py 的入口校验一致：
+    默认 strict=True，入口主要规则与 model_solver/solve.py 一致（已知错误码/宽松
+    差异见 STRICT_CHECK_DIFF.md）：
     - schema_version 缺失 / 为 null / 非字符串 / 不等于 "1.0" → E_INVALID_VALUE；
     - solver.n_points 只接受 int（拒绝 bool、整值 float 11.0、数字字符串）；
-    - L/b/h/E/nu/q/P/x 只接受有限 JSON 数值，拒绝 bool 与数字字符串（如 "10000"）。
+    - L/b/h/E/nu/q/P/x 只接受有限 JSON 数值，拒绝 bool 与任何字符串（含 "10000" 与空白串）；
+    - solver.method 键出现时必须为 analytic / beam_fem（null、空白串同样拒绝），缺省才取 analytic。
     界面/表单原始输入请调用 validate_form(raw)（等价于 strict=False）。
     """
     _, issues = _check(raw, strict=strict)

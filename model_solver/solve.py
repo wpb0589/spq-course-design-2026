@@ -22,6 +22,7 @@ import argparse
 import json
 import math
 import os
+import re
 import sys
 import time
 
@@ -59,6 +60,24 @@ class CaseError(Exception):
 
 def _num(value) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+_CASE_ID_RE = re.compile(r"[A-Za-z0-9_-]{1,16}")
+
+
+def _snap_support_x(x: float, L: float) -> float:
+    """集中力位置距支座/端节点 ≤ SUPPORT_TOL 时归位到 0 或 L。
+
+    与 `beam_fem.build_mesh` 共用 `beam_fem.support_tol(L)`，保证 analytic 与
+    beam_fem 对“荷载作用于支座/端节点”的判定完全一致（R-017/BUG-016）：
+    简支梁两端、悬臂梁固端归零内力；悬臂梁自由端 `L-tol <= x <= L` 归位到 L。
+    """
+    tol = beam_fem.support_tol(L)
+    if x <= tol:
+        return 0.0
+    if L - x <= tol:
+        return L
+    return x
 
 
 def validate_request(req) -> tuple[dict, list, dict]:
@@ -101,9 +120,15 @@ def validate_request(req) -> tuple[dict, list, dict]:
     cases = req.get("cases")
     if not isinstance(cases, list) or not cases:
         raise RequestError("E_MISSING_FIELD", "cases 必须是非空数组")
+    if "meta" in req and req["meta"] is not None and not isinstance(req["meta"], dict):
+        raise RequestError("E_INVALID_VALUE", "meta 必须是对象")
 
-    solver_opts = req.get("solver") or {}
-    if not isinstance(solver_opts, dict):
+    solver_raw = req.get("solver")
+    if solver_raw is None:
+        solver_opts = {}
+    elif isinstance(solver_raw, dict):
+        solver_opts = solver_raw
+    else:
         raise RequestError("E_INVALID_VALUE", "solver 必须是对象")
     method = solver_opts.get("method", "analytic")
     if method not in ("analytic", "beam_fem"):
@@ -118,8 +143,8 @@ def _case_id(case, idx: int) -> str:
     if not isinstance(case, dict):
         raise CaseError("E_INVALID_JSON", f"第 {idx + 1} 个工况不是对象")
     cid = case.get("id")
-    if not isinstance(cid, str) or not cid or len(cid) > 16 or any(not (ch.isalnum() or ch in "_-") for ch in cid):
-        raise CaseError("E_INVALID_VALUE", "cases[].id 必须是 1~16 位字母/数字/下划线/短横线")
+    if not isinstance(cid, str) or not _CASE_ID_RE.fullmatch(cid):
+        raise CaseError("E_INVALID_VALUE", "cases[].id 必须是 1~16 位 ASCII 字母/数字/下划线/短横线")
     return cid
 
 
@@ -139,7 +164,7 @@ def _validate_case(case, idx: int, L: float) -> dict:
     x = case.get("x")
     if not _num(x) or x < 0 or x > L:
         raise CaseError("E_INVALID_LOAD_X", f"集中力位置 x={x!r} 超出梁长范围 [0, {L}]")
-    return {"id": cid, "kind": kind, "P": float(P), "x": float(x)}
+    return {"id": cid, "kind": kind, "P": float(P), "x": _snap_support_x(float(x), L)}
 
 
 def _grid(L: float, n: int) -> list[float]:
