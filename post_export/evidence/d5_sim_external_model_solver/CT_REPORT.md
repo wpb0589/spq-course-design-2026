@@ -11,7 +11,7 @@
 | 环境 | Windows 11，Python 3.13.14（仅标准库），仓库根目录执行，`out/` 已建 |
 | 判定依据 | `model_solver/README.md`、`docs/data_contract.md` v1.0、`docs/05_操作说明.md`、`python model_solver/solve.py --help`、CLI 中文提示与退出码；已知差异对照 `ui_params/STRICT_CHECK_DIFF.md`（D4 文档化差异，避免把已知分类差异当新缺陷） |
 | 证据目录 | `post_export/evidence/d5_sim_external_model_solver/`：`run_ct.py`（复跑脚本）、`ct_results.json`（97 项逐条：expect/actual/cmd/transcript）、`inputs/`（85 份构造请求）、`outputs/`（88 份关键输出）、`transcripts/`（95 份文件：88 次脚本调用 + 6 份手工探测/对照 + 运行日志） |
-| 结论 | **CT-006~CT-010 共 5 条全部 P（5/5）**；检查项 **97/97 通过（100%）**；**新缺陷 0 条**（`BUG-023` 未使用）；观察项 3 条（非阻塞，见 §8） |
+| 结论 | **CT-006~CT-010 共 5 条全部 P（5/5）**；检查项 **97/97 通过（100%）**；本段检查**新发现缺陷 0 条**；观察项 3 条（O-MS-01~03，非阻塞，见 §8）。另：此前 post_export 回归中记为 OBS-01 的现象（悬臂端部集中力 `V_min` 与 V 序列/摘要位置不一致）经组长确认登记为 **BUG-023（#86，低，阶段 D5）**（来源马法镇 CT-002，非本段 CT-006~010 新发现），主责黄训涛、王嘉程协同，期限 2026-12-23；§8 已对齐为 BUG-023 口径 |
 
 复跑：`python post_export/evidence/d5_sim_external_model_solver/run_ct.py`（会重建 `inputs/`、`outputs/`、`transcripts/`、`ct_results.json`，工作目录 `out/d5_sim_ms/`）。
 
@@ -24,7 +24,7 @@
 | **CT-008** | `solver.n_points` 边界（5~10001、缺省 101、非法值） | 20 | 20 | **P** | 5/6/11/101/10001 均 0、`len(x)=n`、等距含 0/L、M(x) 与闭式解一致、极值不变（10001 用时 0.19 s）；显式/省略/`null`/仅 method 均缺省 101；4、10002、0、-5、3.5、`"101"`、`true`、`null`、`11.0` 共 9 个非法值全部退出码 2 + 顶层 `E_INVALID_VALUE` + `results=[]` |
 | **CT-009** | 集中力位置 `x` 边界、支座容差、越界 | 19 | 19 | **P** | 简支 `x=0`/`x=L`、`x=1e-11`/`2e-11`（≤容差 2e-11）与悬臂 `x=0`/`1e-11` → 零内力零变形；刚超容差 `x=2.1e-11` → `M_max=2.1e-6`、`V_min=-1.05e-7`（解析/FEM 一致，`max_abs_err_M=5.7e-18`）；`x=1e-9` → `M_max=1e-4`；悬臂 `x=L-1e-11` 归位自由端与 `x=L` 的 V-003 一致（FEM `load_node_x=20.0`）；越界 `x=-1/25/20.0000001/-0.5` 与 `x="abc"` → 退出码 2、工况级 `E_INVALID_LOAD_X` |
 | **CT-010** | 异常退出与错误处理（缺文件/坏 JSON/缺字段/类型错/部分失败/重复 id/输出目录） | 42 | 42 | **P** | 见 §6；全部按契约/README 的退出码与 `ok/error` 约定工作，中文提示可读 |
-| **合计** | | **97** | **97** | **5/5 P** | **新缺陷 0** |
+| **合计** | | **97** | **97** | **5/5 P** | **本段新缺陷 0**（BUG-023 来源 CT-002，见 §8） |
 
 > 判定规则：检查项 `ok=true` 表示实际退出码、`res.json` 的 `ok/error/results`、数值在文档给出的容差/约定内，与判定依据一致；逐项记录见 `ct_results.json`（`checks[].expect/actual/cmd/transcript/output`）。
 
@@ -115,7 +115,7 @@
 - 观察项 **O-02**（`batch_runner.py --out`）：不在本次 CT 范围。
 - D5 汇总口径：本段回填 **王嘉程 CT-006~CT-010：执行 5 / P 5 / F 0 / 阻塞 0 / 新 BUG 0**；证据路径 `post_export/evidence/d5_sim_external_model_solver/`。
 
-## 8. 观察项（非阻塞，非新缺陷；不单独开 BUG）
+## 8. 观察项与已登记缺陷对齐（观察项 O-MS-01~03、O-01 复现不单独开 BUG；BUG-023 由组长确认登记，见下表）
 
 | 编号 | 现象（实测） | 判定 | 建议 | 责任 |
 |---|---|---|---|---|
@@ -123,7 +123,7 @@
 | O-MS-02 | 契约把 `E_INVALID_JSON` 描述为“JSON 语法错”，而请求顶层非对象（`[]`/`"x"`/`5`）也返回 `E_INVALID_JSON`（消息“请求文件顶层必须是 JSON 对象”）；`ui_params --check` 同码同消息口径 | 两模块口径一致、行为合理（拒绝 + 退出码 2），属文档措辞略宽 | 契约/README 可补一句“顶层非对象同归 E_INVALID_JSON”（文档小项） | 组长/黄训涛 |
 | O-MS-03 | README DC-06 写 V-003 FEM“极值相对偏差 ≤ 3.0e-11”，实测 `rel_err_w_max=2.351e-11`、`rel_err_sigma_max=2.954e-11` 满足，但 `rel_err_V_extrema=4.545e-11`（在 §5 表上界 ≤ 6e-11 内，高于 3.0e-11） | DC-06 的“极值”应指 M/w/σ 极值（或未含 V 极值项），与 §5 表不完全同款表述；数值本身符合 §5 上界，**非代码缺陷** | README DC-06 措辞对齐 §5 表（如“M/w/σ 极值 ≤ 3.0e-11，V 极值 ≤ 6e-11”） | 黄训涛 |
 | O-01（复现） | CT-010-17：stderr `[solve.py] 运行异常: [Errno 2] No such file or directory: '…'`（英文后缀）；CT-010-01/18 的 `无法读取请求文件: [Errno …]` 同类 | 与杨喆 D5 问题清单初稿 O-01 一致；退出码与中文前缀正常 | 维持 O-01 跟踪，不重复登记 | 黄训涛 |
-| OBS-01（复核） | 悬臂自由端集中力（V-003）`extrema.V_min=0.0` 而 `V` 数组全段（含 x=L）为左极限 `+P`：README DC-03 明确 V-003 期望 `V_min=0`，§4.2/§4.4 明确“集中力作用点 V 取左极限、极值含突变两侧” | **文档化约定，非缺陷**（此前在 post_export D5 回归中记为观察项，现按 README 确认口径） | 在契约/05 操作说明补一句口径说明（本次已更新 `docs/05_操作说明.md` v0.2） | 王嘉程（已做） |
+| **BUG-023**（原 OBS-01） | 悬臂自由端集中力（V-003）`extrema.V_min=0.0` 而 `V` 数组全段（含 x=L）为左极限 `+P`（50000）；`LC3_summary.txt`/`LC3_V.svg` 把 `V_min=0` 标在 `x=0.00 m（采样点）`，与 `V[0]=50000` 矛盾 | 取值口径可解释（README §6 DC-03 期望 `V_min=0`；§4.2/§4.4 左极限与突变两侧），但**摘要/SVG 极值位置与取值口径不一致属缺陷**，组长已确认登记 **BUG-023（#86，低，阶段 D5）**：@thanatoswebkit 主责、@688688wang 协同，期限 2026-12-23 | 主责统一悬臂自由端剪力突变口径并补单测；协同修正 `post_export` 摘要/SVG 极值位置标注（不得混用 `extrema` 值与采样点 `x[argmin(V)]`）；整改后本报告、05 手册与 `d5_regression/` 同步复核 | 黄训涛主责 / 王嘉程协同 |
 
 ## 9. 证据文件与证据目录
 
