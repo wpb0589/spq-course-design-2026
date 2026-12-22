@@ -1,0 +1,3 @@
+$ python model_solver/solve.py --in out/demo/req.json --out out/demo/res_chain.json
+[exit code] 0
+----- stdout -----

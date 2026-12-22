@@ -1,0 +1,20 @@
+$ python ui_params/req_cli.py --case-map C:/Users/王嘉诚/WorkBuddy/2026-12-21-16-16-06/spq-course-design-2026\out\d5_manual\preset_cantilever_uniform\req.json
+[exit code] 0
+----- stdout -----
+{
+  "schema_version": "1.0",
+  "module": "ui_params",
+  "ok": true,
+  "source": "C:\\Users\\王嘉诚\\WorkBuddy\\2026-12-21-16-16-06\\spq-course-design-2026\\out\\d5_manual\\preset_cantilever_uniform\\req.json",
+  "cases": [
+    {
+      "id": "LC4",
+      "name": "全跨均布",
+      "display_name": "全跨均布",
+      "kind": "uniform"
+    }
+  ],
+  "case_map": {
+    "LC4": "全跨均布"
+  }
+}

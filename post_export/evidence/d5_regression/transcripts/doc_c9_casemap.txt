@@ -1,0 +1,27 @@
+$ python ui_params/req_cli.py --case-map out/demo/req_form.json
+[exit code] 0
+----- stdout -----
+{
+  "schema_version": "1.0",
+  "module": "ui_params",
+  "ok": true,
+  "source": "out\\demo\\req_form.json",
+  "cases": [
+    {
+      "id": "LC1",
+      "name": "全跨均布",
+      "display_name": "全跨均布",
+      "kind": "uniform"
+    },
+    {
+      "id": "LC2",
+      "name": "",
+      "display_name": "LC2",
+      "kind": "point"
+    }
+  ],
+  "case_map": {
+    "LC1": "全跨均布",
+    "LC2": "LC2"
+  }
+}

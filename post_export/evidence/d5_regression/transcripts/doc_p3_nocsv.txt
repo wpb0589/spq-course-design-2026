@@ -1,0 +1,5 @@
+$ python post_export/post_export.py --res out/demo/res.json --outdir out/demo/post_nocsv --no-csv
+[exit code] 0
+----- stdout -----
+[完成] 工况 LC1：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=5.4253e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m
+[输出] 工况 LC1：已生成 5 个文件 -> out\demo\post_nocsv

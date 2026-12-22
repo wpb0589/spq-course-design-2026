@@ -1,0 +1,20 @@
+$ python ui_params/req_cli.py --case-map C:/Users/王嘉诚/WorkBuddy/2026-12-21-16-16-06/spq-course-design-2026\out\d5_manual\preset_simple_midpoint\req.json
+[exit code] 0
+----- stdout -----
+{
+  "schema_version": "1.0",
+  "module": "ui_params",
+  "ok": true,
+  "source": "C:\\Users\\王嘉诚\\WorkBuddy\\2026-12-21-16-16-06\\spq-course-design-2026\\out\\d5_manual\\preset_simple_midpoint\\req.json",
+  "cases": [
+    {
+      "id": "LC2",
+      "name": "跨中集中力",
+      "display_name": "跨中集中力",
+      "kind": "point"
+    }
+  ],
+  "case_map": {
+    "LC2": "跨中集中力"
+  }
+}

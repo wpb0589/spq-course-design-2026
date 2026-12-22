@@ -1,0 +1,5 @@
+$ python post_export/post_export.py --res post_export/testcases/bad_json.json --outdir out/d5_manual/err_E-02
+[exit code] 2
+----- stdout -----
+----- stderr -----
+[错误] 结果文件 JSON 格式损坏，无法解析：post_export\testcases\bad_json.json（第 8 行第 1 列：Expecting value）。请重新运行求解，或检查文件是否写入完整。（E_INVALID_JSON）

@@ -1,0 +1,3 @@
+$ python model_solver/solve.py --in out/demo/req_continuous.json --out out/demo/res_continuous.json
+[exit code] 2
+----- stdout -----

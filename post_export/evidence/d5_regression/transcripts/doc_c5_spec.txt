@@ -1,0 +1,5 @@
+$ python ui_params/req_cli.py --spec ui_params/examples/d3_form_strings.json --out out/demo/req_form.json --report out/demo/report_form.json
+[exit code] 0
+----- stdout -----
+[OK] 已生成 C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\out\demo\req_form.json
+     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 2 个；n_points=21；method=beam_fem
