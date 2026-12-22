@@ -45,18 +45,21 @@
 > 两档退出码均为 2 且不产生结果文件，差异只在“错误码/字段路径”文本；`ui_params` 的字段路径
 > 可直接映射主窗口控件高亮，因此保留现有分类，不在本轮修改 `solve.py`。
 
-### 2.2 solve 侧偏宽（`ui_params` 严格拒绝，`solve.py` 当前放行）
+### 2.2 solve 侧偏宽（`ui_params` 严格拒绝；`solve.py` 修复前放行）
 
-| # | 输入 | `ui_params` `field` / `code` | `solve.py` | 以谁为准 / 跟踪 |
+| # | 输入 | `ui_params` `field` / `code` | `solve.py`（`main @ 232025c`） | 以谁为准 / 跟踪 |
 |---|---|---|---|---|
-| 11 | `cases[].id = "工况1"`（Unicode 字母数字） | `cases[0].id` / `E_INVALID_VALUE` | 退出码 0（`str.isalnum()` 接受） | 契约 `id` 仅 ASCII 字母/数字/`_`/`-`，以 `ui_params` 为准；solve 侧见 **#27 BUG-003** |
-| 12 | `meta: "x"` / `meta: []` | `meta` / `E_INVALID_VALUE` | 退出码 0（忽略 `meta`） | 契约 `meta` 必须为对象，以 `ui_params` 为准；solve 侧见 **#28 BUG-004** |
-| 13 | `solver: []` / `solver: 0` / `solver: false` | `solver` / `E_INVALID_VALUE` | 退出码 0（`or {}` 把 falsy 当缺省） | 契约 `solver` 出现时必须为对象，以 `ui_params` 为准；建议 solve 侧修 `is None` 判定（另案/并入 #27、#28 跟踪） |
+| 11 | `cases[].id = "工况1"`（Unicode 字母数字） | `cases[0].id` / `E_INVALID_VALUE` | 退出码 0（`str.isalnum()` 接受）；**PR #61 已改为 ASCII `fullmatch`，合入后 `E_INVALID_VALUE`** | 契约 `id` 仅 ASCII 字母/数字/`_`/`-`，以 `ui_params` 为准；**#27 BUG-003** |
+| 12 | `meta: "x"` / `meta: []` | `meta` / `E_INVALID_VALUE` | 退出码 0（忽略 `meta`）；**PR #61 合入后顶层 `E_INVALID_VALUE`** | 契约 `meta` 必须为对象，以 `ui_params` 为准；**#28 BUG-004** |
+| 13 | `solver: []` / `solver: 0` / `solver: false` | `solver` / `E_INVALID_VALUE` | 退出码 0（`or {}` 把 falsy 当缺省）；**PR #61 合入后 `E_INVALID_VALUE`** | 契约 `solver` 出现时必须为对象，以 `ui_params` 为准；**#43 R-006** |
 | 14 | `project: 123` | `project` / `E_INVALID_VALUE` | 退出码 0（忽略 `project`） | 契约 `project` 为展示用文本；以 `ui_params` 严格口径为准，建议契约明确类型或 solve 同步校验 |
 | 15 | `cases[].name: 123` | `cases[0].name` / `E_INVALID_VALUE` | 退出码 0（忽略 `name`） | `name` 为可选展示文本；以 `ui_params` 严格口径为准，建议契约明确或 solve 同步校验 |
 
-> 以上 11~15 为 `solve.py` 侧校验漏项，本轮 `ui_params` 不改他人模块；`TestStrictSolverDiffMatrix`
-> 以表征用例锁定双方当前行为，**solve 侧修复后请同步更新本表与测试矩阵**。
+> 以上 11~15 为 `solve.py` 侧校验漏项，本轮 `ui_params` 不改他人模块；其中 11~13 已由
+> 黄训涛 PR #61（`fix/d4-solver-review`）并行修复，14~15 仍待契约/solve 明确。
+> `TestStrictSolverDiffMatrix` 对 11~15 采用**两态断言**：solve 返回 `0`（修复前）或
+> `2 + E_INVALID_VALUE`（修复后）均通过，避免并行 PR 合入顺序互相卡测试；待 #61 合入后
+> 可按需将 11~13 收敛为与 §2.1 同款的精确断言，并同步本表。
 
 ### 2.3 已对齐项（回归用例）
 

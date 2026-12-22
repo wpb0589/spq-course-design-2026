@@ -1794,8 +1794,8 @@ class TestStrictSolverDiffMatrix(unittest.TestCase):
     """D4-05：ui_params 严格口径 ↔ solve.py 入口校验的已知差异矩阵（对应 STRICT_CHECK_DIFF.md）。
 
     - 双方 rc=2 且错误码不同：仅字段分类/错误码细化，双方均拒绝；
-    - solve rc=0：solve 侧偏宽（#27 BUG-003、#28 BUG-004、project/name/solver falsy 等），
-      solve 修复后请同步更新 STRICT_CHECK_DIFF.md 与本表。
+    - solve 侧偏宽项（#27 BUG-003、#28 BUG-004、solver falsy、project/name）：ui_params
+      严格拒绝；solve 侧修复前 rc=0、修复后（PR #61 等）rc=2 + E_INVALID_VALUE，两态均可。
     """
 
     @staticmethod
@@ -1854,17 +1854,19 @@ class TestStrictSolverDiffMatrix(unittest.TestCase):
              "cases[0].x", E_MISSING_FIELD, 2, E_INVALID_LOAD_X),
             ("point_x_abc", lambda: point(x="abc"),
              "cases[0].x", E_INVALID_VALUE, 2, E_INVALID_LOAD_X),
-            # --- solve 侧偏宽：ui_params 严格拒绝，solve 当前放行（待 solve 侧修复） ---
+            # --- solve 侧偏宽：ui_params 严格拒绝；solve 修复前放行/修复后拒绝（PR #61） ---
+            # solve_rc=None 表示“接受（退出码 0）或拒绝（退出码 2 + E_INVALID_VALUE）”两态均接受，
+            # 便于 solve 侧修复（#27/#28/#43）与本次整改并行合入而不互相卡测试。
             ("unicode_id", lambda: self._set(base(), ("cases", 0, "id"), "工况1"),
-             "cases[0].id", E_INVALID_VALUE, 0, None),
+             "cases[0].id", E_INVALID_VALUE, None, E_INVALID_VALUE),
             ("project_int", lambda: self._set(base(), ("project",), 123),
-             "project", E_INVALID_VALUE, 0, None),
+             "project", E_INVALID_VALUE, None, E_INVALID_VALUE),
             ("name_int", lambda: self._set(base(), ("cases", 0, "name"), 123),
-             "cases[0].name", E_INVALID_VALUE, 0, None),
+             "cases[0].name", E_INVALID_VALUE, None, E_INVALID_VALUE),
             ("solver_list", lambda: self._set(base(), ("solver",), []),
-             "solver", E_INVALID_VALUE, 0, None),
+             "solver", E_INVALID_VALUE, None, E_INVALID_VALUE),
             ("meta_str", lambda: self._set(base(), ("meta",), "x"),
-             "meta", E_INVALID_VALUE, 0, None),
+             "meta", E_INVALID_VALUE, None, E_INVALID_VALUE),
         ]
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
@@ -1878,11 +1880,24 @@ class TestStrictSolverDiffMatrix(unittest.TestCase):
                         f"{label}: ui_params 严格口径变化，请同步 STRICT_CHECK_DIFF.md / 本矩阵",
                     )
                     rc, code = self._solve(tmp, label, raw)
-                    self.assertEqual(
-                        (rc, code),
-                        (solve_rc, solve_code),
-                        f"{label}: solve.py 行为已变化，请同步 STRICT_CHECK_DIFF.md / 本矩阵",
-                    )
+                    if solve_rc is None:
+                        # solve 侧偏宽项：修复前 rc=0；修复后 rc=2 且错误码为 E_INVALID_VALUE
+                        self.assertIn(
+                            rc, (0, 2),
+                            f"{label}: solve.py 返回了未预期退出码 {rc}",
+                        )
+                        if rc == 2:
+                            self.assertEqual(
+                                code,
+                                solve_code,
+                                f"{label}: solve.py 拒绝时错误码应为 {solve_code}",
+                            )
+                    else:
+                        self.assertEqual(
+                            (rc, code),
+                            (solve_rc, solve_code),
+                            f"{label}: solve.py 行为已变化，请同步 STRICT_CHECK_DIFF.md / 本矩阵",
+                        )
 
     @staticmethod
     def _set(raw: dict, path: tuple, value):
