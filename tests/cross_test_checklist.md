@@ -14,7 +14,7 @@
 | 对方对接人 / 执行人 | 【待填】 |
 | 本方执行人 | 杨喆（第 08 组，测试与质量度量） |
 | 测试日期 / 时段 | 【待填】 |
-| 被测版本 | `v1.0`（git tag `v1.0`，提交号【待 tag 后回填】） |
+| 被测版本 | `v1.0`（git tag `v1.0`，提交号 `3eaffff`） |
 | 被测仓库 | <https://github.com/wpb0589/spq-course-design-2026> |
 | 契约版本 | `docs/data_contract.md` v1.0；D3 接口约定 `docs/d3_interface_conventions.md` v1.0（表单/`post_export` 输出/`solve.py` 调用） |
 | 预计用时 | 28~38 分钟（克隆 + 自检 2 分钟，CT-001~CT-027 约 22 分钟，回填 5 分钟） |
@@ -29,7 +29,7 @@
 | ① 发起对接 | 杨喆 | 「@___ 同学你好，我是第 08 组杨喆（测试）。按课程要求 D5 要做一次组间交叉测试：我们出一份 27 条用例的清单（`tests/cross_test_checklist.md`），你方用 28~38 分钟按清单跑一遍并回填“实测/结论”两列即可，不需要读我们代码、不需要装 FastCAE，只要 Python。方便的话请回我：可参与日期 + 具体时间段 + 执行人姓名，我按你的时间把 tag 和命令发你。」 | 对方回复时间与执行人 |
 | ② 确认时间 | 对方 | 「收到，我们组 ___ 可在 X 月 X 日 HH:MM–HH:MM 参与，执行人 ___，环境 Python 3.x / Windows（或 Linux）。」 | 杨喆登记第 8 节并回复确认 |
 | ③ 群内同步 | 杨喆 | 「【D5 交叉测试对接】对接小组：第 __ 组；对接人：___；约定时间：X 月 X 日 HH:MM；执行人：___；方式：群/私聊。到点发清单与命令。」 | 群内留痕 |
-| ④ 发令开始 | 杨喆 | 「交叉测试开始：仓库 https://github.com/wpb0589/spq-course-design-2026 ，`git checkout v1.0`（提交号 ______），清单见 `tests/cross_test_checklist.md` 第 4 节；按 CT-001~CT-027 逐条执行，把“实测（退出码/关键输出）”和“结论 P/F/阻塞”回填，异常按第 6 节登记 BUG-xxx 并回传，辛苦！」 | 对方执行并回填 |
+| ④ 发令开始 | 杨喆 | 「交叉测试开始：仓库 https://github.com/wpb0589/spq-course-design-2026 ，`git checkout v1.0`（提交号 3eaffff），清单见 `tests/cross_test_checklist.md` 第 4 节；按 CT-001~CT-027 逐条执行，把“实测（退出码/关键输出）”和“结论 P/F/阻塞”回填，异常按第 6 节登记 BUG-xxx 并回传，辛苦！」 | 对方执行并回填 |
 | ⑤ 收尾确认 | 杨喆 | 「交叉测试收尾：CT 共 __ 条，通过 __ / 失败 __ / 阻塞 __，新登记缺陷 __ 条（BUG-xxx），结论见清单第 7 节；感谢 ___ 同学配合，回执已归档 `tests/evidence/`。」 | 杨喆提交证据并关闭 Issue |
 
 **回执格式（对方回传时照抄）**：
@@ -125,9 +125,9 @@
 | 缺陷编号 | 来源用例 | 现象 | 严重程度(高/中/低) | 责任人 | 计划修复 | 状态(新建/修复中/已回归/关闭) | 回归用例 |
 |---|---|---|---|---|---|---|---|
 | BUG-001 | CT-009 / tests.test_bad_json | 坏 JSON 时 solve.py 返回退出码 3 且不写 res.json，契约要求退出码 2 + E_INVALID_JSON + res.json | 中 | 黄训涛（model_solver） | 已随 PR #5 合入 main（`_write_input_error`） | 已回归 / 关闭 | tests.test_bad_json（已移除 expectedFailure，正常通过） |
-| BUG-002 | D3 测试基线探针（对应 CT-010 同类校验分叉） | `ui_params/req_cli.py --check` 严格口径接受 L/b/h/E/nu/q/P/x 的数字字符串（如 `"10000"`、`"20"`、`"1e4"`、`" 10000 "`）返回 0，但 `solve.py` 对同一输入返回退出码 2 / E_INVALID_VALUE；共 8 字段 9 组探针实测 | 中 | 马法镇（ui_params） | D3（Issue #26） | 新建 | 待补：`--check` 与 `solve.py` 数值字段一致化用例 |
-| BUG-003 | D3 测试基线探针 | `solve.py` 的 `cases[].id` 判据用 `str.isalnum()`，接受中文等非 ASCII 字符（如 `"梁1"`、`"工况一"`）并正常计算；`ui_params --check` 按契约“字母/数字/下划线/短横线”拒绝（E_INVALID_VALUE），两边不一致 | 低 | 黄训涛（model_solver） | D3（Issue #27） | 新建 | 待补：`solve.py` 拒绝非 ASCII id 的边界用例 |
-| BUG-004 | D3 测试基线探针 | 契约规定 `meta` 为 object（任意透传）；`solve.py` 对非对象 `meta`（如 `"x"`、`[1,2]`）不校验并正常计算，`ui_params --check` 返回 E_INVALID_VALUE | 低 | 黄训涛（model_solver） | D3（Issue #28） | 新建 | 待补：`meta` 非对象的异常用例 |
+| BUG-002 | D3 测试基线探针（对应 CT-010 同类校验分叉） | `ui_params/req_cli.py --check` 严格口径接受 L/b/h/E/nu/q/P/x 的数字字符串（如 `"10000"`、`"20"`、`"1e4"`、`" 10000 "`）返回 0，但 `solve.py` 对同一输入返回退出码 2 / E_INVALID_VALUE；共 8 字段 9 组探针实测 | 中 | 马法镇（ui_params） | 已修复：PR #35（`fix/ui-check-numeric-strict`，`parse_strict_number()`），Issue #26 已关闭 | 已回归 / 关闭 | `ui_params/tests` 新增严格数值解析单测（PR #35，53→55）；V1.0 @ `3eaffff` 复测 L/q/P/x 数字字符串 `--check` 与 `solve.py` 均返回 2 |
+| BUG-003 | D3 测试基线探针 | `solve.py` 的 `cases[].id` 判据用 `str.isalnum()`，接受中文等非 ASCII 字符（如 `"梁1"`、`"工况一"`）并正常计算；`ui_params --check` 按契约“字母/数字/下划线/短横线”拒绝（E_INVALID_VALUE），两边不一致 | 低 | 黄训涛（model_solver） | D3 未修复，转入 D4/D5（Issue #27） | 新建（v1.0 复测仍可复现） | 待补：`solve.py` 拒绝非 ASCII id 的边界用例 |
+| BUG-004 | D3 测试基线探针 | 契约规定 `meta` 为 object（任意透传）；`solve.py` 对非对象 `meta`（如 `"x"`、`[1,2]`）不校验并正常计算，`ui_params --check` 返回 E_INVALID_VALUE | 低 | 黄训涛（model_solver） | D3 未修复，转入 D4/D5（Issue #28） | 新建（v1.0 复测仍可复现） | 待补：`meta` 非对象的异常用例 |
 
 - `BUG-001` 为历史编号（已关闭），D3 起新缺陷从 `BUG-002` 续编。
 - 交叉测试期间新发现的缺陷继续按 `BUG-005` 起登记（先 Issue、后回填本表）。
@@ -165,3 +165,4 @@
 | v1 | 2026-12-21 | 杨喆 | 初版模板：CT-001~CT-019、BUG-001 登记、结论表 |
 | v2 | 2026-12-22 | 杨喆 | D3 准备：补对接口令（第 2 节）、执行步骤（第 4 节）、环境要求（第 3 节）、功能类 CT-020~CT-024、BUG-002~BUG-004 登记、沟通与执行记录表（第 8 节） |
 | v3 | 2026-12-22 | 杨喆 | 对齐 `docs/d3_interface_conventions.md` v1.0（main 21107f2）：新增 CT-025（`--form-spec`）、CT-026（`--spec/--out/--report` + `--case-map`）、CT-027（`post_export --case` 命名只用 `case_id`），合计 27 条；修正 CT-020 备注为 combo 预设 4 个工况 |
+| v4 | 2026-12-22 | 杨喆 | 回填 `v1.0` 被测提交号 `3eaffff`；BUG-002 更新为已修复/已回归关闭（PR #35），BUG-003/004 标注转入 D4/D5（v1.0 仍可复现） |

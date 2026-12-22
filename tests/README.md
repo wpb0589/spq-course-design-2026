@@ -12,7 +12,8 @@
 | `oracle.py` | 独立理论解 oracle：只按材料力学闭式公式计算期望极值，不依赖求解器 |
 | `batch_runner.py` | 批量工况运行与耗时统计脚本（墙钟耗时、退出码、通过率，可导出 JSON） |
 | `report_export.py` | 测试执行汇总与质量指标导出脚本：跑全部用例 + V-001~V-003 误差表 + FEM 收敛 + 批量耗时，写 JSON/Markdown |
-| `evidence/test_report.md` / `.json` | `report_export.py` 生成的执行记录（03 测试报告 / 04 质量改进报告取数来源，可随时重跑刷新） |
+| `evidence/test_report.md` / `.json` | `report_export.py` 生成的执行记录（03 测试报告 / 04 质量改进报告取数来源，可随时重跑刷新）；当前为 **V1.0** 基线（`v1.0` tag @ `3eaffff`） |
+| `evidence/v1.0_baseline.md` | V1.0 测试基线记录：全量测试数（tests 53 / ui_params 60 / post_export 31）、批量耗时、V-001~V-003 误差与缺陷状态 |
 | `cross_test_checklist.md` | 组间交叉测试清单（v3，D5 用）：对接口令、环境要求、执行步骤、CT-001~CT-027 记录表（含功能用例 CT-020~CT-024 与 D3 接口约定用例 CT-025~CT-027）、BUG-xxx 登记表、结论表与沟通记录表 |
 | `README.md` | 本文件：运行方法、测试设计说明、用例清单、缺陷记录 |
 
@@ -146,9 +147,9 @@ python tests/report_export.py
 | 编号 | 来源用例 | 现象 | 严重程度 | 根因分析 | 修复 | 状态 |
 |---|---|---|---|---|---|---|
 | BUG-001 | TC-022 `test_bad_json` | 坏 JSON 时 solve.py 退出码 3 且不写 res.json，契约要求退出码 2 + E_INVALID_JSON + res.json | 中 | 桩实现里 `json.JSONDecodeError` 分支 `raise RequestError` 位于内层 try 之外，异常冒泡到顶层兜底 | 黄训涛在 `feat/beam-solver` 用 `_write_input_error()` 统一写顶层错误并返回 2，PR #5 合入 main | 已修复 / 已回归关闭 |
-| BUG-002 | D3 基线探针（`ui_params --check` vs `solve.py`） | `req_cli.py --check` 严格口径接受 L/b/h/E/nu/q/P/x 的数字字符串（`"10000"`、`"20"`、`"1e4"` 等）并退出码 0，`solve.py` 对同一输入退出码 2 / E_INVALID_VALUE | 中 | `validator._check` 的 strict 分支只覆盖 `schema_version` 与 `solver.n_points`，数值字段统一走宽松的 `parse_number()`（字符串数值被转换） | 待马法镇修复（Issue #26，D3） | 新建 |
-| BUG-003 | D3 基线探针 | `solve.py` 的 `cases[].id` 判据用 `str.isalnum()`，接受 `"梁1"`、`"工况一"` 等非 ASCII 字符并正常计算；`ui_params --check` 按契约“字母/数字/下划线/短横线”拒绝 | 低 | 契约“字母/数字”按 ASCII 理解，`str.isalnum()` 对 Unicode 字母/数字也返回 True，两边判据不一致 | 待黄训涛修复（Issue #27 / #28，D3） | 新建 |
-| BUG-004 | D3 基线探针 | 契约规定 `meta` 为 object；`solve.py` 对非对象 `meta`（`"x"`、`[1,2]`）不校验并正常计算，`ui_params --check` 返回 E_INVALID_VALUE | 低 | `solve.py` 入口校验未覆盖 `meta` 类型，与契约/`ui_params` 不一致 | 待黄训涛修复（Issue #27 / #28，D3） | 新建 |
+| BUG-002 | D3 基线探针（`ui_params --check` vs `solve.py`） | `req_cli.py --check` 严格口径接受 L/b/h/E/nu/q/P/x 的数字字符串（`"10000"`、`"20"`、`"1e4"` 等）并退出码 0，`solve.py` 对同一输入退出码 2 / E_INVALID_VALUE | 中 | `validator._check` 的 strict 分支只覆盖 `schema_version` 与 `solver.n_points`，数值字段统一走宽松的 `parse_number()`（字符串数值被转换） | 马法镇 `fix/ui-check-numeric-strict`（PR #35）新增 `parse_strict_number()`，严格口径拒绝数字字符串、表单 `--spec` 路径保留解析，已合入 main（Issue #26 已关闭） | 已修复 / 已回归关闭（v1.0 @ 3eaffff 复测 `--check` 对 L/q/P/x 数字字符串均返回 2，与 solve.py 一致） |
+| BUG-003 | D3 基线探针 | `solve.py` 的 `cases[].id` 判据用 `str.isalnum()`，接受 `"梁1"`、`"工况一"` 等非 ASCII 字符并正常计算；`ui_params --check` 按契约“字母/数字/下划线/短横线”拒绝 | 低 | 契约“字母/数字”按 ASCII 理解，`str.isalnum()` 对 Unicode 字母/数字也返回 True，两边判据不一致 | 待黄训涛修复（Issue #27，转入 D4/D5） | 新建（v1.0 @ 3eaffff 复测仍可复现） |
+| BUG-004 | D3 基线探针 | 契约规定 `meta` 为 object；`solve.py` 对非对象 `meta`（`"x"`、`[1,2]`）不校验并正常计算，`ui_params --check` 返回 E_INVALID_VALUE | 低 | `solve.py` 入口校验未覆盖 `meta` 类型，与契约/`ui_params` 不一致 | 待黄训涛修复（Issue #28，转入 D4/D5） | 新建（v1.0 @ 3eaffff 复测仍可复现） |
 
 - 回归方式：`test_bad_json` 原先标记 `@unittest.expectedFailure` 记录缺陷，main 修复后已移除标记并正常通过（见 `test_contract.py` 中该用例的 docstring）。
 - 新增缺陷一律先在本表与 `cross_test_checklist.md` 的缺陷登记表登记 BUG-xxx，修复后保留回归用例。
@@ -170,3 +171,10 @@ python tests/report_export.py
 - v3 对齐 `docs/d3_interface_conventions.md` v1.0（main `21107f2`）：CT-025 校验 `req_cli.py --form-spec` 元数据 JSON，CT-026 校验 `--spec/--out/--report` 与 `--case-map` 显示名回退，CT-027 校验 `post_export.py --case` 只生成 `<case_id>.*`（6 个文件）；三条命令均已在 `21107f2` 实测可跑，期望值取自约定文档与实测输出口径，实测列仍为 `【待填】` 等交叉方执行后回填。
 - 同步基线（`main` @ `21107f2`，含 PR #24/#25/#29/#30）复跑：`tests` 53/53、`ui_params` 53/53、`post_export` 29/29 全过；BUG-002~004 在 `21107f2` 仍可复现（未修复，状态仍为「新建」）。
 - D3 基线探针新登记 3 个缺陷：BUG-002（中，`--check` 接受数字字符串，马法镇）、BUG-003（低，`solve.py` 接受非 ASCII 工况 id，黄训涛）、BUG-004（低，`solve.py` 未校验 `meta` 非对象，黄训涛），均已按 bug 模板登记 Issue 并在清单与上表留痕。
+
+## 8. V1.0 基线（2026-12-22，`v1.0` tag @ `3eaffff`）
+
+- 测试报告已在 `v1.0` 提交上用 `python tests/report_export.py --label V1.0 --repeat 3` 重生成：`tests/evidence/test_report.{md,json}` 版本标签 **V1.0**，`git.tag=v1.0`、`git.commit=3eaffff`、`dirty=false`（关闭 R-004 的证据；`main` 在打 tag 后仅多 1 个文档提交 PR #39，为让报告提交号与 `v1.0` 一致，证据分支从 `v1.0` 提交切出）。
+- 全量测试数（V1.0 实测）：`tests` **53/53**、`ui_params` **60/60**、`post_export` **31/31**，合计 **144/144** 全过。任务卡原写的 ui_params 49 / post_export 29 为 D2 时点数，V1.0 实际以实测为准（ui_params 经 PR #24 与 PR #37 增至 60，post_export 经 D3 收尾增至 31）。
+- 批量耗时（V1.0 基线，每批重复 3 次取平均）：4/4 批次通过，单批平均 **223.594 ms**，范围 164.299~266.491 ms。
+- 明细、V-001~V-003 误差表与缺陷状态见 `tests/evidence/v1.0_baseline.md`；BUG-002 已修复关闭（PR #35），BUG-003/004 转入 D4/D5。
