@@ -42,6 +42,14 @@ ERROR_PROBE_POINTS = 401
 BANDWIDTH = 3
 # 集中力插入节点时，与相邻节点的最小相对距离（避免产生病态小单元）
 MIN_INSERT_FRAC = 0.05
+# 支座判定容差：距支座/端部 ≤ 1e-12 * max(L, 1.0) 的集中力视为作用于支座/端节点。
+# `solve.py` 解析基线与 FEM `build_mesh` 共用本函数，保证两侧口径一致（R-017/BUG-016）。
+SUPPORT_TOL_FRAC = 1e-12
+
+
+def support_tol(L: float) -> float:
+    """集中力支座/端节点判定容差（m），与解析基线共享。"""
+    return SUPPORT_TOL_FRAC * max(float(L), 1.0)
 
 
 class FemSolverError(Exception):
@@ -82,7 +90,7 @@ def build_mesh(L: float, n_elem: int, point_x: float | None = None
         return nodes, -1, None
 
     x = float(point_x)
-    tol = 1e-12 * max(L, 1.0)
+    tol = support_tol(L)
     if abs(x) <= tol:
         return nodes, 0, None
     if abs(x - L) <= tol:
