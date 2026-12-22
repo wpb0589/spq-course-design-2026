@@ -170,7 +170,7 @@ python tests/report_export.py
 | BUG-008（R-009） | ui_params | `--report` 写出失败在失败分支被忽略，退出码 2 而非 3 | 低 | 马法镇 | #46 | 新建 |
 | BUG-009（R-010） | plugin_core | 后处理失败时状态栏仍显示“运行成功”，`-uismoke` 未纳入后处理退出码 | 低 | 王鹏博 | #47 | 新建 |
 | BUG-010（R-011） | plugin_core | 主窗口硬编码预设与 `ui_params/presets.py` 重复 | 低 | 王鹏博 | #48 | 新建 |
-| BUG-011（R-012） | tests | V1.0 报告环境行只显示特性分支未显示 tag；汇总仅 53 条未说明全量 144 条口径 | 低 | 杨喆 | #49 | 已整改待验证（本分支：环境行 `git v1.0 @ 3eaffff`、`--all-suites` 全量 144 条、新增 TC-054~056） |
+| BUG-011（R-012） | tests | V1.0 报告环境行只显示特性分支未显示 tag；汇总仅 53 条未说明全量 144 条口径 | 低 | 杨喆 | #49 | 已整改待验证（PR #59：环境行 `git v1.0 @ 3eaffff`、`--all-suites` 全量 144 条、新增 TC-054~056） |
 | BUG-012（R-013） | 提交规范 | 马法镇 4 个 D1 提交邮箱未绑定 GitHub 账号 | 低 | 马法镇 | #50 | 新建 |
 | BUG-013（R-014） | 流程 | v1.0 相关 PR 未完整套用 PR 模板；PR #40 合并提交悬空 | 低 | 王鹏博 | #51 | 新建 |
 | BUG-014（R-015） | Issue 管理 | Issue #28 被无关评论误关闭（已重开） | 低 | 王鹏博 | #52 | 已立即纠正 |
@@ -233,5 +233,5 @@ python tests/report_export.py
 ### 9.4 tests/ 侧整改（R-012 / BUG-011，Issue #49）
 
 - `report_export.py`：`git_env_text()` 在精确 tag 匹配时环境行写 `git <tag> @ <commit>`；新增 `--all-suites` 实跑 `ui_params`/`post_export` 并在第 1 节给出全量回归表与合计；未传时脚注说明只统计 `tests/` 套件。
-- 新增 `test_report_export.py`（3 条，TC-054~TC-056）锁定 `default_label`、环境行 tag 优先、`--all-suites` 口径；`tests` 53→56。
+- 新增 `test_report_export.py`（3 条，TC-054~TC-056）锁定 `default_label`、环境行 tag 优先、`--all-suites` 口径；`tests` 53→56。提交 `168c394`，PR **#59**（已请求 @thanatoswebkit、@688688wang 评审）。
 - 在 `v1.0` 提交（`3eaffff`）上用更新后的 `report_export.py --label V1.0 --repeat 3 --all-suites` 重生成 `tests/evidence/test_report.{md,json}`（被测代码/用例与 v1.0 一致，仍 53 条；全量 53+60+31=144）；`v1.0_baseline.md` 同步环境行与耗时说明。
