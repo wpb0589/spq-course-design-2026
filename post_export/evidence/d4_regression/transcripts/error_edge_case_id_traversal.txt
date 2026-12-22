@@ -1,0 +1,8 @@
+$ python post_export/post_export.py --res C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\out\d4_postmerge_verify\d4_edges\traversal.json --outdir C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\out\d4_postmerge_verify\errors\edge_case_id_traversal\out
+[exit] 2
+----- stdout -----
+
+----- stderr -----
+[警告] 第 1 个工况的 case_id '../escaped' 不合法（须为 1~16 位字母/数字/下划线/短横线），已跳过。
+[警告] 结果文件中没有可用的工况数据，未生成图表与 CSV。
+

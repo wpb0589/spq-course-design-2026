@@ -1,0 +1,9 @@
+$ python post_export/post_export.py --res C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\out\d4_postmerge_verify\d4_edges\case_ok_str.json --outdir C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\out\d4_postmerge_verify\errors\edge_case_ok_string\out
+[exit] 2
+----- stdout -----
+[完成] 工况 LC1：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=5.4253e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m
+[输出] 工况 LC1：已生成 6 个文件 -> C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\out\d4_postmerge_verify\errors\edge_case_ok_string\out
+
+----- stderr -----
+[警告] 工况 LC2 的字段 ok 必须为布尔值 true 或 false，实际类型为 str，无法确认计算状态，已跳过。其余工况继续处理。
+

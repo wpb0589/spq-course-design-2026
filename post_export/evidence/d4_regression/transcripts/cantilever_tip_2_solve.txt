@@ -1,0 +1,6 @@
+$ python model_solver/solve.py --in C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\out\d4_postmerge_verify\cantilever_tip\req.json --out C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\out\d4_postmerge_verify\cantilever_tip\res.json
+[exit] 0
+----- stdout -----
+
+----- stderr -----
+

@@ -1,0 +1,9 @@
+$ python ui_params/req_cli.py --spec C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\out\d4_postmerge_verify\invalid_input\invalid_form.json --out C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\out\d4_postmerge_verify\invalid_input\req.json --report C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\out\d4_postmerge_verify\invalid_input\req_report.json
+[exit] 2
+----- stdout -----
+
+----- stderr -----
+[校验失败] C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\out\d4_postmerge_verify\invalid_input\invalid_form.json 校验未通过（共 2 项问题）：
+  1. [E_INVALID_VALUE] bridge.L：跨径 L 必须大于 0（单位 m），当前为 -5
+  2. [E_INVALID_VALUE] bridge.nu：泊松比 nu 必须满足 0 ≤ nu < 0.5，当前为 0.6
+

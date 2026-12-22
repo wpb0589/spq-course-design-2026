@@ -1,0 +1,7 @@
+$ python post_export/post_export.py --res C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\out\d4_postmerge_verify\d4_edges\ok_str.json --outdir C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\out\d4_postmerge_verify\errors\edge_top_ok_string\out
+[exit] 2
+----- stdout -----
+
+----- stderr -----
+[错误] 结果文件顶层字段 ok 必须为布尔值 true 或 false，实际类型为 str。无法确认求解状态，请重新运行求解生成完整结果文件。（E_INVALID_VALUE）
+
