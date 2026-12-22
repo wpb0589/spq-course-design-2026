@@ -1,16 +1,17 @@
 # plugin_core/ — 主程序骨架（王鹏博负责）
 
-对应 FastCAE 应用 `AppBeamBridge` 的外壳与集成部分。D1 阶段目标：不接界面、不接真实求解器，用桩求解器启动空主窗口，并走通 **读 `req.json` → 调外部进程 → 读 `res.json`** 主流程；同时支持 `-nogui` 供测试做端到端回归。
+对应 FastCAE 应用 `AppBeamBridge` 的外壳与集成部分。D1 阶段走通 **读 `req.json` → 调外部进程 → 读 `res.json`** 主流程并支持 `-nogui` 无界面回归；D3 阶段（Issue #6 / R-002）按路线 A 在主窗口内补齐“参数/工况表单 → 校验生成 `req.json` → 求解 → 极值表 + SVG 曲线 + 导出 CSV”的完整闭环，并新增 `-uismoke` 自动化界面冒烟入口。三样跨模块接口约定（表单字段/约束、`post_export` 输出、`solve.py` 调用与 `-nogui`）汇总见 [`docs/d3_interface_conventions.md`](../docs/d3_interface_conventions.md)。
 
 ## 1. 目录说明
 
 | 路径 | 作用 |
 |---|---|
-| `app/` | `AppBeamBridge` 应用模块源码（`main.cpp`、主窗口、主流程控制器、求解 driver、工厂/设置/命令行处理器），可直接同步到 `D:\FastCAE\FastCAECodeBase\FITK_Apps\AppBeamBridge\AppBeamBridge\` |
+| `app/` | `AppBeamBridge` 应用模块源码（`main.cpp`、`BeamBridgeMainWindow`、`BeamReqBuilder`、`BeamRunController`、求解 driver、工厂/设置/命令行处理器），可直接同步到 `D:\FastCAE\FastCAECodeBase\FITK_Apps\AppBeamBridge\AppBeamBridge\` |
+| `app/BeamReqBuilder.{h,cpp}` | 把 Qt 表单序列化为 raw form JSON（结构同 `ui_params/presets.py` 的 raw），用 `QProcess` 调 `python ui_params/req_cli.py --spec <raw.json> --out <req.json>` 完成校验与导出；C++ 侧不重复实现校验规则 |
 | `AppBeamBridge.pro` | `FITK_Apps\AppBeamBridge` 顶层工程文件模板（保留 `FITK_Kernel` / `FITK_Interface` / `FITK_Component` / `GUIFrame` / `GUIWidget` / `GUIDialog` / `Operators*`，去掉 Radioss 应用/服务端/HTTP/图形数据适配子工程） |
 | `Create_BeamBridge_Sln.bat` | 生成本机解决方案脚本（VS2022 Build Tools + Qt 5.14.2 + SDK 10.0.26100.0，shadow 目录 `D:\FastCAE\build_AppBeamBridge`） |
 | `deploy_to_fastcae.bat` | 把 `plugin_core` 中维护的源码同步到本机 `D:\FastCAE\FastCAECodeBase\FITK_Apps\AppBeamBridge` |
-| `build_AppBeamBridge.bat` | 构建 `FITKCore` / `FITKAppFramework` / `AppBeamBridge`（Release x64，MSVC v143）并部署 Qt 运行库 |
+| `build_AppBeamBridge.bat` | 构建 `FITKCore` / `FITKAppFramework` / `AppBeamBridge`（Release x64，MSVC v143）并部署 Qt 运行库（含 `Qt5Svg.dll`） |
 
 > 源码以本目录为准，`D:\FastCAE\FastCAECodeBase\FITK_Apps\AppBeamBridge` 是落地副本；改动后执行 `deploy_to_fastcae.bat` 再生成/编译。
 
@@ -19,29 +20,62 @@
 - 照 `APPRadioss` 复制而来，**去掉**：`AppRadioss`（替换为 `AppBeamBridge`）、`FastCAERadiossServer`、`SimpleHttpClient`、`GraphDataProvider`、`GraphDataVTKAdaptor`、`PickDataProvider`；`FITK_Component.pro` 中移除 4 个 Radioss 专用组件工程（`FITKRadiossData` / `FITKRadiossRadIO` / `FITKRadiossLSDynaTransfer` / `FITKRadiossDataIOHDF5`）。
 - **保留**：`FITK_Kernel`、`FITK_Interface`、`FITK_Component`、`Tools`、`GUIFrame`、`GUIWidget`、`GUIDialog`、`OperatorsInterface` / `OperatorsModel` / `OperatorsGUI`，以及 `Resources`、`vtk.pri` 等。
 - 生成的 `AppBeamBridge.sln` 共 **33 个工程**（`AppBeamBridge` + 4 Kernel + 9 Interface + 9 Component + GUIFrame/GUIWidget + 5 Dialog + 3 Operators），工程名中不含 Radioss。
+- 实际编译链接的工程为 `FITKCore` + `FITKAppFramework` + `AppBeamBridge`（原因见第 6 节 R-001 判定）。
 
 ## 3. 主流程实现
 
 ```text
-BeamBridgeMainWindow（GUI 点击“运行主流程”）
+BeamBridgeMainWindow（页面①“参数与工况”表单 → “校验并生成 req.json” / “运行主流程（校验 → 求解 → 展示）”）
 CommandLineHandler（-nogui 入口）
         └── BeamRunController
                 ├── 读取并解析 req.json（QJsonDocument）
                 ├── BeamSolverDriver : FITKExecProgramDriver
-                │     └── BeamProgramInputInfo : FITKProgramInputInfo
+                │     └── BeamProgramInputInfo : FITKProgramInputInfo（env 追加 PYTHONIOENCODING/PYTHONUTF8）
                 │     外部进程：python model_solver/solve.py --in <req> --out <res>
                 └── 读取 res.json，汇总工况极值 / 错误码 / 退出码
 ```
 
 - 求解命令固定为 `python model_solver/solve.py --in <req.json> --out <res.json>`，只依赖 `req.json` / `res.json`，符合 `docs/data_contract.md` v1.0。
-- 退出码约定（`-nogui`）：`0` 成功；`2` `req.json` 无法解析或求解器返回校验失败（含单工况失败）；`3` 工作目录/请求文件/结果文件读写异常、进程启动失败或超时。
-- 命令行：
+- 退出码约定（`-nogui` / `-uismoke`）：`0` 成功；`2` `req.json` 无法解析或求解器返回校验失败（含单工况失败）；`3` 工作目录/请求文件/结果文件读写异常、进程启动失败或超时。
+
+### 3.1 主窗口界面（D3，Issue #6 / R-002）
+
+`BeamBridgeMainWindow`（`QMainWindow`，标题“AppBeamBridge — 梁桥受力分析（FastCAE）”）分两页：
+
+- **页面①“① 参数与工况”**
+  - 桥型下拉：简支梁 `simply_supported`（v1.0 支持）、悬臂梁 `cantilever`（v1.0 支持）；连续梁 `continuous` 在页面提示“v1.1 预留”，提交时由 `ui_params` 返回 `E_UNSUPPORTED_TYPE`。切换桥型时按 `form_spec.CASE_KINDS` 刷新工况类型可选项。
+  - 几何/材料输入：`L`、`b`、`h`、`E`、`nu`（约束与 `ui_params/form_spec.py` 一致，页面下方显示规则提示）。
+  - 工况表（6 列：`id`、`name`、`kind`(下拉：均布 `q` / 集中力 `P`)、`q`、`P`、`x`），按钮“添加工况”“删除选中工况”“载入示例：简支梁全跨均布（V-001）”“载入示例：悬臂梁自由端集中力（V-003）”。
+  - 求解设置：方法（`analytic` / `beam_fem`，默认 `analytic`）、采样点数 `n_points`（5~10001，默认 101）。
+  - 路径行：`req.json`（默认 `out/ui_req.json`）、`res.json`（默认 `out/ui_res.json`）、后处理输出目录（默认 `out/post_export`），均可浏览。
+  - 按钮：“校验并生成 req.json”（只校验/导出，不求解）；“运行主流程（校验 → 求解 → 展示）”。
+  - 流程（`runFlow`）：检查 `ui_params/req_cli.py`、`model_solver/solve.py`、`post_export/post_export.py` 存在 → `BeamReqBuilder::build`（写 `out/ui_form.json` 并调 `req_cli.py --spec ... --out ...`，失败时日志显示中文问题清单与退出码）→ `BeamRunController::run` → 若 `res.json` 非空，调 `post_export.py --res <res> --outdir <dir>` 生成 CSV 与 SVG 并切到页面②。
+- **页面②“② 结果展示”**
+  - 工况下拉（仅列出成功工况，显示 `id · name`，`name` 由主窗口用 `req.json` 的 `id→name` 映射得到，满足 R-003 的调用方映射口径）；曲线下拉（`M` / `V` / `w` / `sigma`）。
+  - 极值表（11 行）：工况名称、`M_max`、`M_max_x`、`M_min`、`M_min_x`、`V_max`、`V_min`、`w_max`、`w_max_x`、`sigma_max`、状态（失败工况显示 `失败：[code] message`）。
+  - 曲线预览：`QSvgWidget` 加载 `post_export` 输出的 `<outDir>/<case_id>_<M|V|w|sigma>.svg`（含极值标注），窗口 `QT += svg`。
+  - 按钮“导出当前工况 CSV…”：选目录后调 `post_export.py --res <res> --outdir <dir> --case <case_id>`，提示生成的 `<dir>/<case_id>.csv`。
+  - 底部为执行日志（`QPlainTextEdit`）。
+- **命令行**（`-help` 可查看）：
 
 ```bat
-AppBeamBridge.exe -nogui -in fixtures/req_simple_uniform.json -out out/res.json [-workdir <仓库根目录>]
+AppBeamBridge.exe -nogui  -in fixtures/req_simple_uniform.json -out out/res.json [-workdir <仓库根目录>]
+AppBeamBridge.exe -uismoke out/ui_smoke [-workdir <仓库根目录>]
 ```
 
 不指定 `-workdir` 时会依次从 `-workdir` 参数、环境变量 `BEAMBRIDGE_WORKDIR`、当前目录向上、程序目录向上查找包含 `model_solver/solve.py` 的仓库根目录。
+
+### 3.2 `-uismoke` 自动化界面冒烟
+
+读取 `qApp` 属性 `BeamUiSmokeDir` 后进入静默模式（不弹模态对话框），顺序执行三个用例并把结果写入 `<dir>/ui_smoke_report.json`：
+
+| 用例 | 输入 | 预期 |
+|---|---|---|
+| `simply_uniform` | 预设 0（简支梁全跨均布，`L=20,b=0.3,h=0.8,E=30e9,nu=0.2,q=10000`） | 退出码 0；`LC1` 的 CSV + 4 张 SVG 存在；`files_ok=true` |
+| `cantilever_tip` | 预设 1（悬臂梁自由端集中力 `P=50000 @ x=20`） | 退出码 0；`LC3` 的 CSV + 4 张 SVG 存在；`files_ok=true` |
+| `invalid_input` | `L=-5`、`nu=0.6` | 校验拒绝：`runFlow(true)` 返回 false、不生成 `req.json`，stderr 给出 2 条 `[E_INVALID_VALUE]` 中文问题 |
+
+每个用例同时用 `grab()` 保存窗口截图（`gui_<tag>.png` / `gui_invalid_input.png`），报告含 `runs[].extrema`（极值摘要）、`runs[].solver`、`runs[].summary`（`req_cli` 首行）等。全部用例符合预期时进程退出码 0，否则 1。
 
 ## 4. 本机构建与运行（已验证）
 
@@ -58,6 +92,8 @@ plugin_core\build_AppBeamBridge.bat
 
 生成物位置：`D:\FastCAE\build_AppBeamBridge\AppBeamBridge.sln`、`D:\FastCAE\build_AppBeamBridge\output\bin\AppBeamBridge.exe`。
 
+> Qt 工程需要 `QT += core widgets gui svg`（`plugin_core/app/AppBeamBridge.pro` 已配置），`windeployqt` 会同时部署 `Qt5Svg.dll`。
+
 ### 无界面回归（-nogui）
 
 ```bat
@@ -66,19 +102,35 @@ D:\FastCAE\build_AppBeamBridge\output\bin\AppBeamBridge.exe -nogui -in fixtures/
 :: 退出码 0；out/res.json 与 fixtures/res_simple_uniform.json 一致（仅 meta.elapsed_ms 不同）
 ```
 
-### 空主窗口
+### 界面自动化冒烟（-uismoke）
 
-直接运行 `AppBeamBridge.exe`（可加 `-workdir <仓库根目录>`），显示标题为“AppBeamBridge — 梁桥受力分析（FastCAE 骨架）”的骨架主窗口，可填写 req/res 路径并点击“运行主流程”查看摘要。
+```bat
+cd /d <仓库根目录>
+D:\FastCAE\build_AppBeamBridge\output\bin\AppBeamBridge.exe -uismoke out/ui_smoke
+:: 退出码 0；生成 out/ui_smoke/ui_smoke_report.json（ok=true）、gui_*.png、smoke_req_*.json / smoke_res_*.json、post_* 目录
+```
 
-## 5. 已验证记录（2026-12-21）
+### 人工界面启动
 
-- `FITKCore.dll`、`FITKAppFramework.dll`、`AppBeamBridge.exe` 编译链接通过（MSBuild Release|x64，PlatformToolset=v143，Qt 5.14.2 msvc2017_64）。
-- `-nogui` 跑 `fixtures/req_simple_uniform.json` 与 `fixtures/req_simple_midpoint.json`：退出码 0，结果与对应 `fixtures/res_*.json` 一致（忽略 `meta.elapsed_ms`）。
-- 异常路径：坏 JSON 退出码 2；`continuous` 连续梁返回 `E_UNSUPPORTED_TYPE` 退出码 2；单工况越界（`LC2 x=25`）其余工况继续计算、退出码 2；请求文件缺失/工作目录无效退出码 3；`-help` 退出码 0。
-- GUI 启动验证：进程存活，主窗口标题与句柄正常。
+直接运行 `AppBeamBridge.exe`（可加 `-workdir <仓库根目录>`），默认载入简支均布示例，可修改参数/工况后点“校验并生成 req.json”或“运行主流程（校验 → 求解 → 展示）”，在“② 结果展示”页查看极值表与 M/V/w/sigma 曲线并导出 CSV。
 
-## 6. 已知限制与后续
+## 5. 已验证记录（2026-12-21，D3，分支 `feat/d3-integration`）
 
-- 本机 `Tools/Win64.zip` 为 Git LFS 指针（第三方库未解压），缺少 SARibbon / VTK / OCC / PythonQt 头文件与库，因此 `GUIFrame`、`GUIWidget`、`Operators*` 等工程仅在 sln 中保留、暂未编译；当前 `AppBeamBridge` 可执行程序只链接 `FITKCore` + `FITKAppFramework`，主窗口为自带的 `BeamBridgeMainWindow`（`QMainWindow`）。后续解压 `Tools/Win64` 后可将 `MainWindowGenerator` 切回 `GUI::MainWindow` 并链接 `GUIFrame` 等库。
-- `GUIWidget` / `Operators*` 中仍保留部分 Radioss 相关操作器源码，待接入完整界面时按需裁剪。
-- 后续 D2/D3 接入马法镇界面、黄训涛 FEM 内核、王嘉程后处理时，只需替换 `req.json` 来源与 `res.json` 展示，不改本主流程契约。
+- 构建：`FITKCore`、`FITKAppFramework`、`AppBeamBridge` 编译链接通过（MSBuild Release|x64，PlatformToolset=v143，Qt 5.14.2 msvc2017_64）；`windeployqt` 已部署 `Qt5Svg.dll`、`Qt5Widgets.dll` 等。
+- `-nogui` 对 `fixtures/req_simple_uniform.json`、`fixtures/req_simple_midpoint.json`：退出码 0，结果与 `fixtures/res_*.json` 逐字段一致（忽略 `meta.elapsed_ms`），D1 异常路径（坏 JSON/`continuous`/单工况越界/文件缺失）行为不变。
+- `-uismoke out/ui_smoke`：退出码 0，`ui_smoke_report.json` `ok=true`：
+  - `simply_uniform`：`LC1`，`M_max=500000 N·m`、`w_max=0.054253472222 m`、`sigma_max=15625000 Pa`，CSV + 4 张 SVG 齐全，`files_ok=true`；
+  - `cantilever_tip`：`LC3`，`M_min=-1000000 N·m`、`w_max=0.347222222222 m`、`sigma_max=31250000 Pa`，CSV + 4 张 SVG 齐全，`files_ok=true`；
+  - `invalid_input`：`L=-5`、`nu=0.6` 被拒绝，未写出 `req.json`，stderr 给出 `[E_INVALID_VALUE] bridge.L`、`[E_INVALID_VALUE] bridge.nu` 两条中文问题；
+  - 截图 `out/ui_smoke/gui_simply_uniform.png`、`gui_cantilever_tip.png`、`gui_invalid_input.png` 已人工查看：极值表、M(x) SVG 曲线与极值标注、日志、状态栏显示正常。
+- 模块测试：`tests` 53/53、`ui_params` 49/49、`post_export` 29/29 全部通过（界面接入未改动三个 Python 模块）。
+
+## 6. R-001 路线判定与已知限制（2026-12-21）
+
+**判定：走路线 A（原生 Qt 控件闭环）；路线 B 记为后续可选。**
+
+- 已尝试恢复 `Tools`：`Tools` 是嵌套子模块（remote `https://atomgit.com/fastcaecodebase/Tools.git`），在 `FITK_Apps/APPRadioss/Tools` 下执行 `git lfs pull --include="Win64.zip"` 后，`Win64.zip` 恢复为 1,014,768,110 字节实体文件，解压到 `FITK_Apps/AppBeamBridge/Tools/Win64`（约 5.7 GB，含 SARibbon/PythonQt/VTK/VTK942/OCC/qwt/Python37/hdf5）。因 shadow 构建目录下 vcxproj 的相对路径 `../../Tools/Win64/qwt/include` 解析不到，在 `D:\FastCAE\build_AppBeamBridge` 下用 junction 指向 `FITK_Apps\AppBeamBridge\Tools` 后，`FITKPlotWindow` 单独编译链接成功（产出 `FITKPlotWindow.dll/.lib`）。
+- 但 **`GUIFrame` / `GUIWidget` 仍不可编译**：`GUIWidget.pro` 链 `-lFITKRadiossData`，且 `GUIWidget` / `GUIFrame` 约 12 个文件直接引用已从骨架删除的 Radioss 组件（如 `GUITreeWidgetBase`、`ResultTreeWidget`、`MainWindow.cpp`）；`post_export/fastcae/FITKPostExportWidget` 需引入 `post_export/fastcae/post_export.pri` 并补 `-lFITKPlotWindow`，本机未做编译验证。
+- 因此 D3 主窗口不依赖 FastCAE 原生界面框架与 `FITKPlotWindow`：使用 Qt 原生 `QTabWidget` / `QTableWidget` / `QComboBox` / `QSvgWidget` 实现表单、极值表与曲线预览，SVG/CSV 由 `post_export.py` 脚本生成。界面形态为“两页式参数/结果窗口 + 日志区”，与 FastCAE 原生的 Ribbon + 树形工作台不同，答辩与文档中按此如实说明。
+- 后续若要把曲线切到 `FITKPlotWindow`：复用已恢复的 `Tools/Win64` 与已编译的 `FITKPlotWindow`，在 `AppBeamBridge.pro` 引入 `post_export/fastcae/post_export.pri`、链接 `-lFITKPlotWindow`，并在结果页用 `PostExport::FITKPostExportWidget::loadResult(resPath)` 替换 `QSvgWidget`；`GUIFrame` 需先清理其 Radioss 组件引用。
+- 其他限制：`continuous` 连续梁返回 `E_UNSUPPORTED_TYPE`（退出码 2，v1.1 预留）；`-uismoke` 通过 `grab()` 验证窗口与生成物，真实人工点击“浏览…/导出 CSV…”目录选择框的交互未纳入自动化（导出流程已在 `-uismoke` 内以同一 `runPostExport` 路径生成 CSV 覆盖）；`post_export.py` 输出标识只用 `case_id`，工况名由主窗口按 `req.json` 映射。

@@ -4,7 +4,8 @@
 
 - 课程要求：见《工程软件过程与质量课程设计要求.pdf》（群文件）
 - 仓库：<https://github.com/wpb0589/spq-course-design-2026>（public；`main` 已启用 `protect-main` 规则集：必须经 PR 合入且至少 1 名**非作者** Approve，禁止删除与强推）
-- 当前基线：`main` @ `0ee78de`（2026-12-21，D2 收尾：设计评审①记录 v0.4 与整改同步已合入），各模块交付物均已合入，详见下文“当前状态”
+- 当前基线：`main` @ `7ecc6e8`（2026-12-22，D3 集成 PR #25 合入：路线 A 主窗口两页闭环；此前 PR #24 合入 `ui_params` D3 集成接口）
+- D3 界面结论：**走路线 A（原生 Qt 控件闭环）**。`Tools/Win64.zip` 已用 `git lfs pull` 恢复、`FITKPlotWindow` 已补编成功，但 `GUIFrame`/`GUIWidget` 仍依赖已删除的 Radioss 组件不可编译；主窗口用 Qt 原生控件 + `QSvgWidget` 接入 `ui_params` 与 `post_export`，详见 `plugin_core/README.md` 第 6 节；三样接口约定汇总见 `docs/d3_interface_conventions.md`
 
 ## 快速开始（任何成员克隆后先跑这两条）
 
@@ -18,29 +19,30 @@ python -m unittest discover -s tests
 其他模块测试：
 
 ```bat
-python -m unittest discover -s ui_params/tests        :: 49 个用例
+python -m unittest discover -s ui_params/tests        :: 53 个用例
 python -m unittest discover -s post_export/tests -t .  :: 29 个用例
 ```
 
-## 当前状态（2026-12-21，`main`）
+## 当前状态（2026-12-22，`main` @ `7ecc6e8`）
 
 | 模块 / 事项 | 状态 |
 |---|---|
 | `model_solver/` 求解器 | 解析解基线 + `beam_fem` 2 节点 Euler-Bernoulli 梁单元有限元内核；V-001~V-003 验证与单元加密收敛报告可复现；工况 id 判重提前到求值前（失败工况亦计入）；仅依赖 Python 标准库，README 已注明 Python ≥ 3.9 与 `python` 在 PATH |
-| `ui_params/` 参数/工况与校验 | 校验核心、CLI、本地 Web 表单、49 项测试已合入（`--check` 严格口径已与 `solve.py` 对齐）；`req_cli.py` 可生成合法 `req.json` |
+| `ui_params/` 参数/工况与校验 | 校验核心、CLI、本地 Web 表单、D3 集成接口（`--form-spec` 元数据、`--spec --out --report` 结构化校验导出、`--check --report`、`--case-map`）、53 项测试已合入；`req_cli.py --spec` 供主窗口生成合法 `req.json`；接口说明见 `ui_params/D3_INTEGRATION.md` |
 | `post_export/` 后处理与导出 | 结果读取校验、SVG 曲线与极值标注、CSV 导出、6 类异常用例、29 项测试已合入；`fastcae/` 为 `FITKPlotWindow` 对接源码（未编译，待集成） |
 | `tests/` 测试与度量 | 53 条自动化用例（接口与集成 5、边界值 16、异常 10、数值正确性 22，覆盖 analytic 与 `beam_fem`）、独立 oracle、批量耗时统计、报告导出与交叉测试模板已合入；执行证据见 `tests/evidence/` |
-| `plugin_core/` FastCAE 骨架 | `AppBeamBridge` 33 工程 sln 已生成本机可编译 `FITKCore`/`FITKAppFramework`/`AppBeamBridge`；`-nogui` 端到端回归通过（fixtures 输出一致，忽略 `meta.elapsed_ms`）；主窗口当前为自带 `BeamBridgeMainWindow` 骨架 |
-| 文档与评审 | `docs/01` 需求与设计说明书、`docs/质量计划.md` 初稿已合入（设计评审①评审稿）；`docs/02_软件评审报告.md` v0.4：设计评审①以线上异步文档评审完成，结论“有条件通过”，登记 R-001~R-005（R-005 已关闭，R-001/R-002 待整改、R-003/R-004 整改中，期限 D3 前），签字栏待各成员本人手签 |
-| 集成与流程 | D2 已完成（Issue #7~#11 全部关闭，`protect-main` 规则集生效，PR #21/#22 均为非作者 Approve 合入）；参数表单与结果展示接入主窗口为 D3 任务（Issue #6）；`v1.0`（D3 末）、`v2.0`（D6 末）tag 待打 |
+| `plugin_core/` FastCAE 骨架 | `AppBeamBridge` 33 工程 sln 已生成本机可编译 `FITKCore`/`FITKAppFramework`/`AppBeamBridge`；`-nogui` 端到端回归通过（fixtures 输出一致，忽略 `meta.elapsed_ms`）；D3 主窗口（已合入 `main`）按路线 A 落地“参数/工况表单 → `req_cli.py --spec` 校验生成 `req.json` → `BeamRunController` 求解 → 极值表 + M/V/w/sigma SVG 曲线（`QSvgWidget`）+ 导出 CSV”两页闭环，新增 `-uismoke` 自动化冒烟（简支均布、悬臂端部集中力、非法输入拒绝三用例，`out/ui_smoke/ui_smoke_report.json` `ok=true`），`-nogui` 回归仍与 fixtures 一致 |
+| 文档与评审 | `docs/01` 需求与设计说明书（v0.4）、`docs/质量计划.md`（v0.4）、`docs/d3_interface_conventions.md`（三样接口约定 v1.0）已合入/待合入；`docs/02_软件评审报告.md` v0.5：设计评审①结论“有条件通过”，R-005 已关闭，R-001（走路线 A）/R-002（两页闭环）/R-003（`id→name` 映射）为“已整改待验证”，R-004 待 `v1.0` tag 后重生成测试报告，签字栏待各成员本人手签 |
+| 集成与流程 | D2 已完成（Issue #7~#11 全部关闭）；D3 集成（Issue #6）PR #25 已经 ma24577 Approve 合入（`7ecc6e8`），待复验关闭 R-001~R-003 并打 `v1.0` tag；`v2.0`（D6 末）待打 |
 
-已知限制：本机 `Tools/Win64.zip` 为 Git LFS 指针，第三方库未解压，`GUIFrame` / `GUIWidget` / `GUIDialog` / `Operators*` 仅在 sln 中保留、暂未编译；`continuous` 连续梁返回 `E_UNSUPPORTED_TYPE`（退出码 2）。
+已知限制：`Tools/Win64.zip` 已恢复、`FITKPlotWindow` 可单独编译，但 `GUIFrame` / `GUIWidget` 仍引用已删除的 Radioss 组件不可编译，`GUIDialog` / `Operators*` 未编译，主窗口为项目自带的 Qt 原生控件实现（路线 A，降级方案）；`continuous` 连续梁返回 `E_UNSUPPORTED_TYPE`（退出码 2）。
 
 ## 目录约定
 
 | 目录 / 文件 | 负责人 | 作用 |
 |---|---|---|
 | `docs/data_contract.md` | 组长维护 | **接口契约 v1.0**：`req.json` / `res.json` 字段、单位、符号、错误码，所有模块的唯一依据 |
+| `docs/d3_interface_conventions.md` | 组长维护 | **D3 三样接口约定 v1.0（冻结）**：表单字段/约束以 `ui_params/form_spec.py` 为准、`post_export` 输出文件名与 SVG/CSV 约定、`solve.py` 调用与 `-nogui`/`-uismoke` 约定；全员及 AI 助手以此为准 |
 | `docs/01_需求与设计说明书.md`、`docs/质量计划.md` | 组长统稿 / 编制 | 需求与设计说明书、质量计划（初稿，已提交设计评审①；随后续里程碑更新） |
 | `docs/02_软件评审报告.md` | 马法镇主笔 | 02 软件评审报告：设计评审①记录与 R-xxx 台账（v0.4，已合入；结论“有条件通过”；代码评审② 待 D4 填写，签字待成员本人手签） |
 | `docs/d1_morning_checklist.md` | 组长维护 | D1 上午操作清单与并行开工验收标准 |
@@ -75,8 +77,9 @@ python ui_params/param_ui.py --port 8765
 :: 后处理：读取 res.json 生成 SVG 曲线、摘要与 CSV
 python post_export/post_export.py --res fixtures/res_simple_uniform.json --outdir out/post_export
 
-:: FastCAE 骨架无界面回归（需先按 plugin_core/README.md 完成构建）
+:: FastCAE 无界面回归与界面自动化冒烟（需先按 plugin_core/README.md 完成构建）
 D:\FastCAE\build_AppBeamBridge\output\bin\AppBeamBridge.exe -nogui -in fixtures/req_simple_uniform.json -out out/res.json
+D:\FastCAE\build_AppBeamBridge\output\bin\AppBeamBridge.exe -uismoke out/ui_smoke
 
 :: 测试、批量耗时与证据报告
 python tests/batch_runner.py --repeat 3 --out out/batch_stats.json
