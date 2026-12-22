@@ -30,7 +30,7 @@ python ui_params/req_cli.py --spec <raw_form.json> --out <req.json> [--report <r
   - 退出码：`0` 成功；`2` 输入校验失败或 JSON 无法解析（**不写出/不覆盖 `req.json`**）；`3` 写出失败等 I/O 异常。
   - `stderr` 中文问题清单格式：`[校验失败] …（共 N 项问题）` + 逐条 `[E_CODE] field：message`；`--report` 给出结构化 `issues[].{field,code,message}`、`summary`、`cases[]`、`case_map`（成功与失败都写）。
   - 错误码沿用契约：`E_INVALID_JSON` / `E_MISSING_FIELD` / `E_INVALID_VALUE` / `E_INVALID_LOAD_X` / `E_UNSUPPORTED_TYPE` / `E_SOLVER_ERROR`。
-  - `--check <req.json> --report <report.json>` 为严格校验已有请求（与 `solve.py` 入口口径一致）；`--case-map <req.json>` 输出 `id → display_name`（`name.strip()` 非空取 `name`，否则回退 `id`）。
+  - `--check <req.json> --report <report.json>` 为严格校验已有请求（入口主要规则与 `solve.py` 对齐；已知错误码/边界差异见 `ui_params/STRICT_CHECK_DIFF.md`，D4 评审 R-025）；`--case-map <req.json>` 输出 `id → display_name`（`name.strip()` 非空取 `name`，否则回退 `id`）。
 - **主窗口现状**：`plugin_core/app/BeamReqBuilder.cpp` 把表单序列化到 `out/ui_form.json` 后调用 `python ui_params/req_cli.py --spec out/ui_form.json --out <req>`；主窗口的工况名由 `req.json` 的 `cases[].name` 映射（未命名的显示为空，后续可对齐 `display_name` 回退规则）。详细接口见 `ui_params/D3_INTEGRATION.md` 与 `ui_params/FIELD_RULES.md`。
 
 ## 约定二：`post_export` 输出文件名与 SVG/CSV 约定
@@ -109,3 +109,4 @@ D:\FastCAE\build_AppBeamBridge\output\bin\AppBeamBridge.exe -uismoke out/ui_smok
 |---|---|---|---|
 | v1.0 | 2026-12-22 | 王鹏博 | 首次汇总三样 D3 接口约定（表单字段/约束、`post_export` 输出、`solve.py` 调用与 `-nogui`/`-uismoke`），供全员及 AI 助手直接查阅 |
 | v1.1 | 2026-12-22 | 王鹏博 | `v1.0` 收尾同步：复验清单 `ui_params` 测试计数 53→60（含 PR #37 `--spec` v1.0 冻结：解析/读取异常统一 `E_INVALID_JSON` 退出码 2、`ui_params/examples/spec_*.json` 示例）；接口约定内容不变 |
+| v1.2 | 2026-12-22 | 王鹏博 | D4 代码评审②口径收敛（R-025）：`--check` 与 `solve.py` 由“入口口径一致”改为“入口主要规则对齐，已知错误码/边界差异见 `ui_params/STRICT_CHECK_DIFF.md`”（该文件随 PR #62 合入） |
