@@ -123,7 +123,7 @@ D:\FastCAE\build_AppBeamBridge\output\bin\AppBeamBridge.exe -uismoke out/ui_smok
   - `cantilever_tip`：`LC3`，`M_min=-1000000 N·m`、`w_max=0.347222222222 m`、`sigma_max=31250000 Pa`，CSV + 4 张 SVG 齐全，`files_ok=true`；
   - `invalid_input`：`L=-5`、`nu=0.6` 被拒绝，未写出 `req.json`，stderr 给出 `[E_INVALID_VALUE] bridge.L`、`[E_INVALID_VALUE] bridge.nu` 两条中文问题；
   - 截图 `out/ui_smoke/gui_simply_uniform.png`、`gui_cantilever_tip.png`、`gui_invalid_input.png` 已人工查看：极值表、M(x) SVG 曲线与极值标注、日志、状态栏显示正常。
-- 模块测试：`tests` 53/53、`ui_params` 49/49、`post_export` 29/29 全部通过（界面接入未改动三个 Python 模块）。
+- 模块测试：`tests` 53/53、`ui_params` 53/53、`post_export` 31/31 全部通过（界面接入未改动三个 Python 模块；合入后主线 `main` @ `21107f2` 上复跑三套测试与 `-uismoke` 仍全部通过）。
 
 ## 6. R-001 路线判定与已知限制（2026-12-21）
 
