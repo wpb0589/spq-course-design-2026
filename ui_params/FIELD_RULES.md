@@ -74,6 +74,8 @@
 | U-28 | 数值字段 `bridge.L/b/h/E/nu`、`cases[].q/P/x`（严格口径：`validate()` / `req_cli.py --check`） | 只接受有限 JSON 数值（`int`/`float`、非 `bool`），拒绝非空数字字符串（如 `"10000"`、`" 10000 "`、`"1e4"`）；空白串仍按 U-25 视为未填写（与 `solve.py::_num` 一致） | 均布荷载 q 必须是数值，当前为 “10000”（单位 N/m） | `E_INVALID_VALUE` |
 
 > 两档口径的边界（issue #7、#26）：**严格口径**用于校验已有 `req.json`（`validate()` 默认、`req_cli.py --check`、`--check` 内部 `build_request(strict=True)`），必须与 `model_solver/solve.py` 的入口校验完全一致——`schema_version` 必须为字符串 `"1.0"`、`solver.n_points` 仅 `int`、`L/b/h/E/nu/q/P/x` 仅 JSON 数值（数字字符串同样 `E_INVALID_VALUE`、退出码 2）；**宽松口径**用于界面/表单原始输入（`validate_form()`、`build_request()` 默认、`param_ui.py`、`--spec`），保留字符串数值、整值浮点解析并规范化，避免把界面输入误判为非法。
+>
+> `--spec` 接口 v1.0 已冻结（2026-12-22，与王鹏博对齐，详见 `D3_INTEGRATION.md` §2 与 `FORM_ALIGNMENT.md`）：失败时 stderr 统一为 `[校验失败] <来源> 校验未通过（共 N 项问题）：` + 逐条 `[E_CODE] field：中文原因`；JSON 语法错/非 UTF-8/文件不可读/目录按 `[E_INVALID_JSON] 全局` 报出，退出码 2 且无 Python traceback；任何失败都不写/不覆盖 `req.json`，`--report` 同步写出 `ok=false` 与全量 `issues`。
 
 ## 3. 边界值清单（与 `ui_params/tests/test_validator.py` 对应）
 
@@ -107,7 +109,8 @@
 
 | 验证项 | 命令 | 结果 |
 |---|---|---|
-| 模块单元测试（校验规则、CLI、Web 接口、求解器联调） | `python -m unittest discover -s ui_params/tests` | `Ran 47 tests … OK`（D1 基线）；修复 issue #7 后 `Ran 49 tests … OK`；D3 集成接口（`--form-spec`/`--report`/`--case-map`）新增 4 项后 `Ran 53 tests … OK`；修复 issue #26（BUG-002）新增 2 项后 `Ran 55 tests … OK` |
+| 模块单元测试（校验规则、CLI、Web 接口、求解器联调） | `python -m unittest discover -s ui_params/tests` | `Ran 47 tests … OK`（D1 基线）；修复 issue #7 后 `Ran 49 tests … OK`；D3 集成接口（`--form-spec`/`--report`/`--case-map`）新增 4 项后 `Ran 53 tests … OK`；修复 issue #26（BUG-002）新增 2 项后 `Ran 55 tests … OK`；`--spec` 冻结回归（`TestSpecInterfaceFreeze`）新增 5 项后 `Ran 60 tests … OK` |
+| `--spec` 冻结回归（2026-12-22） | `python ui_params/req_cli.py --spec ui_params/examples/spec_valid_form.json --out out/spec_demo/req.json`；`--spec ui_params/examples/spec_invalid_common.json --out ... --report ...`；坏 JSON/非 UTF-8/缺文件/目录 | 合法示例导出退出码 0、规范化 `n_points=21`（int）且 `solve.py` 退出码 0；非法示例一次列出 12 项（缺字段、`L/b/h/E≤0`、`q/P≤0`、`x` 越界、重复 `id` 等）、退出码 2、不覆盖已有 `req.json`；解析/读取异常统一 `[E_INVALID_JSON] 全局` 退出码 2 且无 traceback |
 | 严格数值口径一致性（issue #26 / BUG-002） | `python ui_params/req_cli.py --check out/verify_bug002/bug002_req.json`（`q: "10000"`）对比 `python model_solver/solve.py --in out/verify_bug002/bug002_req.json --out out/verify_bug002/bug002_res.json` | `--check` 退出码 2，`[E_INVALID_VALUE] cases[0].q：均布荷载 q 必须是数值，当前为 “10000”（单位 N/m）`；`solve.py` 退出码 2、`results[0].error.code=E_INVALID_VALUE`；同文件走 `--spec` 表单路径退出码 0 规范化为 `q=10000.0`，导出后 `--check` 退出码 0 |
 | 仓库基线测试（未改动 `tests/`） | `python -m unittest discover -s tests` | `Ran 11 tests … OK`（D1 基线）；修复 issue #7 后随 `main` 同步为 `Ran 53 tests … OK` |
 | 严格口径一致性（issue #7） | `req_cli.py --check` 分别校验缺 `schema_version` 与 `n_points: 11.0` 的请求 → 对比 `solve.py` | `--check` 退出码 2 报 `E_INVALID_VALUE`；`solve.py` 同样退出码 2 / `E_INVALID_VALUE` |
@@ -115,5 +118,5 @@
 | 预设工况导出并求解（5 个预设） | `python ui_params/req_cli.py --preset <name> --out out/req_x.json` → `python model_solver/solve.py --in out/req_x.json --out out/res_x.json` | 全部退出码 0，`res.ok=true`，各工况 `ok=true` |
 | 非法输入不生成文件 | `python ui_params/req_cli.py --spec ui_params/examples/invalid_multi_errors.json --out out/should_not_exist.json` | 退出码 2，列出 6 项中文问题，文件未生成 |
 | 与只读样例一致 | `python ui_params/req_cli.py --check fixtures/req_simple_uniform.json` | 退出码 0，校验通过 |
-| 示例文件 | `ui_params/examples/valid_cantilever_tip.json`（V-003）、`valid_boundary.json`（x=0/L、nu=0、n_points=5）、`invalid_multi_errors.json`（6 类错误） | 合法示例求解通过；非法示例全部拦截 |
+| 示例文件 | `ui_params/examples/valid_cantilever_tip.json`（V-003）、`valid_boundary.json`（x=0/L、nu=0、n_points=5）、`invalid_multi_errors.json`（6 类错误）、`spec_valid_form.json`/`spec_invalid_common.json`（`--spec` 冻结示例） | 合法示例求解通过；非法示例全部拦截且不写文件 |
 | 最小界面交互（Edge 无头浏览器实测） | `python ui_params/param_ui.py --port 8792` → 加载页面 → 导出 → 切换 `point` → 添加工况 → 非法输入 → 载入预设 → 再次导出 | 默认渲染 3 个桥型（连续梁置灰）、占位 `M_max=500.0 kN·m`；合法导出写出 `out/req.json`；非法输入逐项高亮且不写文件；截图见 `ui_params/evidence/` |

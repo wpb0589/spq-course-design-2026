@@ -22,8 +22,9 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from ui_params import form_spec, param_ui, presets, req_cli  # noqa: E402
+from ui_params import form_spec, integration, param_ui, presets, req_cli  # noqa: E402
 from ui_params.validator import (  # noqa: E402
+    E_INVALID_JSON,
     E_INVALID_LOAD_X,
     E_INVALID_VALUE,
     E_MISSING_FIELD,
@@ -1126,6 +1127,379 @@ class TestD3IntegrationSupport(unittest.TestCase):
             self.assertEqual(proc.returncode, 2)
             self.assertEqual(proc.stdout.strip(), "")
             self.assertIn("E_INVALID_VALUE", proc.stderr)
+
+
+class TestSpecInterfaceFreeze(unittest.TestCase):
+    """--spec v1.0 接口冻结（2026-12-22，马法镇 ↔ 王鹏博）：元数据、示例、错误矩阵与稳定退出码。"""
+
+    EXAMPLES = ROOT / "ui_params" / "examples"
+
+    def run_spec_error(self, raw, expected, label, spec_path=None):
+        """--spec 非法输入：退出码 2、不写/不覆盖 req.json、stderr 中文清单 + report 同源。"""
+        where_of = lambda field: field or "全局"  # noqa: E731
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            if spec_path is not None:
+                spec = Path(spec_path)
+            else:
+                spec = tmp / "spec.json"
+                if isinstance(raw, bytes):
+                    spec.write_bytes(raw)
+                else:
+                    spec.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+            out = tmp / "req.json"
+            out.write_text('{"sentinel": true}\n', encoding="utf-8")
+            report_path = tmp / "report.json"
+            proc = run_cmd([
+                "ui_params/req_cli.py", "--spec", str(spec), "--out", str(out),
+                "--report", str(report_path),
+            ])
+            self.assertEqual(proc.returncode, 2, f"{label}: {proc.stderr}")
+            self.assertEqual(proc.stdout, "", label)
+            self.assertIn("[校验失败]", proc.stderr, label)
+            self.assertNotIn("Traceback", proc.stderr, label)
+            self.assertEqual(out.read_text(encoding="utf-8"), '{"sentinel": true}\n', label)
+            self.assertTrue(report_path.exists(), label)
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            self.assertFalse(report["ok"], label)
+            self.assertEqual(report["exit_code"], 2, label)
+            self.assertIsNone(report["req_path"], label)
+            self.assertEqual(len(report["issues"]), len(expected), label)
+            for field, code, fragment in expected:
+                self.assertIn(f"[{code}] {where_of(field)}：", proc.stderr, f"{label}: {fragment}")
+                self.assertIn(fragment, proc.stderr, label)
+                self.assertTrue(
+                    any(
+                        i["field"] == field and i["code"] == code and fragment in i["message"]
+                        for i in report["issues"]
+                    ),
+                    f"{label}: report 缺少 {field}/{code}/{fragment}: {report['issues']}",
+                )
+            return proc, report
+
+    def test_form_spec_frozen_metadata(self):
+        """form_spec.py 字段/默认值/约束/选项与冻结契约一致（与主窗口表单对照见 FORM_ALIGNMENT.md）。"""
+        self.assertEqual([f["key"] for f in form_spec.BRIDGE_FIELDS], ["L", "b", "h", "E", "nu"])
+        self.assertEqual([f["unit"] for f in form_spec.BRIDGE_FIELDS], ["m", "m", "m", "Pa", ""])
+        self.assertEqual(
+            [f["default"] for f in form_spec.BRIDGE_FIELDS],
+            [20.0, 0.3, 0.8, 30000000000.0, 0.2],
+        )
+        self.assertEqual(
+            [f["rule"] for f in form_spec.BRIDGE_FIELDS],
+            ["L > 0", "b > 0", "h > 0", "E > 0", "0 <= nu < 0.5"],
+        )
+        self.assertEqual(
+            [(t["value"], t["enabled"]) for t in form_spec.BRIDGE_TYPES],
+            [("simply_supported", True), ("cantilever", True), ("continuous", False)],
+        )
+        self.assertEqual([k["value"] for k in form_spec.CASE_KINDS], ["uniform", "point"])
+        self.assertEqual(list(form_spec.CASE_FIELDS), ["id", "name", "q", "P", "x"])
+        self.assertEqual(form_spec.CASE_FIELDS["q"]["unit"], "N/m")
+        self.assertEqual(form_spec.CASE_FIELDS["P"]["unit"], "N")
+        self.assertEqual(form_spec.CASE_FIELDS["x"]["unit"], "m")
+        self.assertEqual([m["value"] for m in form_spec.SOLVER_METHODS], ["analytic", "beam_fem"])
+        self.assertEqual(
+            form_spec.SOLVER_LIMITS,
+            {"n_points_min": 5, "n_points_max": 10001, "n_points_default": 101, "method_default": "analytic"},
+        )
+        self.assertEqual(
+            form_spec.NUMERIC_LIMITS,
+            {"id_min_len": 1, "id_max_len": 16, "nu_min": 0.0, "nu_max_exclusive": 0.5},
+        )
+        payload = integration.form_spec_payload()
+        self.assertEqual(payload["bridge_fields"], form_spec.BRIDGE_FIELDS)
+        self.assertEqual(payload["case_fields"], form_spec.CASE_FIELDS)
+
+    def test_spec_valid_example_exports_and_solver_accepts(self):
+        example = self.EXAMPLES / "spec_valid_form.json"
+        raw = json.loads(example.read_text(encoding="utf-8"))
+        self.assertEqual(validate_form(raw), [])
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            out = tmp / "req.json"
+            report_path = tmp / "report.json"
+            proc = run_cmd([
+                "ui_params/req_cli.py", "--spec", str(example), "--out", str(out),
+                "--report", str(report_path),
+            ])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(proc.stderr, "")
+            self.assertIn("[OK] 已生成", proc.stdout)
+            req = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual(
+                list(req.keys()),
+                ["schema_version", "project", "bridge", "cases", "solver", "meta"],
+            )
+            self.assertEqual(req["schema_version"], "1.0")
+            self.assertEqual(req["project"], "SPQ-2026-G08 梁桥受力分析")
+            self.assertEqual(
+                req["bridge"],
+                {"type": "simply_supported", "L": 20.0, "b": 0.3, "h": 0.8, "E": 30000000000.0, "nu": 0.2},
+            )
+            self.assertEqual(
+                req["cases"],
+                [
+                    {"id": "LC1", "name": "全跨均布", "kind": "uniform", "q": 10000.0},
+                    {"id": "LC2", "name": "跨中集中力", "kind": "point", "P": 100000.0, "x": 10.0},
+                ],
+            )
+            self.assertEqual(req["solver"], {"method": "analytic", "n_points": 21})
+            self.assertIsInstance(req["solver"]["n_points"], int)
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            self.assertTrue(report["ok"])
+            self.assertEqual(report["exit_code"], 0)
+            self.assertEqual(report["issues"], [])
+            self.assertEqual(report["case_map"], {"LC1": "全跨均布", "LC2": "跨中集中力"})
+            self.assertEqual(report["req_path"], str(out))
+
+            solved = run_cmd(["model_solver/solve.py", "--in", str(out), "--out", str(tmp / "res.json")])
+            self.assertEqual(solved.returncode, 0, solved.stderr)
+            payload = json.loads((tmp / "res.json").read_text(encoding="utf-8"))
+            self.assertTrue(payload["ok"])
+            self.assertEqual(len(payload["results"]), 2)
+            self.assertTrue(all(r["ok"] for r in payload["results"]))
+
+            check = run_cmd(["ui_params/req_cli.py", "--check", str(out)])
+            self.assertEqual(check.returncode, 0, check.stderr)
+
+            # 边界：nu=0、x=0 / x=L、n_points=5 在 --spec 表单路径仍合法
+            boundary = base_raw()
+            boundary["bridge"]["nu"] = 0
+            boundary["cases"] = [
+                {"id": "LC0", "kind": "point", "P": 1.0, "x": 0.0},
+                {"id": "LC_END", "kind": "point", "P": 1.0, "x": 20.0},
+            ]
+            boundary["solver"]["n_points"] = 5
+            bspec = tmp / "boundary.json"
+            bspec.write_text(json.dumps(boundary, ensure_ascii=False), encoding="utf-8")
+            bout = tmp / "boundary_req.json"
+            bproc = run_cmd(["ui_params/req_cli.py", "--spec", str(bspec), "--out", str(bout)])
+            self.assertEqual(bproc.returncode, 0, bproc.stderr)
+            self.assertEqual(json.loads(bout.read_text(encoding="utf-8"))["solver"]["n_points"], 5)
+
+    def test_spec_invalid_example_lists_all_issues_and_preserves_existing(self):
+        example = self.EXAMPLES / "spec_invalid_common.json"
+        raw = json.loads(example.read_text(encoding="utf-8"))
+        expected = [
+            ("bridge.L", E_INVALID_VALUE, "跨径 L 必须大于 0（单位 m），当前为 0"),
+            ("bridge.b", E_INVALID_VALUE, "截面宽 b 必须大于 0（单位 m），当前为 -0.3"),
+            ("bridge.h", E_MISSING_FIELD, "缺少必填参数 截面高 h（bridge.h）"),
+            ("bridge.E", E_INVALID_VALUE, "弹性模量 E 必须大于 0（单位 Pa），当前为 0"),
+            ("bridge.nu", E_INVALID_VALUE, "泊松比 nu 必须满足 0 ≤ nu < 0.5，当前为 0.5"),
+            ("cases[0].q", E_INVALID_VALUE, "均布荷载 q 必须大于 0（N/m），当前为 0"),
+            ("cases[1].id", E_INVALID_VALUE, "工况编号 id 重复：LC1（与第 1 个工况相同）"),
+            ("cases[1].P", E_INVALID_VALUE, "集中力 P 必须大于 0（N），当前为 -100"),
+            ("cases[1].x", E_INVALID_LOAD_X, "集中力位置 x=-1 超出梁长范围 [0, L]（m）"),
+            ("cases[2].x", E_MISSING_FIELD, "第 3 个工况（LC3）缺少集中力作用位置 x（m）"),
+            ("cases[3].P", E_MISSING_FIELD, "第 4 个工况（LC4）缺少集中力 P（N）"),
+            ("cases[4].id", E_MISSING_FIELD, "第 5 个工况缺少工况编号 id"),
+        ]
+        found = validate_form(raw)
+        self.assertEqual(
+            [(i.field, i.code, i.message) for i in found],
+            expected,
+        )
+        proc, report = self.run_spec_error(
+            raw, expected, "spec_invalid_common", spec_path=example
+        )
+        self.assertIn("共 12 项问题", proc.stderr)
+        self.assertEqual(report["source"], str(example))
+        self.assertEqual(report["mode"], "export")
+        self.assertEqual(report["summary"], None)
+        self.assertEqual(report["cases"], [])
+        self.assertEqual(report["case_map"], {})
+        self.assertEqual(
+            [(i["field"], i["code"], i["message"]) for i in report["issues"]],
+            expected,
+        )
+
+    def test_spec_cli_required_error_matrix(self):
+        valid_bridge = {
+            "type": "simply_supported", "L": 20.0, "b": 0.3, "h": 0.8, "E": 3e10, "nu": 0.2,
+        }
+        uniform = {"id": "LC1", "kind": "uniform", "q": 100.0}
+        case_unit = [
+            ("missing_bridge", {"cases": [uniform]}, [("bridge", E_MISSING_FIELD, "缺少 bridge（桥梁参数）")]),
+            ("missing_cases", {"bridge": valid_bridge}, [("cases", E_MISSING_FIELD, "缺少工况列表 cases")]),
+            ("empty_cases", {"bridge": valid_bridge, "cases": []}, [("cases", E_MISSING_FIELD, "工况列表 cases 为空")]),
+            (
+                "missing_geo",
+                {"bridge": {"type": "simply_supported"}, "cases": [uniform]},
+                [
+                    ("bridge.L", E_MISSING_FIELD, "缺少必填参数 跨径 L（bridge.L）"),
+                    ("bridge.b", E_MISSING_FIELD, "缺少必填参数 截面宽 b（bridge.b）"),
+                    ("bridge.h", E_MISSING_FIELD, "缺少必填参数 截面高 h（bridge.h）"),
+                    ("bridge.E", E_MISSING_FIELD, "缺少必填参数 弹性模量 E（bridge.E）"),
+                ],
+            ),
+            (
+                "missing_type",
+                {"bridge": {"L": 20, "b": 0.3, "h": 0.8, "E": 3e10}, "cases": [uniform]},
+                [("bridge.type", E_MISSING_FIELD, "缺少桥型 bridge.type")],
+            ),
+            (
+                "missing_case_fields",
+                {
+                    "bridge": valid_bridge,
+                    "cases": [
+                        {"kind": "uniform", "q": 100},
+                        {"id": "LC2", "kind": "uniform"},
+                        {"id": "LC3", "kind": "point"},
+                        {"id": "LC4"},
+                    ],
+                },
+                [
+                    ("cases[0].id", E_MISSING_FIELD, "第 1 个工况缺少工况编号 id"),
+                    ("cases[1].q", E_MISSING_FIELD, "第 2 个工况（LC2）缺少均布荷载 q（N/m）"),
+                    ("cases[2].P", E_MISSING_FIELD, "第 3 个工况（LC3）缺少集中力 P（N）"),
+                    ("cases[2].x", E_MISSING_FIELD, "第 3 个工况（LC3）缺少集中力作用位置 x（m）"),
+                    ("cases[3].kind", E_MISSING_FIELD, "第 4 个工况（LC4）缺少荷载类型 kind"),
+                ],
+            ),
+            (
+                "bridge_non_positive",
+                {
+                    "bridge": {"type": "simply_supported", "L": 0, "b": -0.3, "h": 0, "E": -1, "nu": 0.5},
+                    "cases": [uniform],
+                },
+                [
+                    ("bridge.L", E_INVALID_VALUE, "跨径 L 必须大于 0"),
+                    ("bridge.b", E_INVALID_VALUE, "截面宽 b 必须大于 0"),
+                    ("bridge.h", E_INVALID_VALUE, "截面高 h 必须大于 0"),
+                    ("bridge.E", E_INVALID_VALUE, "弹性模量 E 必须大于 0"),
+                    ("bridge.nu", E_INVALID_VALUE, "泊松比 nu 必须满足 0 ≤ nu < 0.5"),
+                ],
+            ),
+            (
+                "loads_non_positive",
+                {
+                    "bridge": valid_bridge,
+                    "cases": [
+                        {"id": "LC1", "kind": "uniform", "q": 0},
+                        {"id": "LC2", "kind": "point", "P": -100, "x": 10},
+                    ],
+                },
+                [
+                    ("cases[0].q", E_INVALID_VALUE, "均布荷载 q 必须大于 0"),
+                    ("cases[1].P", E_INVALID_VALUE, "集中力 P 必须大于 0"),
+                ],
+            ),
+            (
+                "x_out_of_range",
+                {
+                    "bridge": valid_bridge,
+                    "cases": [
+                        {"id": "LC1", "kind": "point", "P": 100, "x": -0.001},
+                        {"id": "LC2", "kind": "point", "P": 100, "x": 20.001},
+                    ],
+                },
+                [
+                    ("cases[0].x", E_INVALID_LOAD_X, "集中力位置 x=-0.001 超出梁长范围 [0, 20]（m）"),
+                    ("cases[1].x", E_INVALID_LOAD_X, "集中力位置 x=20.001 超出梁长范围 [0, 20]（m）"),
+                ],
+            ),
+            (
+                "duplicate_id",
+                {
+                    "bridge": valid_bridge,
+                    "cases": [uniform, {"id": "LC1", "kind": "uniform", "q": 200}],
+                },
+                [("cases[1].id", E_INVALID_VALUE, "工况编号 id 重复：LC1（与第 1 个工况相同）")],
+            ),
+            (
+                "bad_id_format",
+                {
+                    "bridge": valid_bridge,
+                    "cases": [
+                        {"id": "LC 1", "kind": "uniform", "q": 100},
+                        {"id": "A" * 17, "kind": "uniform", "q": 100},
+                    ],
+                },
+                [
+                    ("cases[0].id", E_INVALID_VALUE, "只能为 1~16 位字母、数字、下划线或短横线"),
+                    ("cases[1].id", E_INVALID_VALUE, "只能为 1~16 位字母、数字、下划线或短横线"),
+                ],
+            ),
+            (
+                "continuous",
+                {"bridge": {**valid_bridge, "type": "continuous"}, "cases": [uniform]},
+                [("bridge.type", E_UNSUPPORTED_TYPE, "v1.1 预留")],
+            ),
+            (
+                "non_numeric",
+                {
+                    "bridge": {**valid_bridge, "L": "abc", "E": True},
+                    "cases": [{"id": "LC1", "kind": "uniform", "q": "1e4x"}],
+                },
+                [
+                    ("bridge.L", E_INVALID_VALUE, "必须是数值"),
+                    ("bridge.E", E_INVALID_VALUE, "必须是数值"),
+                    ("cases[0].q", E_INVALID_VALUE, "必须是数值"),
+                ],
+            ),
+            (
+                "n_points_range",
+                {"bridge": valid_bridge, "cases": [uniform], "solver": {"n_points": 3}},
+                [("solver.n_points", E_INVALID_VALUE, "采样点数 n_points 必须在 5~10001 之间")],
+            ),
+            (
+                "root_array",
+                [],
+                [("", E_INVALID_JSON, "请求内容必须是 JSON 对象")],
+            ),
+        ]
+        for label, raw, expected in case_unit:
+            with self.subTest(case=label):
+                self.run_spec_error(raw, expected, label)
+
+    def test_spec_parse_and_read_errors_exit2_without_traceback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            cases = [
+                ("malformed", b"{bad json", "不是合法的 JSON"),
+                ("non_utf8", b"\xff\xfe\x00", "不是 UTF-8 编码的文本"),
+            ]
+            for label, payload, fragment in cases:
+                with self.subTest(case=label):
+                    spec = tmp / f"{label}.json"
+                    spec.write_bytes(payload)
+                    out = tmp / f"{label}_req.json"
+                    out.write_text('{"sentinel": true}\n', encoding="utf-8")
+                    report_path = tmp / f"{label}_report.json"
+                    proc = run_cmd([
+                        "ui_params/req_cli.py", "--spec", str(spec), "--out", str(out),
+                        "--report", str(report_path),
+                    ])
+                    self.assertEqual(proc.returncode, 2, proc.stderr)
+                    self.assertEqual(proc.stdout, "")
+                    self.assertIn("[校验失败]", proc.stderr)
+                    self.assertIn(f"[{E_INVALID_JSON}] 全局：", proc.stderr)
+                    self.assertIn(fragment, proc.stderr)
+                    self.assertNotIn("Traceback", proc.stderr)
+                    self.assertEqual(out.read_text(encoding="utf-8"), '{"sentinel": true}\n')
+                    report = json.loads(report_path.read_text(encoding="utf-8"))
+                    self.assertFalse(report["ok"])
+                    self.assertEqual(report["exit_code"], 2)
+                    self.assertEqual(len(report["issues"]), 1)
+                    self.assertEqual(report["issues"][0]["field"], "")
+                    self.assertEqual(report["issues"][0]["code"], E_INVALID_JSON)
+                    self.assertIn(fragment, report["issues"][0]["message"])
+
+            # 文件不存在 / 路径为目录：同样按 E_INVALID_JSON 退出码 2，不抛出 traceback
+            missing = tmp / "no_such_spec.json"
+            dir_spec = tmp / "a_dir"
+            dir_spec.mkdir()
+            for label, path in (("missing_file", missing), ("directory", dir_spec)):
+                with self.subTest(case=label):
+                    out = tmp / f"{label}_req.json"
+                    proc = run_cmd(["ui_params/req_cli.py", "--spec", str(path), "--out", str(out)])
+                    self.assertEqual(proc.returncode, 2, proc.stderr)
+                    self.assertFalse(out.exists())
+                    self.assertIn("[校验失败]", proc.stderr)
+                    self.assertIn(f"[{E_INVALID_JSON}] 全局：", proc.stderr)
+                    self.assertIn("无法读取文件", proc.stderr)
+                    self.assertNotIn("Traceback", proc.stderr)
 
 
 if __name__ == "__main__":

@@ -16,22 +16,50 @@
 退出码（与 `solve.py` 外部进程驱动一致）：`0` 成功；`2` 输入校验失败或 JSON 无法解析（**不写出 / 不覆盖 `req.json`**）；`3` 写出 `req.json` / 报告失败等 I/O 异常。
 `--report` / `--case-map` 只读或只写辅助结果，不改变 `req.json` 的内容与契约。
 
-## 2. 表单原始 JSON（`--spec` 输入）
+## 2. 表单原始 JSON（`--spec` 输入，v1.0 已冻结）
 
-与 `ui_params/presets.py` 的 `raw` 同构；**数值字段可传数字或数字字符串**，`schema_version` / `project` / `meta` / `solver` 可省略，由 `validate_form()` / `build_request()` 宽松解析并规范化（`n_points: "21"`、`11.0` → `int`）。示例见 `ui_params/examples/d3_form_strings.json`：
+> **接口状态：`--spec` v1.0 已冻结（2026-12-22，马法镇 ↔ 王鹏博）**。冻结范围：raw form JSON 输入结构、
+> 合法/非法/解析异常的退出码与 stderr 格式、`--report` 报告字段，以及“失败不写/不覆盖 `req.json`”保证。
+> 表单字段/约束与主窗口 Qt 表单逐项对照见 [`FORM_ALIGNMENT.md`](FORM_ALIGNMENT.md)。后续只允许向后兼容新增
+> （新增字段/错误码需走 PR 并按 `docs/data_contract.md` 通知全员）。
+
+与 `ui_params/presets.py` 的 `raw` 同构；**数值字段可传数字或数字字符串**，`schema_version` / `project` / `meta` / `solver` 可省略，由 `validate_form()` / `build_request()` 宽松解析并规范化（`n_points: "21"`、`11.0` → `int`）。示例见 `ui_params/examples/d3_form_strings.json`、`spec_valid_form.json`（合法，字符串数值 + 缺省 `schema_version`）与 `spec_invalid_common.json`（12 项混合错误）：
 
 ```json
 {
   "bridge": {"type": "simply_supported", "L": "20", "b": "0.3", "h": "0.8", "E": "3e10", "nu": "0.2"},
   "cases": [
     {"id": "LC1", "name": "全跨均布", "kind": "uniform", "q": "10000"},
-    {"id": "LC2", "kind": "point", "P": "100000", "x": "10"}
+    {"id": "LC2", "name": "跨中集中力", "kind": "point", "P": "100000", "x": "10"}
   ],
-  "solver": {"method": "beam_fem", "n_points": "21"}
+  "solver": {"method": "analytic", "n_points": "21"}
 }
 ```
 
 `--spec` 路径下 `bridge` 仍必填且校验规则与界面一致（`L/b/h/E > 0`、`0 ≤ nu < 0.5`、`q/P > 0`、`0 ≤ x ≤ L`、`id` 1~16 位且唯一、`continuous` → `E_UNSUPPORTED_TYPE` 等）；问题一次性全部返回。
+
+### 2.1 冻结行为（合法 / 非法 / 解析异常）
+
+| 情形 | 退出码 | stdout | stderr / 文件行为 |
+|---|---|---|---|
+| 合法 raw form | `0` | `[OK] 已生成 <req.json>` + 摘要行 | stderr 为空；写出规范化 `req.json`（`schema_version="1.0"`、数值为 number、`n_points` 为 int）；`--report` 写 `ok=true`、`issues=[]`、`cases[]`、`case_map` |
+| 校验失败（缺字段 / 取值越界 / 重复 id 等） | `2` | 空 | stderr：`[校验失败] <来源> 校验未通过（共 N 项问题）：` + 逐条 `  i. [E_CODE] <field>：<中文原因>`；**不写、不覆盖 `req.json`**；`--report` 写 `ok=false`、`exit_code=2`、`req_path=null`、全量 `issues[{field,code,message}]` |
+| JSON 语法错误 / 非 UTF-8 编码 / 文件不可读或不存在 | `2` | 空 | stderr：`[校验失败] <来源> 无法解析（共 1 项问题）：` + `1. [E_INVALID_JSON] 全局：<中文原因>`，**无 Python traceback**；不写 `req.json`；`--report` 写 `issues[0].code="E_INVALID_JSON"` |
+| 写出 `req.json` 或报告失败 | `3` | 空或部分 | stderr `[错误] 写出 … 失败：…`；不启动求解 |
+
+冻结的错误分类与字段路径（`issues[].field` 可直接映射主窗口控件，详见 §4）：
+
+| 非法类别 | `field` 示例 | 错误码 | 中文提示要点 |
+|---|---|---|---|
+| 缺必填字段 | `bridge`、`bridge.type`、`bridge.L/b/h/E`、`cases`、`cases[i].id/kind/q/P/x`、`solver.n_points` | `E_MISSING_FIELD` | “缺少 …” / “第 N 个工况缺少 …” |
+| `L/b/h/E ≤ 0`、非数值/非有限 | `bridge.L/b/h/E` | `E_INVALID_VALUE` | “… 必须大于 0（单位 …），当前为 …” / “必须是数值/有限数值” |
+| `nu` 越界 | `bridge.nu` | `E_INVALID_VALUE` | “泊松比 nu 必须满足 0 ≤ nu < 0.5” |
+| `q ≤ 0` / `P ≤ 0` | `cases[i].q` / `cases[i].P` | `E_INVALID_VALUE` | “均布荷载 q 必须大于 0（N/m）” / “集中力 P 必须大于 0（N）” |
+| `x` 越界 | `cases[i].x` | `E_INVALID_LOAD_X` | “集中力位置 x=… 超出梁长范围 [0, L]（m）” |
+| `id` 格式错 / 重复 | `cases[i].id` | `E_INVALID_VALUE` | “只能为 1~16 位字母、数字、下划线或短横线” / “工况编号 id 重复：…（与第 N 个工况相同）” |
+| 连续梁 / 非法枚举 | `bridge.type` / `cases[i].kind` / `solver.method` | `E_UNSUPPORTED_TYPE` / `E_INVALID_VALUE` | “连续梁 … 为 v1.1 预留，当前版本不支持”等 |
+| `n_points` 非法 | `solver.n_points` | `E_INVALID_VALUE` | “采样点数 n_points 必须在 5~10001 之间” |
+| 根节点非对象 | 全局（`field=""`） | `E_INVALID_JSON` | “请求内容必须是 JSON 对象” |
 
 ## 3. 表单元数据 `--form-spec`
 
@@ -155,6 +183,8 @@ stdout 仅输出一份 UTF-8 JSON（无额外提示文字），主要键：
 | 非法表单报告 | 含 `L=-5`、`q=0` 的 `--spec ... --report` | 退出码 2，`req.json` 未生成，报告 `issues` 含 `bridge.L`、`cases[0].q`（`E_INVALID_VALUE`） |
 | 严格 `--check --report` | 缺 `schema_version` 且 `n_points: 11.0` 的请求 | 退出码 2，报告 `issues` 为 `schema_version`、`solver.n_points` 两条 `E_INVALID_VALUE` |
 | 工况映射 | `python ui_params/req_cli.py --case-map out/d3_smoke/req.json` | 退出码 0，`case_map` 与导出报告一致；非法 `req.json` 退出码 2 且 stdout 为空 |
+| `--spec` 冻结回归（新增 5 用例，55→60） | `python -m unittest discover -s ui_params/tests`；`TestSpecInterfaceFreeze` 覆盖合法/非法/解析异常、示例与元数据冻结 | `Ran 60 tests … OK`；`spec_valid_form.json` 导出 → `solve.py` 退出码 0；`spec_invalid_common.json` 一次列出 12 项问题、退出码 2、不覆盖已有 `req.json`；坏 JSON/非 UTF-8/缺文件/目录均 `[E_INVALID_JSON]` 退出码 2 且无 traceback |
+| 主窗口表单对齐 | 核对 `BeamBridgeMainWindow.cpp` / `BeamReqBuilder.{h,cpp}` 与 `form_spec.py`，见 `FORM_ALIGNMENT.md` | 字段/默认值/单位/约束/选项一致；非约束差异：`continuous` 置灰方式、预设 `n_points`（101 vs 11）、标签文案 |
 
 ## 8. 与 R-002 / R-003 的对应
 
