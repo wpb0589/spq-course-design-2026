@@ -1,0 +1,7 @@
+[镜头 2] 求解（成功时静默；下面为 res.json 关键字段节选）
+============================================================
+$ python model_solver/solve.py --in out/d6_video/req.json --out out/d6_video/res.json
+[exit code] 0
+
+res.ok = True；results[0].case_id = LC1；results[0].ok = True；采样点 = 11
+extrema = {"M_max": 500000.0, "M_max_x": 10.0, "M_min": 0.0, "M_min_x": 0.0, "V_max": 100000.0, "V_min": -100000.0, "w_max": 0.054253472222, "w_max_x": 10.0, "sigma_max": 15624999.999999996}

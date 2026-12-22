@@ -1,0 +1,18 @@
+$ python post_export/evidence/d6_bug023/run_d6_bug023.py
+[exit code] 0
+----- stdout -----
+  [PASS] D6-01 | ui_params/req_cli.py --preset cantilever_tip 退出码 0
+  [PASS] D6-02 | solve.py 退出码 0；V 序列 11 点恒 50000（左极限），extrema 取值不变 V_max=50000/V_min=0 且增补 V_max_x=0.0、V_min_x=20.0
+  [PASS] D6-03 | post_export.py（全部工况）退出码 0，生成 6 文件
+  [PASS] D6-04 | 摘要：V_min = 0 N @ x = 20.00 m（突变另一侧约定值，README DC-03）；V_max 不再带“（采样点）”
+  [PASS] D6-05 | LC3_V.svg：标注 V_min @ x=20.00 m 并注明约定口径；纵轴含 0（标点落在真实数值位置）
+  [PASS] D6-06 | CSV 不变：表头 x,M,V,w,sigma、11 行数据、V 列恒 50000
+  [PASS] D6-07 | --case LC3 单工况导出 6 文件，CSV 与全量导出逐字节一致
+  [PASS] D6-08 | 旧 res（无 V 位置字段）：摘要写“位置未提供（突变另一侧约定值，README DC-03）”，不再出现 `V_min ... @ x = 0.00 m（采样点）`
+  [PASS] D6-09 | 旧 res：LC3_V.svg 无错位标点（图内写“位置未提供”）、纵轴含 0；CSV 与新 res 逐字节一致
+==== BUG-023 复验：9/9 checks passed ====
+摘要实测：
+    V_max     = 5.000e+04 N     @ x = 0.00 m
+    V_min     = 0 N     @ x = 20.00 m（突变另一侧约定值，README DC-03）
+LC3_V.svg 标注实测：V_min = 0 N  @ x = 20.00 m（突变另一侧约定值，README DC-03）；纵轴 0 ~ 5.00e+04
+LC3.csv sha256: 741337b969937b3bab4f8b6ffd9a2c8b9da1445accdd7d5f5326719931eb38d9

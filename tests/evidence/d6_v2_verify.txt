@@ -1,0 +1,131 @@
+D6 V2.0 取数与复验记录（杨喆，测试与质量度量）
+生成时间: 2026-12-22 17:46:43
+被测版本: v2.0 annotated tag @ 8311882（git describe --tags --exact-match = v2.0）
+环境: Python 3.13.14 / Windows 11；工作树为 v2.0 干净检出（生成报告时 dirty=false）
+
+== 1) 三套件（v2.0）==
+$ python -m unittest discover -s tests
+----------------------------------------------------------------------
+Ran 61 tests in 14.787s
+
+OK
+$ python -m unittest discover -s ui_params/tests
+----------------------------------------------------------------------
+Ran 72 tests in 22.048s
+
+OK
+$ python -m unittest discover -s post_export/tests -t .
+----------------------------------------------------------------------
+Ran 42 tests in 0.840s
+
+OK
+
+== 2) V2.0 报告（tests/evidence/test_report.{md,json}）关键内容 ==
+$ python tests/report_export.py --label V2.0 --repeat 3 --all-suites
+# 自动化测试执行与质量指标报告
+
+- 生成时间：2026-12-22 17:45:32　版本标签：V2.0（手工指定 --label）
+- 环境：Python 3.13.14，Windows 11，git v2.0 @ 8311882
+- 执行命令：`python tests/report_export.py --label V2.0 --repeat 3 --all-suites`（数据来自实际运行，非手工填写）
+
+## 1. 测试执行汇总
+
+| 指标 | 数值 |
+|---|---|
+| 用例总数 | 61 |
+| 通过 | 61 |
+| 失败 | 0 |
+| 错误 | 0 |
+| 跳过 | 0 |
+| 预期失败 | 0 |
+| 通过率 | 100.0% |
+| 用例总耗时 | 15.23 s |
+
+> 通过率口径：通过 / 用例总数（`passed / total`，跳过与预期失败不计为通过；见 `tests.passed_rate_basis`）。
+
+全量回归（`tests/` 套件 + 模块套件，同机同次执行）：
+
+| 套件 | 用例数 | 结果 | 耗时 s |
+|---|---:|---|---:|
+| tests（本报告第 1 节） | 61 | OK | 15.23 |
+| ui_params | 72 | OK | 22.79 |
+| post_export | 42 | OK | 1.15 |
+| 合计 | 175 | — | — |
+
+> 口径说明：第 1 节只统计 `tests/` 套件（61 条）；上表为同次 `--all-suites` 实跑的另两套模块套件，全量合计 175 条。
+
+## 2. 分类覆盖（对照任务书硬指标）
+
+| 测试类型 | 任务书要求 | 本套件用例数 | 达标 |
+...
+## 5. 批量工况耗时统计
+
+| 批次 | 工况数 | n_points | 平均耗时 ms | 退出码 | 结果 |
+|---|---:|---:|---:|---:|---|
+| builtin/n_points=11 | 4 | 11 | 152.982 | 0 | OK |
+| builtin/n_points=101 | 4 | 101 | 160.088 | 0 | OK |
+| builtin/n_points=501 | 4 | 501 | 159.418 | 0 | OK |
+| builtin/cantilever | 2 | 101 | 159.486 | 0 | OK |
+
+批次通过 4/4（100.0%），单批平均 157.993 ms，范围 152.982~160.088 ms（每批重复 3 次取平均）。
+
+## 6. 逐用例执行明细
+
+== 3) 批量统计（out/batch_stats.json）==
+$ python tests/batch_runner.py --repeat 3 --out out/batch_stats.json
+=== 批量工况耗时统计 ===
+批次                          工况     点数      平均ms   退出      结果
+------------------------------------------------------------
+builtin/n_points=11          4     11   146.362    0      OK
+builtin/n_points=101         4    101   148.205    0      OK
+builtin/n_points=501         4    501   182.280    0      OK
+builtin/cantilever           2    101   152.624    0      OK
+------------------------------------------------------------
+批次 4/4 通过 | 通过率 100.0% | 平均 157.368 ms | 范围 146.362~182.280 ms
+统计报告已写出: out\batch_stats.json
+
+== 4) 理论算例与收敛性 ==
+$ python model_solver/verify_convergence.py  (V-001 收敛阶摘要)
+| V-001 | 2 | 10 | 1.250e-02 | — | 0.000e+00 | 0.000e+00 | 0.000e+00 | 0.000e+00 |
+| V-001 | 4 | 5 | 7.813e-04 | 4.00 | 5.116e-16 | 2.095e-15 | 1.601e-15 | 2.146e-15 |
+| V-001 | 8 | 2.5 | 4.883e-05 | 4.00 | 1.215e-14 | 1.327e-14 | 1.062e-14 | 1.323e-14 |
+| V-001 | 16 | 1.25 | 3.042e-06 | 4.00 | 4.918e-13 | 5.831e-13 | 4.041e-13 | 5.832e-13 |
+| V-001 | 32 | 0.625 | 1.901e-07 | 4.00 | 3.354e-12 | 3.402e-12 | 4.184e-12 | 3.402e-12 |
+| V-001 | 64 | 0.3125 | 1.188e-08 | 4.00 | 1.278e-11 | 1.640e-11 | 2.715e-11 | 1.640e-11 |
+$ python model_solver/verify_driver_call.py  (末行)
+
+共 12 项，通过 12 项；python=C:\Users\Legion\.workbuddy\binaries\python\versions\3.13.12\python.EXE（PATH 中：是）
+
+== 5) 缺陷与观察项独立复验 ==
+== v2.0 缺陷/观察项复验（工作目录 C:\Users\Legion\WorkBuddy\2026-12-21-16-51-24\out\v2_worktree）==
+git: v2.0 8311882
+
+[BUG-003] 非 ASCII 工况 id '梁1': rc=2 ok=False error=None
+  stderr: 
+[BUG-004] meta 非对象 [1,2]: rc=2 ok=False error={'code': 'E_INVALID_VALUE', 'message': 'meta 必须是对象'}
+
+[BUG-023] 链路 rc=0/0/0
+  extrema: {'V_max': 50000.0, 'V_max_x': 0.0, 'V_min': 0.0, 'V_min_x': 20.0}
+  V 序列唯一点数: 1 点数: 11
+  摘要: ['V_max     = 5.000e+04 N     @ x = 0.00 m', 'V_min     = 0 N     @ x = 20.00 m（突变另一侧约定值，README DC-03）']
+  SVG 标注含 V_min 位置: True
+  LC3.csv sha256: 741337b969937b3bab4f8b6ffd9a2c8b9da1445accdd7d5f5326719931eb38d9
+
+[BUG-024] ui_params 极端输入：
+  a) L=10**400 --spec --check: rc=2 traceback=False err=[校验失败] C:\Users\Legion\AppData\Local\Temp\tmptbyfm3t5\big.json 校验未通过（共 1 项问题）：
+  1. [E_INVALID_VALUE] bridge.L：跨径 L 必须是有限数值，当前为 100000000000000000000000…（单位 m）
+  b) n_points=5000 位数字串: rc=2 traceback=False err=[校验失败] C:\Users\Legion\AppData\Local\Temp\tmptbyfm3t5\longnum.json 校验未通过（共 2 项问题）：
+  1. [E_INVALID_VALUE] meta：meta 必须是对象，当前为 [1, 2]
+  2. [E_INVALID_VALUE] solver.n_points：采样点数 n_points 必须是 5~10001 的整
+  c) 5000 位整数字面量: rc=2 traceback=False err=[校验失败] C:\Users\Legion\AppData\Local\Temp\tmptbyfm3t5\bigint.json 无法解析（共 1 项问题）：
+  1. [E_INVALID_JSON] 全局：文件 C:\Users\Legion\AppData\Local\Temp\tmptbyfm3t5\bigint.json 不是合法的 JSON：数值或内容超出可解析范围（Exceeds 
+  d) 10000 层嵌套 JSON: rc=2 traceback=False err=[校验失败] C:\Users\Legion\AppData\Local\Temp\tmptbyfm3t5\deep.json 无法解析（共 1 项问题）：
+  1. [E_INVALID_JSON] 全局：文件 C:\Users\Legion\AppData\Local\Temp\tmptbyfm3t5\deep.json 不是合法的 JSON：嵌套层数过深，无法解析
+  e) 全角数字 '２０': rc=2 traceback=False err=[校验失败] C:\Users\Legion\AppData\Local\Temp\tmptbyfm3t5\fullwidth.json 校验未通过（共 2 项问题）：
+  1. [E_INVALID_VALUE] meta：meta 必须是对象，当前为 [1, 2]
+  2. [E_INVALID_VALUE] bridge.L：跨径 L 必须是数值，当前为 “２０”（单位 m）
+
+[O-01] 输出目录不存在: rc=3 stderr=[solve.py] 运行异常: 无法写出结果文件 C:\Users\Legion\AppData\Local\Temp\tmptbyfm3t5\no_such_dir\res.json：目标目录不存在或无法访问，请先创建输出目录后重试（errno=2）
+
+[O-MS-02] data_contract 含“顶层不是 JSON 对象/顶层非对象”: True
+[O-MS-03] model_solver/README.md 含 V 极值 ≤6e-11: True
