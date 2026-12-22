@@ -1,0 +1,74 @@
+{
+  "executor": "王鹏博（组长，模拟外组身份；组内模拟外组测试，非真实第三方）",
+  "version": "v1.0 @ 3eaffff（全新浅克隆）",
+  "clone_dir": "C:\\Users\\wpb\\SPQ-course-design-2026\\out\\d5\\v1_wpb",
+  "generated_at": "2026-12-22 15:00:21",
+  "python": "3.13.14",
+  "results": [
+    {
+      "ct": "CT-001",
+      "tag": "CT-001",
+      "rc": 0,
+      "verdict": "PASS",
+      "expected": "退出码 0；ok=true，M_max=500000.0，w_max=0.054253472222",
+      "actual": "rc=0 ok=True M_max=500000.0 w_max=0.054253472222",
+      "log": "logs/CT-001.txt"
+    },
+    {
+      "ct": "CT-002",
+      "tag": "CT-002",
+      "rc": 0,
+      "verdict": "PASS",
+      "expected": "退出码 0；ok=true，M_max=500000.0，w_max=0.043402777778",
+      "actual": "rc=0 ok=True M_max=500000.0 w_max=0.043402777778",
+      "log": "logs/CT-002.txt"
+    },
+    {
+      "ct": "CT-003",
+      "tag": "CT-003",
+      "rc": 0,
+      "verdict": "PASS",
+      "expected": "退出码 0；ok=true，M_min=-1000000.0，w_max=0.347222222222",
+      "actual": "rc=0 ok=True M_min=-1000000.0 w_max=0.347222222222",
+      "log": "logs/CT-003.txt"
+    },
+    {
+      "ct": "CT-004",
+      "tag": "CT-004",
+      "rc": 2,
+      "verdict": "PASS",
+      "expected": "L/b/h/E=0 四组均退出码 2、顶层 E_INVALID_VALUE",
+      "actual": "L=0:rc=2,E_INVALID_VALUE; b=0:rc=2,E_INVALID_VALUE; h=0:rc=2,E_INVALID_VALUE; E=0:rc=2,E_INVALID_VALUE",
+      "log": "logs/CT-004.txt"
+    },
+    {
+      "ct": "CT-005",
+      "tag": "CT-005",
+      "rc": 2,
+      "verdict": "PASS",
+      "expected": "nu=-0.1/0.5/0.9 均退出码 2、E_INVALID_VALUE；nu 省略退出码 0、ok=true",
+      "actual": "nu=-0.1:rc=2,E_INVALID_VALUE; nu=0.5:rc=2,E_INVALID_VALUE; nu=0.9:rc=2,E_INVALID_VALUE; nu省略:rc=0,ok=True",
+      "log": "logs/CT-005.txt"
+    },
+    {
+      "ct": "CT-006",
+      "tag": "CT-006",
+      "rc": 2,
+      "verdict": "PASS",
+      "expected": "q=0、P=0 退出码 2 工况级 E_INVALID_VALUE；x=-1、x=25 退出码 2 工况级 E_INVALID_LOAD_X",
+      "actual": "q=0:rc=2,case_code=E_INVALID_VALUE; P=0:rc=2,case_code=E_INVALID_VALUE; x=-1:rc=2,case_code=E_INVALID_LOAD_X; x=25:rc=2,case_code=E_INVALID_LOAD_X",
+      "log": "logs/CT-006.txt"
+    },
+    {
+      "ct": "CT-007",
+      "tag": "CT-007",
+      "rc": 2,
+      "verdict": "PASS",
+      "expected": "n_points=4、10002 均退出码 2、E_INVALID_VALUE",
+      "actual": "n_points=4:rc=2,E_INVALID_VALUE; n_points=10002:rc=2,E_INVALID_VALUE",
+      "log": "logs/CT-007.txt"
+    }
+  ],
+  "total": 7,
+  "passed": 7
+}

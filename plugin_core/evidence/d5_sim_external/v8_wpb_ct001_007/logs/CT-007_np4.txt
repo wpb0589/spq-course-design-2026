@@ -1,0 +1,4 @@
+执行时间: 2026-12-22 15:00:21
+$ python model_solver/solve.py --in out/ct007_np4.json --out out/ct007_np4.json
+[exit 2]
+

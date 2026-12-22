@@ -1,0 +1,10 @@
+执行时间: 2026-12-22 15:00:35
+$ python ui_params/req_cli.py --spec ui_params/examples/invalid_multi_errors.json --out out/ct024_req.json
+[exit 2]
+[校验失败] ui_params\examples\invalid_multi_errors.json 校验未通过（共 6 项问题）：
+  1. [E_UNSUPPORTED_TYPE] bridge.type：连续梁（continuous）为 v1.1 预留，当前版本不支持，请选择简支梁或悬臂梁
+  2. [E_INVALID_VALUE] bridge.nu：泊松比 nu 必须满足 0 ≤ nu < 0.5，当前为 0.5
+  3. [E_INVALID_VALUE] cases[0].q：均布荷载 q 必须大于 0（N/m），当前为 0
+  4. [E_INVALID_VALUE] cases[1].id：工况编号 id 重复：LC1（与第 1 个工况相同）
+  5. [E_INVALID_LOAD_X] cases[1].x：集中力位置 x=25 超出梁长范围 [0, 20]（m）
+  6. [E_INVALID_VALUE] solver.n_points：采样点数 n_points 必须在 5~10001 之间，当前为 3

@@ -1,0 +1,4 @@
+执行时间: 2026-12-22 15:00:20
+$ python model_solver/solve.py --in out/ct005_nu_0p5.json --out out/ct005_nu.json
+[exit 2]
+

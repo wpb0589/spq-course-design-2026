@@ -1,0 +1,4 @@
+执行时间: 2026-12-22 15:00:18
+$ python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/ct001.json
+[exit 0]
+

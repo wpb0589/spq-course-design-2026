@@ -1,14 +1,35 @@
-# D5 模拟外组测试报告 —— ui_params（CT-016~CT-020）
+# D5 模拟外组测试报告 —— ui_params（组长复核 CT-016~CT-020）
 
-- 测试人：王鹏博（组长，以**模拟外组**身份执行；组内模拟外组测试，非真实第三方）
-- 被测版本：`main` @ `448e079`（`v1.0` @ `3eaffff` 之后的 D4 整改基线；D5 以主线为准）
-- 执行时间：2026-12-22 14:41:33
-- 规则：只依据 `ui_params/README.md`、`--help`、`--form-spec` 输出与 CLI/Web 中文提示判定期望；不读源码、不询问作者；全部命令真实执行，证据在 `plugin_core/evidence/d5_sim_external/ui_params/`
-- 结果：**32 项检查，通过 32，失败 0**（CT-016 3/3、CT-017 7/7、CT-018 8/8、CT-019 6/6、CT-020 8/8）
-- 新发现缺陷：0（未登记 BUG-023 及以后编号）
-- 复跑方式：仓库根目录 `python plugin_core/evidence/d5_sim_external/ui_params/run_ct.py`
+- 测试人：王鹏博（组长，以**模拟外组**身份执行；**组内模拟外组测试，非真实第三方**）
+- 被测版本：`main` @ `448e079`（D5 主线基线；`v1.0` @ `3eaffff` 之后的 D4 整改已合入）；对齐复核在全新浅克隆 `v1.0` @ `3eaffff` 上执行
+- 执行时间：2026-12-22 14:41:33（CT-016~CT-020 主表）；2026-12-22 15:00:35（v8 对齐复核）
+- 依据：`ui_params/README.md`、`python ui_params/req_cli.py --help`、`python ui_params/param_ui.py --help`、`--form-spec` 输出与 CLI/Web 中文提示（不读 `ui_params/` 源码、不询问作者）
+- 证据目录：`plugin_core/evidence/d5_sim_external/ui_params/`（本报告、`ct_results.json`、`v8_align_results.json`、`run_ct.py`、`run_ct_v8_align.py`、`inputs/`、`outputs/`、`transcripts/`）
+- 结果：主表 **32 项检查，通过 32，失败 0**（CT-016 3/3、CT-017 7/7、CT-018 8/8、CT-019 6/6、CT-020 8/8）；v8 对齐复核 **4/4 通过**；合计 **36/36**
+- 新发现缺陷：**0**（未登记 BUG-023 及以后编号）
+- 编号口径：本表 CT-016~CT-020 为 14:45 群发令的**模块分工口径**（组长测 ui_params）。杨喆 14:40 发布的清单 v8（PR #81）使用 CT-001~CT-027 的**不测本人模块交叉口径**，其中 ui_params 用例为 CT-020/024/025/026（黄训涛执行）。两表编号段重叠、含义不同：D5 交叉测试主表以 v8 的 CT-001~CT-027 为准；本表引用时记作 **L-CT-016~L-CT-020**（L=组长复核），与 v8 的映射见下表。
+- 复跑方式：仓库根目录 `python plugin_core/evidence/d5_sim_external/ui_params/run_ct.py`（主表，main）与 `python plugin_core/evidence/d5_sim_external/ui_params/run_ct_v8_align.py <v1.0 克隆目录>`（对齐复核）
 
-## 明细
+## 1. 与杨喆发布 CT 表（清单 v8，CT-001~CT-027）的映射与对齐复核
+
+| 组长复核（L-CT） | 内容 | 杨喆 v8 表对应 CT（执行人） | v8 对齐复核结果 |
+|---|---|---|---|
+| L-CT-016 | `--spec` 合法输入（字符串数值规范化、最小表单补默认、边界） | CT-026（黄训涛）；CT-020（黄训涛） | v8-CT-026 PASS（`d3_form_strings.json` + `--report` + `--case-map`，LC1→全跨均布、LC2→LC2）；v8-CT-020 PASS（`--preset combo` → LC1~LC4，`--check` 0） |
+| L-CT-017 | 缺字段（bridge/E/cases/cases=[]/kind/q/P,x） | CT-010（马法镇，solve.py 侧） | 由 v8-CT-024 覆盖同类拦截：`invalid_multi_errors.json` 6 项中文逐项、rc 2、不写文件 PASS |
+| L-CT-018 | `L/b/h/E≤0`、`nu` 越界、多问题一次列出 | CT-004、CT-005（王鹏博，solve.py 侧） | v8-CT-024 PASS（含 `nu=0.5`、`q=0`、`x=25`、`n_points=3`、`continuous` 等 6 项） |
+| L-CT-019 | `q/P≤0`、`x` 越界 | CT-006（王鹏博，solve.py 侧） | v8-CT-024 PASS（`E_INVALID_LOAD_X` 与 `E_INVALID_VALUE` 均正确） |
+| L-CT-020 | 重复 id、非法 id、`--form-spec`、`--case-map`、`continuous`、Web 表单 | CT-008、CT-025、CT-026（马法镇/黄训涛） | v8-CT-025 PASS（`-X utf8 --form-spec` 9188 字节合法 UTF-8 JSON，键与约束齐全）；v8-CT-026 PASS（`case_map` 正确） |
+
+v8 对齐复核明细（全新浅克隆 `v1.0` @ `3eaffff`）：
+
+| v8 CT | 用例 | 期望 | 实际 | 结论 | 证据 |
+|---|---|---|---|---|---|
+| v8-CT-020 | 参数/工况→req.json（CLI，--preset combo） | 两条命令均退出码 0；生成 req.json 含 LC1~LC4 共 4 工况 | rc=[0, 0]；cases=['LC1', 'LC2', 'LC3', 'LC4'] | PASS | transcripts/v8_CT-020_preset_combo.txt, transcripts/v8_CT-020_check.txt, outputs/ct020_req.json |
+| v8-CT-024 | 非法表单拦截（examples/invalid_multi_errors.json） | 退出码 2；中文逐项错误 6 条（含 E_INVALID_VALUE/E_INVALID_LOAD_X）；out/ct024_req.json 未生成 | rc=2；issues=6；codes=['E_UNSUPPORTED_TYPE', 'E_INVALID_VALUE', 'E_INVALID_VALUE', 'E_INVALID_VALUE', 'E_INVALID_LOAD_X', 'E_INVALID_VALUE']；req_exists=False | PASS | transcripts/v8_CT-024_invalid_multi.txt |
+| v8-CT-025 | --form-spec 机器可读表单元数据（-X utf8 重定向） | 退出码 0；stdout 为合法 UTF-8 JSON；bridge_types=3、bridge_fields=5、case_kinds=2、solver_methods=2、solver_limits 5~10001 默认 101、numeric_limits id 1~16、0≤nu<0.5 | rc=0；utf8_json=True；bytes=9188；bridge_types=3、bridge_fields=5、case_kinds=2、solver_methods=2；solver_limits={'n_points_min': 5, 'n_points_max': 10001, 'n_points_default': 101, 'method_default': 'analytic'}；numeric_limits={'id_min_len': 1, 'id_max_len': 16, 'nu_min': 0.0, 'nu_max_exclusive': 0.5} | PASS | transcripts/v8_CT-025_form_spec.txt, outputs/ct025_form_spec.json |
+| v8-CT-026 | 表单 raw JSON→req.json + 结构化 report + 显示名映射 | 两条命令均退出码 0；report ok=true、issues=[]、含 ok/issues/summary/cases/case_map；case_map LC1→全跨均布、LC2→LC2 | rc=[0, 0]；report.ok=True；issues=[]；keys=['case_map', 'cases', 'exit_code', 'issues', 'mode', 'module', 'ok', 'req_path', 'schema_version', 'source', 'summary']；case_map={'LC1': '全跨均布', 'LC2': 'LC2'} | PASS | transcripts/v8_CT-026_spec_report.txt, transcripts/v8_CT-026_case_map.txt, outputs/ct026_req.json, outputs/ct026_report.json |
+
+## 2. 主表明细（main @ 448e079）
 
 | CT | 用例 | 输入/命令 | 期望 | 实际 | 结论 | 证据 |
 |---|---|---|---|---|---|---|
@@ -45,8 +66,9 @@
 | CT-020 | ⑤ 桥型 continuous（v1.1 预留） | bridge.type=continuous<br>`python ui_params/req_cli.py --spec inputs/ct020_5_continuous.json --out ... --report ...` | 退出码 2；E_UNSUPPORTED_TYPE；不写/不覆盖 req.json | exit=2；req.json 未改动=True；issues=1；codes=['E_UNSUPPORTED_TYPE']；fields=['bridge.type'] | PASS | inputs/ct020_5_continuous.json<br>outputs/ct020_5_req_report.json<br>transcripts/ct020_5.txt |
 | CT-020 | ⑥ Web/表单行为（param_ui.py：bootstrap/页面/校验/导出） | 合法：简支 L=20 q=10000；非法①：L=-5、nu=0.5、id="bad id"、P=0、x=25（L 无效时 x 检查不展开）；非法②：仅 x=25>L（L=20、P=100000）<br>`python ui_params/param_ui.py --port 8792 --no-browser；GET /api/bootstrap、GET /、POST /api/validate（合法/非法）、POST /api/export（非法/合法）` | bootstrap 200；页面含表单；合法校验 ok=true；非法① 4 项中文逐项；非法② 单独报 E_INVALID_LOAD_X；非法导出不写文件；合法导出写出合法 req.json | bootstrap=200；index=200；validate(合法).ok=True；validate(非法①).ok=False issues=4 codes=['E_INVALID_VALUE', 'E_INVALID_VALUE', 'E_INVALID_VALUE', 'E_INVALID_VALUE']；validate(非法② x越界).ok=False codes=['E_INVALID_LOAD_X']；export(非法).ok=False 文件存在=False；export(合法).ok=True 文件存在=True | PASS | transcripts/ct020_6_web.json<br>outputs/ct020_6_web_export.json |
 
-## 观察（非缺陷）
+## 3. 观察（非缺陷）
 
 - Web 表单 `POST /api/validate` 在 `L` 本身非法（如 `L=-5`）时只报 `bridge.L`，不再展开该工况的 `x` 越界检查；当 `L=20` 有效、`x=25>L` 时单独报 `cases[0].x / E_INVALID_LOAD_X`（已实测）。属依赖关系下的合理收敛，不构成缺陷，记录备查。
-- `--spec` 失败时对已有目标文件不写/不覆盖（本次全部失败用例均以哨兵文件预置并核对内容未变）。
+- `--spec` 失败时对已有目标文件不写/不覆盖（主表全部失败用例均以哨兵文件预置并核对内容未变）。
 - `--form-spec` 元数据中 `continuous` 为 `enabled=false`（v1.1 预留），`--spec` 传 `continuous` 返回 `E_UNSUPPORTED_TYPE`（退出码 2），与 README 一致。
+- v8 对齐复核中 `--form-spec` 按清单要求使用 `python -X utf8` 重定向，输出 9188 字节合法 UTF-8 JSON；默认 GBK 重定向问题与清单第 3 节说明一致。

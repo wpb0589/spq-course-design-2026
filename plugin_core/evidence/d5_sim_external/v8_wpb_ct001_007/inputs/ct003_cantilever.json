@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "project": "SPQ-2026-G08 梁桥受力分析",
+  "bridge": {
+    "type": "cantilever",
+    "L": 20.0,
+    "b": 0.3,
+    "h": 0.8,
+    "E": 30000000000.0,
+    "nu": 0.2
+  },
+  "cases": [
+    {
+      "id": "LC3",
+      "name": "跨中集中力",
+      "kind": "point",
+      "P": 50000.0,
+      "x": 20.0
+    }
+  ],
+  "solver": {
+    "method": "analytic",
+    "n_points": 11
+  },
+  "meta": {
+    "author": "contract-fixture",
+    "note": "只读样例：简支梁 + 跨中集中力 P=100 kN（对应理论验证 V-002）"
+  }
+}
