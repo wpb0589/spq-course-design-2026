@@ -1,0 +1,4 @@
+$ python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/d5_sim_ms/out/ct006_fixture_uniform.json
+[exit code] 0
+[elapsed] 0.16s
+----- stdout -----

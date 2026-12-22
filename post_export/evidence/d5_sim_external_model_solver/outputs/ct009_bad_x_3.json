@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "ok": false,
+  "bridge": {
+    "type": "simply_supported",
+    "L": 20.0,
+    "b": 0.3,
+    "h": 0.8,
+    "E": 30000000000.0,
+    "nu": 0.2
+  },
+  "results": [
+    {
+      "case_id": "LC1",
+      "ok": false,
+      "error": {
+        "code": "E_INVALID_LOAD_X",
+        "message": "集中力位置 x=20.0000001 超出梁长范围 [0, 20.0]"
+      }
+    }
+  ],
+  "meta": {
+    "generated_by": "model_solver/solve.py",
+    "contract_version": "1.0"
+  }
+}

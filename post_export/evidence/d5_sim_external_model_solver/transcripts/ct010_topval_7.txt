@@ -1,0 +1,4 @@
+$ python model_solver/solve.py --in post_export/evidence/d5_sim_external_model_solver/inputs/ct010_topval_7.json --out out/d5_sim_ms/out/ct010_topval_7.json
+[exit code] 2
+[elapsed] 0.16s
+----- stdout -----

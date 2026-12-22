@@ -1,0 +1,4 @@
+$ python model_solver/solve.py --in out/d5_sim_ms --out out/d5_sim_ms/out/ct010_dir_in.json
+[exit code] 2
+----- stdout -----
+----- stderr -----

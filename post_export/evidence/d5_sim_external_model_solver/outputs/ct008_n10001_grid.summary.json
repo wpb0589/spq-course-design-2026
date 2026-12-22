@@ -1,0 +1,24 @@
+{
+ "note": "res.json 超过 100KB，仅存摘要",
+ "size_bytes": 1125568,
+ "ok": true,
+ "error": null,
+ "results": [
+  {
+   "case_id": "LC1",
+   "ok": true,
+   "n_points": 10001,
+   "extrema": {
+    "M_max": 500000.0,
+    "M_max_x": 10.0,
+    "M_min": 0.0,
+    "M_min_x": 0.0,
+    "V_max": 100000.0,
+    "V_min": -100000.0,
+    "w_max": 0.054253472222,
+    "w_max_x": 10.0,
+    "sigma_max": 15624999.999999996
+   }
+  }
+ ]
+}

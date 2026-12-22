@@ -1,0 +1,5 @@
+$ python model_solver/solve.py
+[exit code] 2
+----- stderr -----
+usage: solve.py [-h] --in IN_PATH --out OUT_PATH [--vtk VTK_PATH]
+solve.py: error: the following arguments are required: --in, --out

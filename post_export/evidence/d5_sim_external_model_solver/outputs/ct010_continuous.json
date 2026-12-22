@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "ok": false,
+  "error": {
+    "code": "E_UNSUPPORTED_TYPE",
+    "message": "continuous（连续梁）将在 v1.1 支持，当前版本请使用 simply_supported 或 cantilever"
+  },
+  "results": [],
+  "meta": {
+    "generated_by": "model_solver/solve.py",
+    "contract_version": "1.0"
+  }
+}

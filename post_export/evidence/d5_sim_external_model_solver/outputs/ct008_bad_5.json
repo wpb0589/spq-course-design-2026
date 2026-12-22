@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "ok": false,
+  "error": {
+    "code": "E_INVALID_VALUE",
+    "message": "solver.n_points 必须是 5~10001 的整数，当前为 3.5"
+  },
+  "results": [],
+  "meta": {
+    "generated_by": "model_solver/solve.py",
+    "contract_version": "1.0"
+  }
+}

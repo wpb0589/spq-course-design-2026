@@ -1,0 +1,4 @@
+$ python model_solver/solve.py --in post_export/evidence/d5_sim_external_model_solver/inputs/ct008_n5_values.json --out out/d5_sim_ms/out/ct008_n5_values.json
+[exit code] 0
+[elapsed] 0.16s
+----- stdout -----

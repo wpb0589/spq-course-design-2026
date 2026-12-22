@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "ok": false,
+  "error": {
+    "code": "E_INVALID_VALUE",
+    "message": "bridge.nu 必须满足 0 <= nu < 0.5，当前为 0.5"
+  },
+  "results": [],
+  "meta": {
+    "generated_by": "model_solver/solve.py",
+    "contract_version": "1.0"
+  }
+}
