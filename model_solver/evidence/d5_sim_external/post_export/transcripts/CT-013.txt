@@ -1,0 +1,42 @@
+==============================================================================
+CT-013  部分成功：LC1 正常导出、LC2 失败跳过、退出码 2
+性质：组内模拟外组测试（非真实第三方）
+执行人：黄训涛（模拟外组角色；本人负责 model_solver，不测本人模块）
+被测对象：post_export（王嘉程）    被测版本：main @ 448e079
+执行时间：2026-12-22T14:55:35+08:00    主机：Windows / Python 3.13.14
+命令：python post_export/post_export.py --res post_export/testcases/case_failed.json --outdir out/d5_sim_external/CT-013
+退出码：2
+
+--- stdout ---
+[完成] 工况 LC1：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=5.4253e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m
+[输出] 工况 LC1：已生成 6 个文件 -> out\d5_sim_external\CT-013
+--- stderr ---
+[警告] 工况 LC2 计算失败，已跳过（错误码 E_INVALID_LOAD_X：集中力位置 x=25.0 超出梁长范围 [0, 20.0]）。其余工况继续处理。
+--- 输出目录文件 ---
+  LC1.csv  (404 B)  CSV（UTF-8 无 BOM，表头 x,M,V,w,sigma）
+  LC1_M.svg  (6071 B)  SVG（960×540，独立图）
+  LC1_sigma.svg  (5754 B)  SVG（960×540，独立图）
+  LC1_summary.txt  (716 B)  中文摘要
+  LC1_V.svg  (6460 B)  SVG（960×540，独立图）
+  LC1_w.svg  (5558 B)  SVG（960×540，独立图）
+
+--- 期望（post_export/README.md 公开说明）---
+  - 顶层 ok=true、一条成功一条失败：成功工况照常导出 6 个文件；失败工况跳过不产出文件
+  - stderr [警告] 说明失败工况、错误码与原因，并提示其余工况继续处理；退出码 2
+
+--- 检查项 ---
+  [PASS] 退出码 2（存在被跳过工况）：期望=2；实测=2
+  [PASS] stdout 正常工况 LC1 完成并生成 6 个文件：期望=[完成] 工况 LC1…；已生成 6 个文件；实测=[完成] 工况 LC1：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=5.4253e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m
+[输出] 工况 LC1：已生成 6 个文件 -> out\d5_sim_external\CT-013
+  [PASS] stderr 警告含 LC2 失败原因与继续处理说明：期望=[警告] 工况 LC2 计算失败，已跳过（错误码 E_INVALID_LOAD_X：…）。其余工况继续处理。；实测=[警告] 工况 LC2 计算失败，已跳过（错误码 E_INVALID_LOAD_X：集中力位置 x=25.0 超出梁长范围 [0, 20.0]）。其余工况继续处理。
+  [PASS] 仅产出成功工况 LC1 的 6 个文件，无 LC2 文件：期望=LC1.csv, LC1_M.svg, LC1_V.svg, LC1_sigma.svg, LC1_summary.txt, LC1_w.svg（无 LC2*）；实测=LC1.csv, LC1_M.svg, LC1_V.svg, LC1_sigma.svg, LC1_summary.txt, LC1_w.svg
+  [PASS] LC1.csv 无 UTF-8 BOM：期望=首字节非 EF BB BF；实测=782c4d
+  [PASS] LC1.csv Windows 下为 CRLF 行尾：期望=含 \r\n；实测=含 \r\n
+  [PASS] LC1.csv 表头固定 x,M,V,w,sigma：期望=x,M,V,w,sigma；实测=x,M,V,w,sigma
+  [PASS] LC1.csv 数据行数 = n_points（11）：期望=1 表头 + 11 数据行，每行 5 列；实测=共 12 行；列数 [5]
+  [PASS] LC1.csv x 递增且为 0..20（步长 2）：期望=[0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0, 18.0, 20.0]；实测=[0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0, 18.0, 20.0]
+  [PASS] LC1.csv 第 5 行数据（x=10）数值正确：期望={'M': 500000.0, 'V': 0.0, 'w': 0.054253472222, 'sigma': 15625000.0}；实测=M=500000, V=0, w=0.054253472222, sigma=15625000
+  [PASS] LC1_summary.txt 来源为 case_failed.json 且仅含 LC1：期望=工况 LC1 结果摘要；来源 case_failed.json；无 LC2；实测=符合
+
+判定：P（通过）
+==============================================================================
