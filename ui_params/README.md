@@ -29,9 +29,10 @@
 | `param_ui.py` | 最小界面服务（仅监听 `127.0.0.1`）：表单、工况增删、中文校验提示、`req.json` 预览与写出、样例结果占位 |
 | `web/index.html` | 表单页面（由 `param_ui.py` 提供，无外部 CDN 依赖） |
 | `integration.py` | D3 主窗口集成支持：表单元数据（`--form-spec`）、结构化报告（`--report`）、`id→显示名` 映射（`--case-map`，R-003） |
-| `D3_INTEGRATION.md` | D3 集成接口说明：元数据/报告/映射 JSON 契约、主窗口推荐调用时序、与 R-002/R-003 的对应与验证记录 |
-| `examples/` | 合法示例（V-003、边界值）、6 类错误并发示例与 D3 表单原始输入示例 `d3_form_strings.json`（字符串数值、缺省 `schema_version`、含未命名工况），供手工验收 / 演示 |
-| `tests/test_validator.py` | 55 个测试：校验规则、边界值、CLI、严格口径与 `solve.py` 一致性（含数值字符串 issue #26）、D3 集成接口（元数据/报告/映射）、Web 接口、求解器联调 |
+| `D3_INTEGRATION.md` | D3 集成接口说明：元数据/报告/映射 JSON 契约、主窗口推荐调用时序、与 R-002/R-003 的对应与验证记录；§2 为 **`--spec` v1.0 冻结口径** |
+| `FORM_ALIGNMENT.md` | 主窗口 Qt 表单 ↔ `form_spec.py` 逐项对齐记录（字段/默认值/约束/选项），附非约束性显示差异与验证记录 |
+| `examples/` | 合法示例（V-003、边界值、`spec_valid_form.json`）、非法示例（`invalid_multi_errors.json` 6 类、`spec_invalid_common.json` 12 项）、D3 表单原始输入示例 `d3_form_strings.json`，供手工验收 / 演示 |
+| `tests/test_validator.py` | 60 个测试：校验规则、边界值、CLI、严格口径与 `solve.py` 一致性（含数值字符串 issue #26）、D3 集成接口（元数据/报告/映射）、`--spec` 冻结回归（示例/错误矩阵/解析异常）、Web 接口、求解器联调 |
 
 ### 快速开始
 
@@ -42,8 +43,10 @@
 python ui_params/req_cli.py --preset combo --out out/req_ui_combo.json
 python model_solver/solve.py --in out/req_ui_combo.json --out out/res.json
 
-:: 2) 命令行：校验 / 导出外部表单 JSON（失败时退出码 2，且不写文件）
+:: 2) 命令行：校验 / 导出外部表单 JSON（失败时退出码 2，且不写/不覆盖文件）
 python ui_params/req_cli.py --spec ui_params/examples/valid_cantilever_tip.json --out out/req_v003.json
+python ui_params/req_cli.py --spec ui_params/examples/spec_valid_form.json --out out/spec_demo/req.json
+python ui_params/req_cli.py --spec ui_params/examples/spec_invalid_common.json --out out/spec_demo/should_not_exist.json
 python ui_params/req_cli.py --spec ui_params/examples/invalid_multi_errors.json --out out/should_not_exist.json
 python ui_params/req_cli.py --check fixtures/req_simple_uniform.json
 python ui_params/req_cli.py --list-presets
@@ -60,7 +63,7 @@ python ui_params/param_ui.py --port 8765
 python -m unittest discover -s ui_params/tests -v
 ```
 
-`req_cli.py` 退出码：`0` 成功；`2` 输入校验失败或 JSON 无法解析（不写文件）；`3` 写出失败。
+`req_cli.py` 退出码：`0` 成功；`2` 输入校验失败或 JSON 无法解析/编码异常（不写/不覆盖文件，错误清单见 `D3_INTEGRATION.md` §2）；`3` 写出失败。
 
 ### 界面功能（`param_ui.py`）
 
@@ -91,7 +94,7 @@ python -m unittest discover -s ui_params/tests -v
 完整说明见 **`D3_INTEGRATION.md`**；接口均由 `req_cli.py` 提供，供 `AppBeamBridge` Qt 主窗口外部进程调用，**不在 C++ 重写校验规则**：
 
 - `req_cli.py --form-spec`：stdout 输出表单元数据 JSON（`bridge_types/bridge_fields/case_kinds/case_fields/solver_methods/solver_limits/presets/raw_form.example` 等），Qt 表单据此生成控件、置灰连续梁（`enabled=false`，提示 v1.1 预留）与默认值。
-- `req_cli.py --spec <ui_form.json> --out <req.json> --report <report.json>`：表单原始输入可为字符串数值、可缺省 `schema_version`（宽松解析并规范化）；成功退出码 0 才写 `req.json`；失败退出码 2 不写/不覆盖 `req.json`；无论成功失败都写出机器可读报告（`ok/exit_code/issues[{field,code,message}]/cases[]/case_map/summary`），`issues[].field` 可直接映射控件高亮；I/O 失败退出码 3。
+- `req_cli.py --spec <ui_form.json> --out <req.json> --report <report.json>`：表单原始输入可为字符串数值、可缺省 `schema_version`（宽松解析并规范化）；成功退出码 0 才写 `req.json`；失败退出码 2 不写/不覆盖 `req.json`；无论成功失败都写出机器可读报告（`ok/exit_code/issues[{field,code,message}]/cases[]/case_map/summary`），`issues[].field` 可直接映射控件高亮；I/O 失败退出码 3。**`--spec` v1.0 已冻结（2026-12-22，与王鹏博对齐）**：缺失字段、`L/b/h/E≤0`、`q/P≤0`、`x` 越界、重复 `id` 等全部一次列出为 `[校验失败] …（共 N 项问题）` + `[E_CODE] field：中文原因`；坏 JSON/非 UTF-8/文件不可读统一 `[E_INVALID_JSON] 全局：…`、退出码 2、无 Python traceback。冻结细节见 `D3_INTEGRATION.md` §2，表单对齐见 `FORM_ALIGNMENT.md`。
 - `req_cli.py --case-map <req.json>`：stdout 输出 `{case_map: {case_id: display_name}, cases: [...]}`，`display_name` 取 `name`（去空白）否则回退 `id`；供主窗口结果区把 `res.json` 的 `case_id` 显示为工况名（R-003：`post_export` 仍只读 `res.json`、输出只用 `case_id`）。
 - `req_cli.py --check <req.json> --report <report.json>`：严格口径（与 `solve.py` 一致）复验已有请求并可选输出报告。
 - 模块边界不变：`ui_params` 只产出 `req.json` 与校验/映射信息，不直接调用求解器；结果区由主窗口调用 `BeamRunController` 与独立 `post_export` 脚本。
