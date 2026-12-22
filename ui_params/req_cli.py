@@ -61,6 +61,11 @@ def read_json(path: Path):
         return json.loads(text), None
     except json.JSONDecodeError as exc:
         return None, f"文件 {path} 不是合法的 JSON：第 {exc.lineno} 行第 {exc.colno} 列，{exc.msg}"
+    except RecursionError:
+        return None, f"文件 {path} 不是合法的 JSON：嵌套层数过深，无法解析"
+    except ValueError as exc:
+        # 例如超过 Python int 字符串转换上限的整数字面量（json.loads 抛 ValueError）
+        return None, f"文件 {path} 不是合法的 JSON：数值或内容超出可解析范围（{exc}）"
 
 
 def write_json(path: Path, payload) -> None:
