@@ -23,9 +23,10 @@ post_export/
 │   ├── array_length_mismatch.json  # E-03b 数组长度不一致
 │   ├── case_failed.json         # E-03c 单工况 ok=false（其余工况继续）
 │   └── missing_field.json       # E-04 缺少字段 sigma
-├── evidence/                    # D3 验证证据（只读留存，不参与运行）
+├── evidence/                    # D3/D4 验证证据（只读留存，不参与运行）
 │   ├── d3_r002/                 # 稳定调用哈希报告 + 异常路径 E-01~E-04 截图/原始输出（R-002）
-│   └── d3_r003/                 # 主窗口结果区对接与 id→name 口径核验（R-003）
+│   ├── d3_r003/                 # 主窗口结果区对接与 id→name 口径核验（R-003）
+│   └── d4_regression/           # D4 合入后回归复核（main aa31e1e；③）
 └── fastcae/                     # FastCAE 侧 FITKPlotWindow 对接源码（路线 B 可选，未编译接入，见其 README）
     ├── FITKPostExportData.h/.cpp
     ├── FITKPostExportWidget.h/.cpp
@@ -122,6 +123,7 @@ python post_export/post_export.py --res <res.json> --outdir <dir>
 - **写出失败保留错误码**：stderr 统一为 `[错误] 消息（E_WRITE_FAILED）`，与输入错误格式一致。
 - **SVG `aria-label` 转义双引号**：`escape(..., {'"': '&quot;'})`，含引号/尖括号的 `case_id` 经 `render_curve_svg` 仍生成合法 XML。
 - 同步清理可读性小项（`post_export.py` 条件简化、`svg_plot.py` 空 `if` 删除）。
+- **D4 整改合入后回归复核（2026-12-22，`main` @ `aa31e1e`）**：主窗口同链路结果展示（极值 9 键 / 4 张 SVG / 显示名）、`--case` 导出 CSV、3 类异常用例（+3 项补充）与 D4 边界用例全部通过；报告、原始命令输出与汇总图见 `post_export/evidence/d4_regression/`。
 
 > 说明：`fastcae/FITKPostExportData.cpp` 已同步 `ok` 布尔校验与 `case_id` 校验，但本机无 Qt/FastCAE 构建树，未编译验证；回归用例见 `tests/test_post_export.py`（新增 7 条，覆盖 3 类顶层 `ok` 类型、单工况 `ok` 缺失/非布尔、10 类非法 `case_id`、路径穿越、SVG 引号与写失败错误码）。
 

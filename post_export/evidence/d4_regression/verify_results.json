@@ -1,0 +1,627 @@
+{
+  "main": "aa31e1e",
+  "normal": {
+    "simple_uniform": {
+      "case_id": "LC1",
+      "report_ok": true,
+      "res_ok": true,
+      "case_ok": true,
+      "extrema_9_keys_ok": true,
+      "extrema": {
+        "M_max": 500000.0,
+        "M_max_x": 10.0,
+        "M_min": 0.0,
+        "M_min_x": 0.0,
+        "V_max": 100000.0,
+        "V_min": -100000.0,
+        "w_max": 0.054253472222,
+        "w_max_x": 10.0,
+        "sigma_max": 15624999.999999996
+      },
+      "files": [
+        "LC1.csv",
+        "LC1_M.svg",
+        "LC1_V.svg",
+        "LC1_sigma.svg",
+        "LC1_summary.txt",
+        "LC1_w.svg"
+      ],
+      "files_expected_ok": true,
+      "svg": {
+        "M": {
+          "exists": true,
+          "valid_xml": true,
+          "w": "960",
+          "h": "540",
+          "viewBox": "0 0 960 540",
+          "no_script_image": true,
+          "has_key_extrema": true
+        },
+        "V": {
+          "exists": true,
+          "valid_xml": true,
+          "w": "960",
+          "h": "540",
+          "viewBox": "0 0 960 540",
+          "no_script_image": true,
+          "has_key_extrema": true
+        },
+        "w": {
+          "exists": true,
+          "valid_xml": true,
+          "w": "960",
+          "h": "540",
+          "viewBox": "0 0 960 540",
+          "no_script_image": true,
+          "has_key_extrema": true
+        },
+        "sigma": {
+          "exists": true,
+          "valid_xml": true,
+          "w": "960",
+          "h": "540",
+          "viewBox": "0 0 960 540",
+          "no_script_image": true,
+          "has_key_extrema": true
+        }
+      },
+      "svg_all_ok": true,
+      "csv": {
+        "exists": true,
+        "header": [
+          "x",
+          "M",
+          "V",
+          "w",
+          "sigma"
+        ],
+        "rows": 11,
+        "matches_n_points": true
+      },
+      "summary_ok": true,
+      "export_case": {
+        "files": [
+          "LC1.csv",
+          "LC1_M.svg",
+          "LC1_V.svg",
+          "LC1_sigma.svg",
+          "LC1_summary.txt",
+          "LC1_w.svg"
+        ],
+        "files_ok": true,
+        "csv_header": [
+          "x",
+          "M",
+          "V",
+          "w",
+          "sigma"
+        ],
+        "csv_rows": 11
+      },
+      "display": {
+        "req_name": "全跨均布",
+        "mainwindow_expected": "全跨均布",
+        "case_map": "全跨均布",
+        "case_map_cli": "全跨均布",
+        "match": true
+      },
+      "exits": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "cantilever_tip": {
+      "case_id": "LC3",
+      "report_ok": true,
+      "res_ok": true,
+      "case_ok": true,
+      "extrema_9_keys_ok": true,
+      "extrema": {
+        "M_max": 0.0,
+        "M_max_x": 20.0,
+        "M_min": -1000000.0,
+        "M_min_x": 0.0,
+        "V_max": 50000.0,
+        "V_min": 0.0,
+        "w_max": 0.347222222222,
+        "w_max_x": 20.0,
+        "sigma_max": 31249999.999999993
+      },
+      "files": [
+        "LC3.csv",
+        "LC3_M.svg",
+        "LC3_V.svg",
+        "LC3_sigma.svg",
+        "LC3_summary.txt",
+        "LC3_w.svg"
+      ],
+      "files_expected_ok": true,
+      "svg": {
+        "M": {
+          "exists": true,
+          "valid_xml": true,
+          "w": "960",
+          "h": "540",
+          "viewBox": "0 0 960 540",
+          "no_script_image": true,
+          "has_key_extrema": true
+        },
+        "V": {
+          "exists": true,
+          "valid_xml": true,
+          "w": "960",
+          "h": "540",
+          "viewBox": "0 0 960 540",
+          "no_script_image": true,
+          "has_key_extrema": true
+        },
+        "w": {
+          "exists": true,
+          "valid_xml": true,
+          "w": "960",
+          "h": "540",
+          "viewBox": "0 0 960 540",
+          "no_script_image": true,
+          "has_key_extrema": true
+        },
+        "sigma": {
+          "exists": true,
+          "valid_xml": true,
+          "w": "960",
+          "h": "540",
+          "viewBox": "0 0 960 540",
+          "no_script_image": true,
+          "has_key_extrema": true
+        }
+      },
+      "svg_all_ok": true,
+      "csv": {
+        "exists": true,
+        "header": [
+          "x",
+          "M",
+          "V",
+          "w",
+          "sigma"
+        ],
+        "rows": 11,
+        "matches_n_points": true
+      },
+      "summary_ok": true,
+      "export_case": {
+        "files": [
+          "LC3.csv",
+          "LC3_M.svg",
+          "LC3_V.svg",
+          "LC3_sigma.svg",
+          "LC3_summary.txt",
+          "LC3_w.svg"
+        ],
+        "files_ok": true,
+        "csv_header": [
+          "x",
+          "M",
+          "V",
+          "w",
+          "sigma"
+        ],
+        "csv_rows": 11
+      },
+      "display": {
+        "req_name": "自由端集中力",
+        "mainwindow_expected": "自由端集中力",
+        "case_map": "自由端集中力",
+        "case_map_cli": "自由端集中力",
+        "match": true
+      },
+      "exits": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "named_unnamed_LC1": {
+      "case_id": "LC1",
+      "report_ok": true,
+      "res_ok": true,
+      "case_ok": true,
+      "extrema_9_keys_ok": true,
+      "extrema": {
+        "M_max": 500000.00000170124,
+        "M_max_x": 9.999999999982,
+        "M_min": -1.667e-09,
+        "M_min_x": 0.0,
+        "V_max": 100000.0000004184,
+        "V_min": -100000.0000001652,
+        "w_max": 0.054253472222,
+        "w_max_x": 9.999999999997,
+        "sigma_max": 15625000.00005316
+      },
+      "files": [
+        "LC1.csv",
+        "LC1_M.svg",
+        "LC1_V.svg",
+        "LC1_sigma.svg",
+        "LC1_summary.txt",
+        "LC1_w.svg",
+        "LC2.csv",
+        "LC2_M.svg",
+        "LC2_V.svg",
+        "LC2_sigma.svg",
+        "LC2_summary.txt",
+        "LC2_w.svg"
+      ],
+      "files_expected_ok": true,
+      "svg": {
+        "M": {
+          "exists": true,
+          "valid_xml": true,
+          "w": "960",
+          "h": "540",
+          "viewBox": "0 0 960 540",
+          "no_script_image": true,
+          "has_key_extrema": true
+        },
+        "V": {
+          "exists": true,
+          "valid_xml": true,
+          "w": "960",
+          "h": "540",
+          "viewBox": "0 0 960 540",
+          "no_script_image": true,
+          "has_key_extrema": true
+        },
+        "w": {
+          "exists": true,
+          "valid_xml": true,
+          "w": "960",
+          "h": "540",
+          "viewBox": "0 0 960 540",
+          "no_script_image": true,
+          "has_key_extrema": true
+        },
+        "sigma": {
+          "exists": true,
+          "valid_xml": true,
+          "w": "960",
+          "h": "540",
+          "viewBox": "0 0 960 540",
+          "no_script_image": true,
+          "has_key_extrema": true
+        }
+      },
+      "svg_all_ok": true,
+      "csv": {
+        "exists": true,
+        "header": [
+          "x",
+          "M",
+          "V",
+          "w",
+          "sigma"
+        ],
+        "rows": 21,
+        "matches_n_points": true
+      },
+      "summary_ok": true,
+      "export_case": {
+        "checked": false,
+        "note": "本链路 --case 仅导出 LC2；LC1 导出路径由 simple_uniform/cantilever_tip 两条链路覆盖"
+      },
+      "display": {
+        "req_name": "全跨均布",
+        "mainwindow_expected": "全跨均布",
+        "case_map": "全跨均布",
+        "case_map_cli": "全跨均布",
+        "match": true
+      },
+      "exits": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "post_dir_note": "post/ 同时包含 LC1 与 LC2 各 6 个文件（共 12 个）"
+    },
+    "named_unnamed_LC2": {
+      "case_id": "LC2",
+      "report_ok": true,
+      "res_ok": true,
+      "case_ok": true,
+      "extrema_9_keys_ok": true,
+      "extrema": {
+        "M_max": 500000.0000013048,
+        "M_max_x": 10.0,
+        "M_min": -1.364e-09,
+        "M_min_x": 0.0,
+        "V_max": 50000.000000326705,
+        "V_min": -50000.00000005057,
+        "w_max": 0.043402777778,
+        "w_max_x": 9.999999999997,
+        "sigma_max": 15625000.000040771
+      },
+      "files": [
+        "LC1.csv",
+        "LC1_M.svg",
+        "LC1_V.svg",
+        "LC1_sigma.svg",
+        "LC1_summary.txt",
+        "LC1_w.svg",
+        "LC2.csv",
+        "LC2_M.svg",
+        "LC2_V.svg",
+        "LC2_sigma.svg",
+        "LC2_summary.txt",
+        "LC2_w.svg"
+      ],
+      "files_expected_ok": true,
+      "svg": {
+        "M": {
+          "exists": true,
+          "valid_xml": true,
+          "w": "960",
+          "h": "540",
+          "viewBox": "0 0 960 540",
+          "no_script_image": true,
+          "has_key_extrema": true
+        },
+        "V": {
+          "exists": true,
+          "valid_xml": true,
+          "w": "960",
+          "h": "540",
+          "viewBox": "0 0 960 540",
+          "no_script_image": true,
+          "has_key_extrema": true
+        },
+        "w": {
+          "exists": true,
+          "valid_xml": true,
+          "w": "960",
+          "h": "540",
+          "viewBox": "0 0 960 540",
+          "no_script_image": true,
+          "has_key_extrema": true
+        },
+        "sigma": {
+          "exists": true,
+          "valid_xml": true,
+          "w": "960",
+          "h": "540",
+          "viewBox": "0 0 960 540",
+          "no_script_image": true,
+          "has_key_extrema": true
+        }
+      },
+      "svg_all_ok": true,
+      "csv": {
+        "exists": true,
+        "header": [
+          "x",
+          "M",
+          "V",
+          "w",
+          "sigma"
+        ],
+        "rows": 21,
+        "matches_n_points": true
+      },
+      "summary_ok": true,
+      "export_case": {
+        "files": [
+          "LC2.csv",
+          "LC2_M.svg",
+          "LC2_V.svg",
+          "LC2_sigma.svg",
+          "LC2_summary.txt",
+          "LC2_w.svg"
+        ],
+        "files_ok": true,
+        "csv_header": [
+          "x",
+          "M",
+          "V",
+          "w",
+          "sigma"
+        ],
+        "csv_rows": 21
+      },
+      "display": {
+        "req_name": "",
+        "mainwindow_expected": "LC2",
+        "case_map": "LC2",
+        "case_map_cli": "LC2",
+        "match": true
+      },
+      "exits": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "post_dir_note": "post/ 同时包含 LC1 与 LC2 各 6 个文件（共 12 个）"
+    }
+  },
+  "invalid_mainwindow": {
+    "exit": 2,
+    "req_written": false,
+    "ok": false,
+    "stderr_lines": [
+      "[校验失败] C:\\Users\\王嘉诚\\WorkBuddy\\2026-12-21-16-16-06\\spq-course-design-2026\\out\\d4_postmerge_verify\\invalid_input\\invalid_form.json 校验未通过（共 2 项问题）：",
+      "  1. [E_INVALID_VALUE] bridge.L：跨径 L 必须大于 0（单位 m），当前为 -5",
+      "  2. [E_INVALID_VALUE] bridge.nu：泊松比 nu 必须满足 0 ≤ nu < 0.5，当前为 0.6"
+    ],
+    "issues": [
+      {
+        "field": "bridge.L",
+        "code": "E_INVALID_VALUE",
+        "message": "跨径 L 必须大于 0（单位 m），当前为 -5"
+      },
+      {
+        "field": "bridge.nu",
+        "code": "E_INVALID_VALUE",
+        "message": "泊松比 nu 必须满足 0 ≤ nu < 0.5，当前为 0.6"
+      }
+    ]
+  },
+  "errors": {
+    "E01_missing_file": {
+      "exit": 2,
+      "files": [],
+      "outdir_created": false,
+      "traceback": false,
+      "chinese": true,
+      "stderr_first": [
+        "[错误] 结果文件不存在：post_export\\testcases\\not_exists_res.json。请确认求解已完成，或检查结果文件路径是否正确。（E_FILE_NOT_FOUND）"
+      ],
+      "stdout_tail": []
+    },
+    "E02_bad_json": {
+      "exit": 2,
+      "files": [],
+      "outdir_created": false,
+      "traceback": false,
+      "chinese": true,
+      "stderr_first": [
+        "[错误] 结果文件 JSON 格式损坏，无法解析：post_export\\testcases\\bad_json.json（第 8 行第 1 列：Expecting value）。请重新运行求解，或检查文件是否写入完整。（E_INVALID_JSON）"
+      ],
+      "stdout_tail": []
+    },
+    "E03a_ok_false": {
+      "exit": 2,
+      "files": [],
+      "outdir_created": false,
+      "traceback": false,
+      "chinese": true,
+      "stderr_first": [
+        "[错误] 结果文件标记求解失败（ok=false，错误码 E_INVALID_VALUE：工况 LC2 的跨中集中力位置 x=25.0 超出梁长范围 [0, 20.0]）。请根据错误提示修正输入后重新求解。（E_TOP_LEVEL_NOT_OK）"
+      ],
+      "stdout_tail": []
+    },
+    "E03b_array_length_mismatch": {
+      "exit": 2,
+      "files": [],
+      "outdir_created": false,
+      "traceback": false,
+      "chinese": true,
+      "stderr_first": [
+        "[警告] 工况 LC1 数组长度不一致（x=11，M=10，V=11，w=11，sigma=11），无法绘图或导出 CSV，已跳过。",
+        "[警告] 结果文件中没有可用的工况数据，未生成图表与 CSV。"
+      ],
+      "stdout_tail": []
+    },
+    "E03c_partial_success": {
+      "exit": 2,
+      "files": [
+        "LC1.csv",
+        "LC1_M.svg",
+        "LC1_V.svg",
+        "LC1_sigma.svg",
+        "LC1_summary.txt",
+        "LC1_w.svg"
+      ],
+      "outdir_created": true,
+      "traceback": false,
+      "chinese": true,
+      "stderr_first": [
+        "[警告] 工况 LC2 计算失败，已跳过（错误码 E_INVALID_LOAD_X：集中力位置 x=25.0 超出梁长范围 [0, 20.0]）。其余工况继续处理。"
+      ],
+      "stdout_tail": [
+        "[输出] 工况 LC1：已生成 6 个文件 -> C:\\Users\\王嘉诚\\WorkBuddy\\2026-12-21-16-16-06\\spq-course-design-2026\\out\\d4_postmerge_verify\\errors\\E03c_partial_success\\out"
+      ]
+    },
+    "E04_missing_field": {
+      "exit": 2,
+      "files": [],
+      "outdir_created": false,
+      "traceback": false,
+      "chinese": true,
+      "stderr_first": [
+        "[警告] 工况 LC1 缺少字段：sigma，无法绘图或导出 CSV，已跳过。",
+        "[警告] 结果文件中没有可用的工况数据，未生成图表与 CSV。"
+      ],
+      "stdout_tail": []
+    }
+  },
+  "d4_edges": {
+    "top_ok_string": {
+      "exit": 2,
+      "files": [],
+      "outdir_created": false,
+      "traceback": false,
+      "chinese": true,
+      "stderr_first": [
+        "[错误] 结果文件顶层字段 ok 必须为布尔值 true 或 false，实际类型为 str。无法确认求解状态，请重新运行求解生成完整结果文件。（E_INVALID_VALUE）"
+      ],
+      "stdout_tail": []
+    },
+    "case_id_traversal": {
+      "exit": 2,
+      "files": [],
+      "outdir_created": false,
+      "traceback": false,
+      "chinese": true,
+      "stderr_first": [
+        "[警告] 第 1 个工况的 case_id '../escaped' 不合法（须为 1~16 位字母/数字/下划线/短横线），已跳过。",
+        "[警告] 结果文件中没有可用的工况数据，未生成图表与 CSV。"
+      ],
+      "stdout_tail": []
+    },
+    "case_ok_string_partial": {
+      "exit": 2,
+      "files": [
+        "LC1.csv",
+        "LC1_M.svg",
+        "LC1_V.svg",
+        "LC1_sigma.svg",
+        "LC1_summary.txt",
+        "LC1_w.svg"
+      ],
+      "outdir_created": true,
+      "traceback": false,
+      "chinese": true,
+      "stderr_first": [
+        "[警告] 工况 LC2 的字段 ok 必须为布尔值 true 或 false，实际类型为 str，无法确认计算状态，已跳过。其余工况继续处理。"
+      ],
+      "stdout_tail": [
+        "[输出] 工况 LC1：已生成 6 个文件 -> C:\\Users\\王嘉诚\\WorkBuddy\\2026-12-21-16-16-06\\spq-course-design-2026\\out\\d4_postmerge_verify\\errors\\edge_case_ok_string\\out"
+      ]
+    },
+    "escaped_side_effect": []
+  },
+  "suites": {
+    "tests": {
+      "exit": 0,
+      "summary": [
+        "Ran 58 tests in 14.120s",
+        "OK"
+      ]
+    },
+    "ui_params": {
+      "exit": 0,
+      "summary": [
+        "Ran 66 tests in 20.713s",
+        "OK"
+      ]
+    },
+    "post_export": {
+      "exit": 0,
+      "summary": [
+        "Ran 38 tests in 0.880s",
+        "OK"
+      ]
+    }
+  },
+  "error_demo": {
+    "exit": 0,
+    "passed": true,
+    "tail": [
+      "",
+      "========================================================================",
+      "演示结果：全部通过"
+    ]
+  }
+}
