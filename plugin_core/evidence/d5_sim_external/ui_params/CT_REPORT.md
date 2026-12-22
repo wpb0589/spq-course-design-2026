@@ -7,18 +7,18 @@
 - 证据目录：`plugin_core/evidence/d5_sim_external/ui_params/`（本报告、`ct_results.json`、`v8_align_results.json`、`run_ct.py`、`run_ct_v8_align.py`、`inputs/`、`outputs/`、`transcripts/`）
 - 结果：主表 **32 项检查，通过 32，失败 0**（CT-016 3/3、CT-017 7/7、CT-018 8/8、CT-019 6/6、CT-020 8/8）；v8 对齐复核 **4/4 通过**；合计 **36/36**
 - 新发现缺陷：**0**（未登记 BUG-023 及以后编号）
-- 编号口径：本表 CT-016~CT-020 为 14:45 群发令的**模块分工口径**（组长测 ui_params）。杨喆 14:40 发布的清单 v8（PR #81）使用 CT-001~CT-027 的**不测本人模块交叉口径**，其中 ui_params 用例为 CT-020/024/025/026（黄训涛执行）。两表编号段重叠、含义不同：D5 交叉测试主表以 v8 的 CT-001~CT-027 为准；本表引用时记作 **L-CT-016~L-CT-020**（L=组长复核），与 v8 的映射见下表。
+- 编号口径（2026-12-22 组长裁定）：D5 统稿以 **Issue #78 §2 分工与 CT-001~CT-020 为准**，本表即 **CT-016~CT-020（组长测 ui_params）**。杨喆 14:40 发布的清单 v8（PR #81）使用 CT-001~CT-027 的“不测本人模块”交叉口径，与 Issue #78 冲突（如黄训涛在 Issue #78 为 CT-011~CT-015、在 v8 为 CT-020~CT-027），仅作**补充交叉执行记录**保留；引用 v8 时写“补充表 v8-CT-xxx”。本报告第 1 节的 v8 对齐复核 4/4 亦为补充记录，不改变主口径。
 - 复跑方式：仓库根目录 `python plugin_core/evidence/d5_sim_external/ui_params/run_ct.py`（主表，main）与 `python plugin_core/evidence/d5_sim_external/ui_params/run_ct_v8_align.py <v1.0 克隆目录>`（对齐复核）
 
-## 1. 与杨喆发布 CT 表（清单 v8，CT-001~CT-027）的映射与对齐复核
+## 1. 与杨喆清单 v8（补充表，CT-001~CT-027）的映射与对齐复核
 
-| 组长复核（L-CT） | 内容 | 杨喆 v8 表对应 CT（执行人） | v8 对齐复核结果 |
+| 组长复核（CT） | 内容 | 补充表 v8-CT（执行人） | 补充表 v8 对齐复核结果 |
 |---|---|---|---|
-| L-CT-016 | `--spec` 合法输入（字符串数值规范化、最小表单补默认、边界） | CT-026（黄训涛）；CT-020（黄训涛） | v8-CT-026 PASS（`d3_form_strings.json` + `--report` + `--case-map`，LC1→全跨均布、LC2→LC2）；v8-CT-020 PASS（`--preset combo` → LC1~LC4，`--check` 0） |
-| L-CT-017 | 缺字段（bridge/E/cases/cases=[]/kind/q/P,x） | CT-010（马法镇，solve.py 侧） | 由 v8-CT-024 覆盖同类拦截：`invalid_multi_errors.json` 6 项中文逐项、rc 2、不写文件 PASS |
-| L-CT-018 | `L/b/h/E≤0`、`nu` 越界、多问题一次列出 | CT-004、CT-005（王鹏博，solve.py 侧） | v8-CT-024 PASS（含 `nu=0.5`、`q=0`、`x=25`、`n_points=3`、`continuous` 等 6 项） |
-| L-CT-019 | `q/P≤0`、`x` 越界 | CT-006（王鹏博，solve.py 侧） | v8-CT-024 PASS（`E_INVALID_LOAD_X` 与 `E_INVALID_VALUE` 均正确） |
-| L-CT-020 | 重复 id、非法 id、`--form-spec`、`--case-map`、`continuous`、Web 表单 | CT-008、CT-025、CT-026（马法镇/黄训涛） | v8-CT-025 PASS（`-X utf8 --form-spec` 9188 字节合法 UTF-8 JSON，键与约束齐全）；v8-CT-026 PASS（`case_map` 正确） |
+| CT-016 | `--spec` 合法输入（字符串数值规范化、最小表单补默认、边界） | v8-CT-026（黄训涛）；v8-CT-020（黄训涛） | v8-CT-026 PASS（`d3_form_strings.json` + `--report` + `--case-map`，LC1→全跨均布、LC2→LC2）；v8-CT-020 PASS（`--preset combo` → LC1~LC4，`--check` 0） |
+| CT-017 | 缺字段（bridge/E/cases/cases=[]/kind/q/P,x） | v8-CT-010（马法镇，solve.py 侧） | 由 v8-CT-024 覆盖同类拦截：`invalid_multi_errors.json` 6 项中文逐项、rc 2、不写文件 PASS |
+| CT-018 | `L/b/h/E≤0`、`nu` 越界、多问题一次列出 | v8-CT-004、v8-CT-005（王鹏博，solve.py 侧） | v8-CT-024 PASS（含 `nu=0.5`、`q=0`、`x=25`、`n_points=3`、`continuous` 等 6 项） |
+| CT-019 | `q/P≤0`、`x` 越界 | v8-CT-006（王鹏博，solve.py 侧） | v8-CT-024 PASS（`E_INVALID_LOAD_X` 与 `E_INVALID_VALUE` 均正确） |
+| CT-020 | 重复 id、非法 id、`--form-spec`、`--case-map`、`continuous`、Web 表单 | v8-CT-008、v8-CT-025、v8-CT-026（马法镇/黄训涛） | v8-CT-025 PASS（`-X utf8 --form-spec` 9188 字节合法 UTF-8 JSON，键与约束齐全）；v8-CT-026 PASS（`case_map` 正确） |
 
 v8 对齐复核明细（全新浅克隆 `v1.0` @ `3eaffff`）：
 
