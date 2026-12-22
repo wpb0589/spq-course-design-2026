@@ -12,9 +12,11 @@
 - 两档口径（见 validate / validate_form / build_request 的 strict 参数）：
   * 严格口径（validate() 默认、req_cli.py --check）：与 model_solver/solve.py 的入口
     校验一致——schema_version 必须存在且为字符串 "1.0"；solver.n_points 只接受 int，
-    拒绝 bool、整值 float（如 11.0）与文本。
+    拒绝 bool、整值 float（如 11.0）与文本；L/b/h/E/nu/q/P/x 只接受 JSON 数值
+    （有限 int/float，拒绝 bool 与数字字符串 "10000"）。
   * 宽松口径（validate_form()、build_request() 默认）：面向界面/表单原始输入，
-    schema_version 可缺省（输出补 "1.0"），n_points 接受 "11" / 11.0 并规范化为 int。
+    schema_version 可缺省（输出补 "1.0"），n_points 接受 "11" / 11.0 并规范化为 int，
+    数值字段接受数字字符串并解析为 float。
 
 字段路径约定
 ------------
@@ -155,6 +157,28 @@ def parse_number(value: Any) -> tuple[float | None, str | None]:
     return None, "not_number"
 
 
+def parse_strict_number(value: Any) -> tuple[float | None, str | None]:
+    """严格口径的数值解析：与 model_solver/solve.py 的 ``_num()`` 一致。
+
+    只接受 JSON 数值（int/float，排除 bool）且必须有限；数字字符串（如 ``"10000"``）
+    按“非数值”拒绝（宽松表单口径才由 :func:`parse_number` 解析文本）。
+    返回值约定同 :func:`parse_number`。
+    """
+    if value is None:
+        return None, "missing"
+    if isinstance(value, str):
+        # 与表单口径一致：空白串视为“未填写”（U-25）；非空数字字符串严格拒绝
+        return (None, "missing") if not value.strip() else (None, "not_number")
+    if isinstance(value, bool):
+        return None, "not_number"
+    if isinstance(value, (int, float)):
+        number = float(value)
+        if not math.isfinite(number):
+            return None, "not_finite"
+        return number, None
+    return None, "not_number"
+
+
 def _parse_int(value: Any) -> tuple[int | None, str | None]:
     """解析整数（n_points）：接受整数、整值浮点与纯数字字符串，拒绝布尔值。"""
     if value is None:
@@ -186,13 +210,17 @@ def _check(raw: Any, *, strict: bool = False) -> tuple[dict | None, list[Issue]]
     """校验并规范化请求。
 
     strict=False：宽松口径（界面/表单原始输入），缺省 schema_version 可接受、
-    n_points 接受整值 float 与数字字符串并规范化为 int。
-    strict=True：严格口径（--check / 已有 req.json），与 solve.py 的入口校验一致。
+    n_points 接受整值 float 与数字字符串并规范化为 int，数值字段接受数字字符串。
+    strict=True：严格口径（--check / 已有 req.json），与 solve.py 的入口校验一致：
+    schema_version 必须为 "1.0"、n_points 仅 int、数值字段仅 JSON 数值（拒绝数字字符串）。
     """
     issues: list[Issue] = []
 
     def add(field: str, code: str, message: str) -> None:
         issues.append(Issue(field, code, message))
+
+    # 数值字段解析：严格口径与 solve.py::_num 一致（拒绝数字字符串），表单口径保留宽松解析
+    parse_num = parse_strict_number if strict else parse_number
 
     # ---------------- 顶层 ----------------
     if not isinstance(raw, Mapping):
@@ -268,7 +296,7 @@ def _check(raw: Any, *, strict: bool = False) -> tuple[dict | None, list[Issue]]
         positive_out: dict[str, float] = {}
         for key, name, unit in _BRIDGE_POSITIVE_FIELDS:
             raw_value = bridge_raw.get(key)
-            number, reason = parse_number(raw_value)
+            number, reason = parse_num(raw_value)
             if reason == "missing":
                 add(f"bridge.{key}", E_MISSING_FIELD, f"缺少必填参数 {name}（bridge.{key}）")
                 continue
@@ -283,7 +311,7 @@ def _check(raw: Any, *, strict: bool = False) -> tuple[dict | None, list[Issue]]
 
         # nu（可省略；出现时 0 <= nu < 0.5）
         nu_raw = bridge_raw.get("nu")
-        nu_number, nu_reason = parse_number(nu_raw)
+        nu_number, nu_reason = parse_num(nu_raw)
         nu_out: float | None = None
         if nu_reason == "missing":
             pass  # 省略合法，输出中不写 nu
@@ -375,7 +403,7 @@ def _check(raw: Any, *, strict: bool = False) -> tuple[dict | None, list[Issue]]
             case_out: dict | None = None
             if kind == "uniform":
                 q_raw = case_raw.get("q")
-                q_num, q_reason = parse_number(q_raw)
+                q_num, q_reason = parse_num(q_raw)
                 q_ok = False
                 if q_reason == "missing":
                     add(f"{base}.q", E_MISSING_FIELD, f"{tag}缺少均布荷载 q（N/m）")
@@ -393,7 +421,7 @@ def _check(raw: Any, *, strict: bool = False) -> tuple[dict | None, list[Issue]]
 
             elif kind == "point":
                 p_raw = case_raw.get("P")
-                p_num, p_reason = parse_number(p_raw)
+                p_num, p_reason = parse_num(p_raw)
                 p_ok = False
                 if p_reason == "missing":
                     add(f"{base}.P", E_MISSING_FIELD, f"{tag}缺少集中力 P（N）")
@@ -405,7 +433,7 @@ def _check(raw: Any, *, strict: bool = False) -> tuple[dict | None, list[Issue]]
                     p_ok = True
 
                 x_raw = case_raw.get("x")
-                x_num, x_reason = parse_number(x_raw)
+                x_num, x_reason = parse_num(x_raw)
                 x_ok = False
                 if x_reason == "missing":
                     add(f"{base}.x", E_MISSING_FIELD, f"{tag}缺少集中力作用位置 x（m）")
@@ -519,7 +547,8 @@ def validate(raw: Any, *, strict: bool = True) -> list[Issue]:
 
     默认 strict=True，与 model_solver/solve.py 的入口校验一致：
     - schema_version 缺失 / 为 null / 非字符串 / 不等于 "1.0" → E_INVALID_VALUE；
-    - solver.n_points 只接受 int（拒绝 bool、整值 float 11.0、数字字符串）。
+    - solver.n_points 只接受 int（拒绝 bool、整值 float 11.0、数字字符串）；
+    - L/b/h/E/nu/q/P/x 只接受有限 JSON 数值，拒绝 bool 与数字字符串（如 "10000"）。
     界面/表单原始输入请调用 validate_form(raw)（等价于 strict=False）。
     """
     _, issues = _check(raw, strict=strict)

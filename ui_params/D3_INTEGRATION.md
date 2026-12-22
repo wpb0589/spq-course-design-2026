@@ -10,7 +10,7 @@
 |---|---|---|
 | 表单元数据 | `python ui_params/req_cli.py --form-spec` | stdout 输出 JSON：桥型/字段/工况类型/求解选项/预设/默认值/退出码，用于生成 Qt 表单控件，不在 C++ 硬编码字段清单 |
 | 校验并导出 | `python ui_params/req_cli.py --spec <ui_form.json> --out <req.json> --report <report.json>` | 读取主窗口序列化的**表单原始 JSON**；校验通过才写 `req.json`；无论成功/失败都写机器可读报告 |
-| 严格校验已有请求 | `python ui_params/req_cli.py --check <req.json> --report <report.json>` | 与 `model_solver/solve.py` 入口校验严格一致（issue #7），用于复验 `req.json` |
+| 严格校验已有请求 | `python ui_params/req_cli.py --check <req.json> --report <report.json>` | 与 `model_solver/solve.py` 入口校验严格一致（issue #7、#26）：`schema_version` 必须为 `"1.0"`、`n_points` 仅 `int`、`L/b/h/E/nu/q/P/x` 仅 JSON 数值（数字字符串报 `E_INVALID_VALUE`、退出码 2），用于复验 `req.json` |
 | 工况显示名映射 | `python ui_params/req_cli.py --case-map <req.json>` | stdout 输出 JSON：`id → 显示名`，供结果区把 `res.json` 的 `case_id` 显示为工况名（R-003） |
 
 退出码（与 `solve.py` 外部进程驱动一致）：`0` 成功；`2` 输入校验失败或 JSON 无法解析（**不写出 / 不覆盖 `req.json`**）；`3` 写出 `req.json` / 报告失败等 I/O 异常。

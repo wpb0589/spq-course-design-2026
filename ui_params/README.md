@@ -21,9 +21,9 @@
 
 | 文件 | 作用 |
 |---|---|
-| `FIELD_RULES.md` | **表单字段与校验规则清单**：字段总表、27 条规则（U-01~U-27，含严格/宽松两档口径）及错误码、边界值清单、验证记录 |
+| `FIELD_RULES.md` | **表单字段与校验规则清单**：字段总表、28 条规则（U-01~U-28，含严格/宽松两档口径）及错误码、边界值清单、验证记录 |
 | `form_spec.py` | 字段 / 选项 / 默认值 / 约束的单一来源，界面与文档都由它渲染 |
-| `validator.py` | 核心校验与 `req.json` 构建：严格口径 `validate(raw)` 与 `solve.py` 入口校验一致（缺/非字符串 `schema_version`、非 int `n_points` 均报 `E_INVALID_VALUE`）；表单路径用 `validate_form(raw)` 与 `build_request(raw)` 保持宽松解析并规范化为 int |
+| `validator.py` | 核心校验与 `req.json` 构建：严格口径 `validate(raw)` 与 `solve.py` 入口校验一致（缺/非字符串 `schema_version`、非 int `n_points`、`L/b/h/E/nu/q/P/x` 传数字字符串均报 `E_INVALID_VALUE`）；表单路径用 `validate_form(raw)` 与 `build_request(raw)` 保持宽松解析并规范化为数值 / int |
 | `presets.py` | 5 个内置示例工况：V-001 简支均布、V-002 简支跨中、V-003 悬臂端部、悬臂均布、4 工况组合 |
 | `req_cli.py` | 独立命令行入口：预设 / 外部表单 JSON 导出 `req.json`，或校验已有 `req.json` |
 | `param_ui.py` | 最小界面服务（仅监听 `127.0.0.1`）：表单、工况增删、中文校验提示、`req.json` 预览与写出、样例结果占位 |
@@ -31,7 +31,7 @@
 | `integration.py` | D3 主窗口集成支持：表单元数据（`--form-spec`）、结构化报告（`--report`）、`id→显示名` 映射（`--case-map`，R-003） |
 | `D3_INTEGRATION.md` | D3 集成接口说明：元数据/报告/映射 JSON 契约、主窗口推荐调用时序、与 R-002/R-003 的对应与验证记录 |
 | `examples/` | 合法示例（V-003、边界值）、6 类错误并发示例与 D3 表单原始输入示例 `d3_form_strings.json`（字符串数值、缺省 `schema_version`、含未命名工况），供手工验收 / 演示 |
-| `tests/test_validator.py` | 53 个测试：校验规则、边界值、CLI、严格口径与 `solve.py` 一致性、D3 集成接口（元数据/报告/映射）、Web 接口、求解器联调 |
+| `tests/test_validator.py` | 55 个测试：校验规则、边界值、CLI、严格口径与 `solve.py` 一致性（含数值字符串 issue #26）、D3 集成接口（元数据/报告/映射）、Web 接口、求解器联调 |
 
 ### 快速开始
 
@@ -77,7 +77,7 @@ python -m unittest discover -s ui_params/tests -v
 - 输出 `req.json` 字段：`schema_version="1.0"`、`project`、`bridge`、`cases`、`solver`、`meta`；键顺序与 `fixtures/req_simple_uniform.json` 一致。
 - 用只读样例回放校验：`build_request(req_simple_uniform.json)` 与文件内容完全相等（`req_simple_midpoint.json` 同理），见测试 `test_fixture_requests_round_trip_exactly`。
 - 错误码沿用契约：`E_MISSING_FIELD`、`E_INVALID_VALUE`、`E_INVALID_LOAD_X`、`E_UNSUPPORTED_TYPE`；连续梁返回 `E_UNSUPPORTED_TYPE`。
-- 与求解器约定一致：批量校验失败的输入 `solve.py` 同样会以退出码 2 拒绝；本模块保证在界面 / 脚本出口就拦截。`req_cli.py --check` 采用严格口径，与 `solve.py` 入口校验对齐：缺 `schema_version` 或 `schema_version` 非字符串 `"1.0"`、`n_points` 为 `11.0`/`true`/文本均报 `E_INVALID_VALUE` 并返回退出码 2；界面/表单路径（`validate_form()` / `build_request()`）仍接受 `"11"` / `11.0` 并规范化为 int，不影响现有交互与测试。
+- 与求解器约定一致：批量校验失败的输入 `solve.py` 同样会以退出码 2 拒绝；本模块保证在界面 / 脚本出口就拦截。`req_cli.py --check` 采用严格口径，与 `solve.py` 入口校验对齐：缺 `schema_version` 或 `schema_version` 非字符串 `"1.0"`、`n_points` 为 `11.0`/`true`/文本、`L/b/h/E/nu/q/P/x` 传数字字符串（如 `"10000"`）均报 `E_INVALID_VALUE` 并返回退出码 2；界面/表单路径（`validate_form()` / `build_request()` / `--spec`）仍接受 `"11"` / `11.0` 与数字字符串并规范化，不影响现有交互与测试。
 
 ### 界面截图（运行留证）
 
