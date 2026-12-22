@@ -1,0 +1,29 @@
+==============================================================================
+CT-012  顶层 ok=false：中文错误、退出码 2、不产出文件
+性质：组内模拟外组测试（非真实第三方）
+执行人：黄训涛（模拟外组角色；本人负责 model_solver，不测本人模块）
+被测对象：post_export（王嘉程）    被测版本：main @ 448e079
+执行时间：2026-12-22T14:55:35+08:00    主机：Windows / Python 3.13.14
+命令：python post_export/post_export.py --res post_export/testcases/ok_false.json --outdir out/d5_sim_external/CT-012
+退出码：2
+
+--- stdout ---
+(空)
+--- stderr ---
+[错误] 结果文件标记求解失败（ok=false，错误码 E_INVALID_VALUE：工况 LC2 的跨中集中力位置 x=25.0 超出梁长范围 [0, 20.0]）。请根据错误提示修正输入后重新求解。（E_TOP_LEVEL_NOT_OK）
+--- 输出目录文件 ---
+  （输出目录未创建 / 无文件）
+
+--- 期望（post_export/README.md 公开说明）---
+  - 顶层 ok=false → 退出码 2，stderr [错误] 中文提示（ok=false、错误码与原因），不创建/写入任何文件
+
+--- 检查项 ---
+  [PASS] 退出码 2：期望=2；实测=2
+  [PASS] stderr 中文错误含 ok=false 与错误码：期望=[错误] 结果文件标记求解失败（ok=false，错误码 E_INVALID_VALUE：…）；实测=[错误] 结果文件标记求解失败（ok=false，错误码 E_INVALID_VALUE：工况 LC2 的跨中集中力位置 x=25.0 超出梁长范围 [0, 20.0]）。请根据错误提示修正输入后重新求解。（E_TOP_LEVEL_NOT_OK）
+  [PASS] 提示按错误提示修正输入后重新求解：期望=请根据错误提示修正输入后重新求解；实测=存在
+  [PASS] 带契约错误码 E_TOP_LEVEL_NOT_OK：期望=（E_TOP_LEVEL_NOT_OK）；实测=存在
+  [PASS] stdout 为空（不输出完成信息）：期望=(空)；实测=(空)
+  [PASS] 不创建输出目录、不产出任何文件：期望=out/d5_sim_external/CT-012 不存在；实测=不存在
+
+判定：P（通过）
+==============================================================================
