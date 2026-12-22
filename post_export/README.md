@@ -15,7 +15,7 @@ post_export/
 ├── run_error_cases.py           # 异常用例演示脚本（中文提示、不崩溃）
 ├── tests/
 │   ├── __init__.py
-│   └── test_post_export.py      # 29 个单元测试（unittest，标准库）
+│   └── test_post_export.py      # 31 个单元测试（unittest，标准库）
 ├── testcases/                   # 异常用例集（见 testcases/README.md）
 │   ├── README.md
 │   ├── bad_json.json            # E-02 JSON 损坏（截断）
@@ -38,7 +38,7 @@ post_export/
 :: ① 用样例结果生成 CSV + 4 张曲线图（输出到 out/post_export/）
 python post_export/post_export.py --res fixtures/res_simple_uniform.json --outdir out/post_export
 
-:: ② 运行全部单元测试（29 个，全部通过）
+:: ② 运行全部单元测试（31 个，全部通过）
 python -m unittest discover -s post_export/tests -t . -v
 
 :: ③ 演示 3 类异常用例（中文提示、退出码 2、不崩溃）
@@ -75,6 +75,35 @@ python post_export/run_error_cases.py
 - 每张 SVG 底部均有一行“关键极值”摘要，同时列出 `M_max`、`w_max`、`sigma_max` 及各自位置，满足标注要求。
 - 若 `extrema` 缺失或含非法字段，自动按采样点重算并给出中文警告，不崩溃。
 
+### 3.1 D3 主窗口对接约定（稳定接口，2026-12-22 实测）
+
+**唯一调用方式**（主窗口用外部进程调用，不 import 内部函数）：
+
+```bat
+python post_export/post_export.py --res <res.json> --outdir <dir>
+```
+
+退出码：`0` 全部工况成功；`2` 输入异常或存在被跳过的工况（仍可能已导出其余正常工况）；`3` 写出失败。**只读 `res.json`，不读 `req.json`**；所有输出文件名与图表标题只用 `case_id`，不使用工况名称。
+
+对每个成功工况 `<case_id>`（如 `LC1`、`LC2`），在 `<dir>` 下固定产出 6 个文件：
+
+| 文件名 | 内容约定 |
+|---|---|
+| `<case_id>.csv` | UTF-8 无 BOM；表头固定 `x,M,V,w,sigma`；每行一个采样点，行数 = `n_points`，`x` 递增；数值用 12 位有效数字。 |
+| `<case_id>_M.svg` | 弯矩图 `M(x)`；960×540、`viewBox="0 0 960 540"`；独立 SVG，不依赖外部字体/脚本/图片；标注 `M_max` 及位置（`M_min < 0` 时加标 `M_min`）与底部三项关键极值。 |
+| `<case_id>_V.svg` | 剪力图 `V(x)`；同上尺寸约定；标注 `V_max`、`V_min` 及位置。 |
+| `<case_id>_w.svg` | 挠度图 `w(x)`（向下为正）；标注 `w_max` 及位置。 |
+| `<case_id>_sigma.svg` | 弯曲正应力图 `σ(x)`；标注 `sigma_max` 及位置（位置按采样点 `|sigma|` 最大处，多处取最靠左）。 |
+| `<case_id>_summary.txt` | 中文摘要：来源文件、梁型/`L,b,h`、采样点数、全部极值及位置、导出文件清单。 |
+
+约定要点：
+
+- **后缀大小写固定**：`_M`、`_V`、`_w`（小写 w）、`_sigma`（ASCII，不用 `σ`）。主窗口可直接按 `<case_id>_M.svg` 等拼路径交给 `QSvgWidget`。
+- **确定性**：SVG/CSV/摘要均不含时间戳、随机 ID 或运行环境差异（同一平台重复运行字节级一致；Windows 下换行为 CRLF、UTF-8 无 BOM）。摘要中的“来源文件”是传入 `--res` 的路径文本，路径写法不同时仅该行变化。
+- **异常时不产出非法文件**：文件不存在、JSON 损坏、顶层 `ok=false`、数组长度不一致、全部工况被跳过时，退出码 `2`，不创建/不写入任何图表、CSV 或摘要（`<dir>` 若原本不存在则不会被创建）；单工况失败时只为成功工况产出上述 6 个文件，失败工况不产生任何文件。中文提示走 `stderr`（`[错误]` / `[警告]`），成功摘要走 `stdout`（`[完成]` / `[输出]`）。
+- **工况名映射（R-003）**：`post_export` 不读 `req.json`，CSV/SVG/摘要与文件名一律用 `case_id`；界面显示工况名由主窗口负责，使用 `ui_params/req_cli.py --spec ... --report ...` 报告中的 `case_map`（或 `--case-map <req.json>`）做 `case_id → 显示名` 映射，仅用于界面显示，不改变导出文件名。
+- **实测证据**：两个 fixture 各重复运行两遍，全部文件 SHA-256 一致；异常用例输出/截图见 `post_export/evidence/d3_r002/`（索引见该目录 `README.md`）。
+
 ## 4. 异常用例（至少 3 个，均已覆盖）
 
 | 编号 | 场景 | 中文提示要点 | 退出码 | 是否产出文件 |
@@ -97,7 +126,7 @@ python post_export/run_error_cases.py
 - 异常通过 `FITKMessageError/Warning`（`FITKCompMessageWidget` 控制台）+ 控件内提示条输出中文提示，不崩溃；
 - 接入 `AppBeamBridge` 需要组长在 `plugin_core/` 侧加 4 个源文件并链接 `FITKPlotWindow`（含 Qwt），详细步骤见 `fastcae/README.md` 第 3 节。
 
-> 验证状态如实说明：**Python 独立脚本与异常用例已在本机实测通过（29 个单元测试 + 异常演示全部通过）；`fastcae/` 的 C++ 代码本机未编译**（当前机器没有 `C:\Qt` 与 FastCAE 构建树，`Tools/Win64.zip` 为 LFS 指针缺少 Qwt 等第三方库），需在集成机按 `fastcae/README.md` 编译确认。
+> 验证状态如实说明：**Python 独立脚本与异常用例已在本机实测通过（31 个单元测试 + 异常演示全部通过）；`fastcae/` 的 C++ 代码本机未编译**（当前机器没有 `C:\Qt` 与 FastCAE 构建树，`Tools/Win64.zip` 为 LFS 指针缺少 Qwt 等第三方库），需在集成机按 `fastcae/README.md` 编译确认。
 
 ## 6. D1 下午任务对照（王嘉程）
 

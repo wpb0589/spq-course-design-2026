@@ -66,5 +66,5 @@ postWidget->loadResult(resResult.resPath);   // 内部已做中文异常提示�
 
 ## 4. 验证状态（如实说明）
 
-- **已验证（本机，2026-12-21）**：`ResultLoader` 的校验规则与 Python 版逐条对齐（同一批异常用例：缺失、坏 JSON、顶层 ok=false、数组长度不一致、单工况失败、缺字段）；Python 版 29 个单元测试全过，异常演示脚本全部通过。
+- **已验证（本机，2026-12-21）**：`ResultLoader` 的校验规则与 Python 版逐条对齐（同一批异常用例：缺失、坏 JSON、顶层 ok=false、数组长度不一致、单工况失败、缺字段）；Python 版 29 个单元测试全过（D3 新增 2 个稳定性用例后为 31 个），异常演示脚本全部通过。
 - **未编译验证**：本机当前没有 `C:\Qt`、`D:\FastCAE` 构建树（FastCAE 源码克隆在 `D:\fastcaeee`，为浅克隆且 `Tools/Win64.zip` 为 LFS 指针，Qwt/第三方库未解压），因此 `FITKPostExportData.cpp` / `FITKPostExportWidget.cpp` 只做了对照头文件的静态编写，**尚未经过 qmake/MSVC 编译与运行**。需在组长/集成机完成第 3 节步骤后编译确认；若编译报错（例如 include 路径或 `-lFITKPlotWindow` 链接项），按报错微调即可，接口与逻辑不需要改。
