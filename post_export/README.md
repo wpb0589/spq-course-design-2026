@@ -1,6 +1,6 @@
 # post_export/ — 结果展示与导出（王嘉程负责）
 
-**当前实现只读取 `res.json`**（命令行没有 `--req` 参数，`post_export.py` 与 `results.py` 均不解析 `req.json`），完成图表、极值标注、CSV 导出与运行期异常提示。由于 `res.json` 不回传 `cases[].name`，输出文件名、摘要与 SVG 标题中的工况标识统一使用 `case_id`（如 `LC1`）。字段、单位与正负号以 `docs/data_contract.md` v1.0 为准（**只读 `res.json`，不修改 `fixtures/`、`docs/`**）。**工况名称显示由调用方负责**：D3 集成时由 `AppBeamBridge` 主窗口读取 `req.json` 的 `id→name` 映射后显示（Issue #6 / R-002）；本目录命令行入口不宣称该能力。
+**当前实现只读取 `res.json`**（命令行没有 `--req` 参数，`post_export.py` 与 `results.py` 均不解析 `req.json`），完成图表、极值标注、CSV 导出与运行期异常提示。由于 `res.json` 不回传 `cases[].name`，输出文件名、摘要与 SVG 标题中的工况标识统一使用 `case_id`（如 `LC1`）。字段、单位与正负号以 `docs/data_contract.md` v1.0 为准（**只读 `res.json`，不修改 `fixtures/`、`docs/`**）。**工况名称显示由调用方负责**：D3 已由 `AppBeamBridge` 主窗口读取 `req.json` 的 `id→name` 映射后在结果区显示（`id · name`，未命名回退 `id`；Issue #6 / R-002 / R-003），本目录命令行入口不宣称该能力。D3 三样接口约定冻结版见 `docs/d3_interface_conventions.md`（约定二）。
 
 ## 1. 目录结构
 
@@ -23,7 +23,10 @@ post_export/
 │   ├── array_length_mismatch.json  # E-03b 数组长度不一致
 │   ├── case_failed.json         # E-03c 单工况 ok=false（其余工况继续）
 │   └── missing_field.json       # E-04 缺少字段 sigma
-└── fastcae/                     # FastCAE 侧 FITKPlotWindow 对接源码（未在本机编译，见其 README）
+├── evidence/                    # D3 验证证据（只读留存，不参与运行）
+│   ├── d3_r002/                 # 稳定调用哈希报告 + 异常路径 E-01~E-04 截图/原始输出（R-002）
+│   └── d3_r003/                 # 主窗口结果区对接与 id→name 口径核验（R-003）
+└── fastcae/                     # FastCAE 侧 FITKPlotWindow 对接源码（路线 B 可选，未编译接入，见其 README）
     ├── FITKPostExportData.h/.cpp
     ├── FITKPostExportWidget.h/.cpp
     ├── post_export.pri
@@ -104,6 +107,11 @@ python post_export/post_export.py --res <res.json> --outdir <dir>
 - **工况名映射（R-003）**：`post_export` 不读 `req.json`，CSV/SVG/摘要与文件名一律用 `case_id`；界面显示工况名由主窗口负责，使用 `ui_params/req_cli.py --spec ... --report ...` 报告中的 `case_map`（或 `--case-map <req.json>`）做 `case_id → 显示名` 映射，仅用于界面显示，不改变导出文件名。
 - **实测证据**：两个 fixture 各重复运行两遍，全部文件 SHA-256 一致；异常用例输出/截图见 `post_export/evidence/d3_r002/`（索引见该目录 `README.md`）。
 
+### 3.2 主窗口结果区对接核验（R-003，2026-12-22）
+
+- 按主窗口 `plugin_core/app/BeamBridgeMainWindow.cpp` 的 `caseName` / `populateResultArea` / `updateSvgPreview` / `onExportCsv` 口径，用路线 A 真实命令链核验三条输入（预设 `simple_uniform`、`cantilever_tip`、`ui_params/examples/d3_form_strings.json`）：极值表 9 键齐全、每工况 4 张 `<case_id>_{M,V,w,sigma}.svg` 可按路径命中、`--case <case_id>` 导出 `<case_id>.csv`、主窗口 `id · name` / 空名回退 `id` 与 `ui_params` 的 `display_name` 一致。
+- 证据与详细对照见 `post_export/evidence/d3_r003/README.md`。本机无 Qt/FastCAE 构建树，未启动 `AppBeamBridge.exe`；GUI 目视证据以 PR #25 的 `-uismoke out/ui_smoke` 截图为准（待王鹏博确认带工况名的截图）。
+
 ## 4. 异常用例（至少 3 个，均已覆盖）
 
 | 编号 | 场景 | 中文提示要点 | 退出码 | 是否产出文件 |
@@ -117,29 +125,33 @@ python post_export/post_export.py --res <res.json> --outdir <dir>
 
 运行 `python post_export/run_error_cases.py` 可一次看到全部中文提示与产出文件核对结果（当前实测：全部通过）。自动化断言见 `tests/test_post_export.py`。
 
-## 5. FastCAE 内展示（FITKPlotWindow）
+## 5. FastCAE 主窗口内展示现状（R-001 路线 A；`fastcae/` 为路线 B 可选）
 
-`fastcae/` 下已按 `D:\fastcaeee\FITK_Component\FITKPlotWindow` 头文件写好对接代码：
+**D3 实际集成路线（路线 A，已合入 `main`）**：`AppBeamBridge` 主窗口使用 Qt 原生控件（`QTabWidget` / `QTableWidget` / `QComboBox` / `QSvgWidget`）实现“参数/工况表单 + 结果展示”两页闭环：
 
-- `FITKPostExportWidget` 内含 `FITKXYPlotWindow + FITKXYCurveDrawManager`：工况下拉框、曲线下拉框（M/V/w/σ）、极值摘要表（`M_max`、`M_min`、`w_max`、`sigma_max` 及位置）、“导出 CSV...”按钮；
-- 极值用单点曲线符号标注（`setLineType(0)` + `setSymbol(1)`），标题/坐标轴用 `FITKXYPlotProperty`；
-- 异常通过 `FITKMessageError/Warning`（`FITKCompMessageWidget` 控制台）+ 控件内提示条输出中文提示，不崩溃；
-- 接入 `AppBeamBridge` 需要组长在 `plugin_core/` 侧加 4 个源文件并链接 `FITKPlotWindow`（含 Qwt），详细步骤见 `fastcae/README.md` 第 3 节。
+- 结果页调用 `python post_export/post_export.py --res <res.json> --outdir <dir>` 生成本目录约定二的全部文件；
+- 极值表由主窗口读取 `res.json` 的 `results[].extrema` 填充；“工况名称”行/工况下拉用 `req.json` 的 `id→name` 映射（未命名回退 `id`）；
+- `QSvgWidget` 按 `<case_id>_M.svg` / `_V.svg` / `_w.svg` / `_sigma.svg` 预览曲线；
+- “导出当前工况 CSV…”调用同一脚本加 `--case <case_id>` 生成 `<case_id>.csv`；
+- 另有 `-uismoke <dir>` 界面自动化冒烟与 `-nogui` 回归入口，详见 `plugin_core/README.md` 与 `docs/d3_interface_conventions.md`。
 
-> 验证状态如实说明：**Python 独立脚本与异常用例已在本机实测通过（31 个单元测试 + 异常演示全部通过）；`fastcae/` 的 C++ 代码本机未编译**（当前机器没有 `C:\Qt` 与 FastCAE 构建树，`Tools/Win64.zip` 为 LFS 指针缺少 Qwt 等第三方库），需在集成机按 `fastcae/README.md` 编译确认。
+**`fastcae/`（FITKPlotWindow 对接源码）定位为路线 B（后续可选）**：`Tools/Win64.zip` 经 LFS 恢复后 `FITKPlotWindow` 可单独编译，但 `GUIFrame`/`GUIWidget` 受已删除的 Radioss 组件引用阻断不可编译，D3 未把 `fastcae/` 接入 `AppBeamBridge`（代码保留，未做编译验证）。若后续切换到 `FITKPlotWindow`，接入步骤见 `fastcae/README.md` 第 3 节（在 `AppBeamBridge.pro` 引入 `post_export.pri`、链接 `FITKPlotWindow`/Qwt，并用 `FITKPostExportWidget::loadResult()` 替换 `QSvgWidget`）。
+
+> 验证状态如实说明：**Python 独立脚本、稳定调用、异常用例与主窗口数据口径核验均已实测（31 个单元测试 + 异常演示全部通过，证据见 `evidence/d3_r002/`、`evidence/d3_r003/`）；`fastcae/` 的 C++ 代码未编译、未接入主窗口**（当前本机没有 `C:\Qt` 与 FastCAE 构建树），属路线 B 储备。
 
 ## 6. D1 下午任务对照（王嘉程）
 
 | 任务卡要求 | 完成情况 |
 |---|---|
 | ① 用 `fixtures/res_simple_uniform.json` 写独立脚本：画 M(x)、V(x)、w(x) 并标注极值（M_max、w_max、sigma_max 及位置），导出 CSV（列 x,M,V,w,sigma） | `post_export.py`（标准库实现）已跑通，产出 `LC1.csv`、`LC1_M/V/w/sigma.svg`（额外画 σ(x) 便于核对 sigma_max）及摘要；每张图以及摘要都标注三类极值及位置。 |
-| ② 接 FastCAE 的 `FITKPlotWindow`（参考头文件与组件说明） | `fastcae/FITKPostExportWidget.*` + `FITKPostExportData.*` 已完成源码对接与接入文档；受本机环境限制未编译运行，待集成机验证。 |
+| ② 接 FastCAE 的 `FITKPlotWindow`（参考头文件与组件说明） | `fastcae/FITKPostExportWidget.*` + `FITKPostExportData.*` 已完成源码对接与接入文档；D3 按 R-001 改走路线 A（主窗口 `QSvgWidget` + `post_export.py` 输出），`fastcae/` 作为路线 B 可选保留，未编译接入主窗口。 |
 | ③ 3 个异常用例：结果文件缺失、JSON 损坏、ok=false 或数组长度不一致，中文提示且不崩溃 | `testcases/` 下 6 个用例文件 + `run_error_cases.py` 演示 + `tests/` 断言，全部通过。 |
 | 只改 `post_export/`，提交推送并发 PR | 改动仅位于 `post_export/`，提交到 `feat/post-plot` 并推送，PR 说明见提交记录。 |
 
 ## 7. 已知限制与后续
 
-- 独立入口不显示工况名称：`res.json` 不含 `cases[].name`，输出仅使用 `case_id`；如需显示工况名，由调用方用 `req.json` 的 `id→name` 映射（D3 主窗口，Issue #6）；`post_export.py` 暂不提供 `--req` 参数（评审问题 R-003，本次仅修正 README 表述使其与实现一致，不新增功能）。
-- `fastcae/` 未在真实 FastCAE 构建环境中编译；需组长在 `AppBeamBridge.pro` 补 `FITKPlotWindow` 依赖后验证（必要时按编译报错微调 include 路径/链接项）。
-- 独立脚本用 SVG 输出（不依赖 matplotlib），浏览器可直接打开；若后续需要 PNG，可在 FastCAE 侧用 `FITKXYPlotWindow::saveImage()` 导出，或另装绘图库生成。
+- 独立入口不显示工况名称：`res.json` 不含 `cases[].name`，输出仅使用 `case_id`；工况名由调用方用 `req.json` 的 `id→name` 映射显示（D3 主窗口已落地，未命名回退 `id`）；`post_export.py` 不提供 `--req` 参数（R-003 口径，不新增功能）。
+- `fastcae/` 保留为路线 B（`FITKPlotWindow`）可选对接源码，未编译、未接入主窗口；D3 主线走路线 A（原生 Qt + `QSvgWidget` + 本脚本输出）。
+- 独立脚本用 SVG 输出（不依赖 matplotlib），浏览器可直接打开；主窗口 `QSvgWidget` 直接加载 `<case_id>_{M,V,w,sigma}.svg`；若后续需要 PNG，可在路线 B 用 `FITKXYPlotWindow::saveImage()` 导出，或另装绘图库生成。
 - 配对代码评审：与 `ui_params/`（马法镇）互审；本次新增的契约外字段仅为内部推导的 `sigma_max_x`（未改契约、未改 `fixtures/`）。
+- 主窗口实机验证边界：本机（王嘉程）无 Qt/FastCAE 构建环境，主窗口 GUI 目视以 PR #25 的 `-uismoke` 证据为准；后处理侧的数据/调用口径核验见 `evidence/d3_r003/`。

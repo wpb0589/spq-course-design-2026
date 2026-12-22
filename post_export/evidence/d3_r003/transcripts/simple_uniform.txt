@@ -1,0 +1,19 @@
+# 路线 A 链路 · 预设 simple_uniform（LC1）
+$ python ui_params/req_cli.py --preset simple_uniform --out out/d3_r003/simple_uniform/req.json --report out/d3_r003/simple_uniform/req_report.json
+exit=0
+[OK] 已生成 C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\out\d3_r003\simple_uniform\req.json
+     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=11；method=analytic
+$ python model_solver/solve.py --in out/d3_r003/simple_uniform/req.json --out out/d3_r003/simple_uniform/res.json
+exit=0
+(stdout 为空)
+$ python post_export/post_export.py --res out/d3_r003/simple_uniform/res.json --outdir out/d3_r003/simple_uniform/post
+exit=0
+[完成] 工况 LC1：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=5.4253e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m
+[输出] 工况 LC1：已生成 6 个文件 -> out\d3_r003\simple_uniform\post
+----- post 目录 -----
+LC1.csv
+LC1_M.svg
+LC1_V.svg
+LC1_sigma.svg
+LC1_summary.txt
+LC1_w.svg

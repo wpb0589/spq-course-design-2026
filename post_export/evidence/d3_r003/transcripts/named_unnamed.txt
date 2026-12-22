@@ -1,0 +1,27 @@
+# 路线 A 链路 · ui_params/examples/d3_form_strings.json（含未命名 LC2）
+$ python ui_params/req_cli.py --spec ui_params/examples/d3_form_strings.json --out out/d3_r003/named_unnamed/req.json --report out/d3_r003/named_unnamed/req_report.json
+exit=0
+[OK] 已生成 C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\out\d3_r003\named_unnamed\req.json
+     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 2 个；n_points=21；method=beam_fem
+$ python model_solver/solve.py --in out/d3_r003/named_unnamed/req.json --out out/d3_r003/named_unnamed/res.json
+exit=0
+(stdout 为空)
+$ python post_export/post_export.py --res out/d3_r003/named_unnamed/res.json --outdir out/d3_r003/named_unnamed/post
+exit=0
+[完成] 工况 LC1：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=5.4253e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m
+[输出] 工况 LC1：已生成 6 个文件 -> out\d3_r003\named_unnamed\post
+[完成] 工况 LC2：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=4.3403e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m
+[输出] 工况 LC2：已生成 6 个文件 -> out\d3_r003\named_unnamed\post
+$ python post_export/post_export.py --res out/d3_r003/named_unnamed/res.json --outdir out/d3_r003/named_unnamed/export_lc2 --case LC2
+exit=0
+[完成] 工况 LC2：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=4.3403e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m
+[输出] 工况 LC2：已生成 6 个文件 -> out\d3_r003\named_unnamed\export_lc2
+----- export_lc2 目录（主窗口“导出 CSV”同路径）-----
+LC2.csv
+LC2_M.svg
+LC2_V.svg
+LC2_sigma.svg
+LC2_summary.txt
+LC2_w.svg
+----- case_map（report 与 --case-map 一致）-----
+{"LC1": "全跨均布", "LC2": "LC2"}

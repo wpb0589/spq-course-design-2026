@@ -1,0 +1,264 @@
+{
+  "simple_uniform": {
+    "report_ok": true,
+    "case_map_report": {
+      "LC1": "全跨均布"
+    },
+    "case_map_cli": {
+      "LC1": "全跨均布"
+    },
+    "cases": [
+      {
+        "case_id": "LC1",
+        "req_name": "全跨均布",
+        "table_header": "LC1 · 全跨均布",
+        "name_row": "全跨均布",
+        "combo_label": "LC1 · 全跨均布",
+        "expected_display_name": "全跨均布",
+        "ui_matches_case_map": true,
+        "csv_rows": 11,
+        "export_case": null,
+        "ok": true,
+        "extrema_9_keys_ok": true,
+        "svg": {
+          "M": {
+            "exists": true,
+            "valid_xml": true,
+            "width": "960",
+            "height": "540",
+            "viewBox": "0 0 960 540",
+            "no_script_or_image": true,
+            "has_key_extrema": true
+          },
+          "V": {
+            "exists": true,
+            "valid_xml": true,
+            "width": "960",
+            "height": "540",
+            "viewBox": "0 0 960 540",
+            "no_script_or_image": true,
+            "has_key_extrema": true
+          },
+          "w": {
+            "exists": true,
+            "valid_xml": true,
+            "width": "960",
+            "height": "540",
+            "viewBox": "0 0 960 540",
+            "no_script_or_image": true,
+            "has_key_extrema": true
+          },
+          "sigma": {
+            "exists": true,
+            "valid_xml": true,
+            "width": "960",
+            "height": "540",
+            "viewBox": "0 0 960 540",
+            "no_script_or_image": true,
+            "has_key_extrema": true
+          }
+        },
+        "csv_ok": true
+      }
+    ]
+  },
+  "cantilever_tip": {
+    "report_ok": true,
+    "case_map_report": {
+      "LC3": "自由端集中力"
+    },
+    "case_map_cli": {
+      "LC3": "自由端集中力"
+    },
+    "cases": [
+      {
+        "case_id": "LC3",
+        "req_name": "自由端集中力",
+        "table_header": "LC3 · 自由端集中力",
+        "name_row": "自由端集中力",
+        "combo_label": "LC3 · 自由端集中力",
+        "expected_display_name": "自由端集中力",
+        "ui_matches_case_map": true,
+        "csv_rows": 11,
+        "export_case": null,
+        "ok": true,
+        "extrema_9_keys_ok": true,
+        "svg": {
+          "M": {
+            "exists": true,
+            "valid_xml": true,
+            "width": "960",
+            "height": "540",
+            "viewBox": "0 0 960 540",
+            "no_script_or_image": true,
+            "has_key_extrema": true
+          },
+          "V": {
+            "exists": true,
+            "valid_xml": true,
+            "width": "960",
+            "height": "540",
+            "viewBox": "0 0 960 540",
+            "no_script_or_image": true,
+            "has_key_extrema": true
+          },
+          "w": {
+            "exists": true,
+            "valid_xml": true,
+            "width": "960",
+            "height": "540",
+            "viewBox": "0 0 960 540",
+            "no_script_or_image": true,
+            "has_key_extrema": true
+          },
+          "sigma": {
+            "exists": true,
+            "valid_xml": true,
+            "width": "960",
+            "height": "540",
+            "viewBox": "0 0 960 540",
+            "no_script_or_image": true,
+            "has_key_extrema": true
+          }
+        },
+        "csv_ok": true
+      }
+    ]
+  },
+  "named_unnamed": {
+    "report_ok": true,
+    "case_map_report": {
+      "LC1": "全跨均布",
+      "LC2": "LC2"
+    },
+    "case_map_cli": {
+      "LC1": "全跨均布",
+      "LC2": "LC2"
+    },
+    "cases": [
+      {
+        "case_id": "LC1",
+        "req_name": "全跨均布",
+        "table_header": "LC1 · 全跨均布",
+        "name_row": "全跨均布",
+        "combo_label": "LC1 · 全跨均布",
+        "expected_display_name": "全跨均布",
+        "ui_matches_case_map": true,
+        "csv_rows": 21,
+        "export_case": null,
+        "ok": true,
+        "extrema_9_keys_ok": true,
+        "svg": {
+          "M": {
+            "exists": true,
+            "valid_xml": true,
+            "width": "960",
+            "height": "540",
+            "viewBox": "0 0 960 540",
+            "no_script_or_image": true,
+            "has_key_extrema": true
+          },
+          "V": {
+            "exists": true,
+            "valid_xml": true,
+            "width": "960",
+            "height": "540",
+            "viewBox": "0 0 960 540",
+            "no_script_or_image": true,
+            "has_key_extrema": true
+          },
+          "w": {
+            "exists": true,
+            "valid_xml": true,
+            "width": "960",
+            "height": "540",
+            "viewBox": "0 0 960 540",
+            "no_script_or_image": true,
+            "has_key_extrema": true
+          },
+          "sigma": {
+            "exists": true,
+            "valid_xml": true,
+            "width": "960",
+            "height": "540",
+            "viewBox": "0 0 960 540",
+            "no_script_or_image": true,
+            "has_key_extrema": true
+          }
+        },
+        "csv_ok": true
+      },
+      {
+        "case_id": "LC2",
+        "req_name": "",
+        "table_header": "LC2",
+        "name_row": "LC2",
+        "combo_label": "LC2",
+        "expected_display_name": "LC2",
+        "ui_matches_case_map": true,
+        "csv_rows": 21,
+        "export_case": {
+          "dir": "out/d3_r003/named_unnamed/export_lc2",
+          "csv_exists": true,
+          "header": [
+            "x",
+            "M",
+            "V",
+            "w",
+            "sigma"
+          ],
+          "rows": 21,
+          "files": [
+            "LC2.csv",
+            "LC2_M.svg",
+            "LC2_V.svg",
+            "LC2_sigma.svg",
+            "LC2_summary.txt",
+            "LC2_w.svg"
+          ]
+        },
+        "ok": true,
+        "extrema_9_keys_ok": true,
+        "svg": {
+          "M": {
+            "exists": true,
+            "valid_xml": true,
+            "width": "960",
+            "height": "540",
+            "viewBox": "0 0 960 540",
+            "no_script_or_image": true,
+            "has_key_extrema": true
+          },
+          "V": {
+            "exists": true,
+            "valid_xml": true,
+            "width": "960",
+            "height": "540",
+            "viewBox": "0 0 960 540",
+            "no_script_or_image": true,
+            "has_key_extrema": true
+          },
+          "w": {
+            "exists": true,
+            "valid_xml": true,
+            "width": "960",
+            "height": "540",
+            "viewBox": "0 0 960 540",
+            "no_script_or_image": true,
+            "has_key_extrema": true
+          },
+          "sigma": {
+            "exists": true,
+            "valid_xml": true,
+            "width": "960",
+            "height": "540",
+            "viewBox": "0 0 960 540",
+            "no_script_or_image": true,
+            "has_key_extrema": true
+          }
+        },
+        "csv_ok": true
+      }
+    ]
+  }
+}
