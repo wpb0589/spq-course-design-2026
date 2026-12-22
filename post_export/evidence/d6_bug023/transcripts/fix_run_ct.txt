@@ -1,0 +1,8 @@
+$ python post_export/evidence/d5_sim_external_model_solver/run_ct.py
+==== CT-006~CT-010 checks: 97/97 passed ====
+  CT-006: 7/7
+  CT-007: 9/9
+  CT-008: 20/20
+  CT-009: 19/19
+  CT-010: 42/42
+saved ct_results.json; transcripts=88; outputs=88; inputs=85

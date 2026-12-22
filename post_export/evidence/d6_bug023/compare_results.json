@@ -1,0 +1,103 @@
+{
+  "before_main_chain": {
+    "summary_v_lines": [
+      "  V_max     = 5.000e+04 N     @ x = 0.00 m（采样点）",
+      "  V_min     = 0 N     @ x = 0.00 m（采样点）"
+    ],
+    "svg_v_annotations": [
+      "V_max = 5.000e+04 N  @ x = 0.00 m",
+      "V_min = 0 N  @ x = 0.00 m"
+    ],
+    "svg_y_ticks": [
+      "4.60e+4",
+      "4.80e+4",
+      "5.00e+4",
+      "5.20e+4",
+      "5.40e+4"
+    ]
+  },
+  "before_old_post_on_new_res": {
+    "summary_v_lines": [
+      "  V_max     = 5.000e+04 N     @ x = 0.00 m（采样点）",
+      "  V_min     = 0 N     @ x = 20.00 m（采样点）"
+    ],
+    "svg_v_annotations": [
+      "V_max = 5.000e+04 N  @ x = 0.00 m",
+      "V_min = 0 N  @ x = 20.00 m"
+    ],
+    "svg_y_ticks": [
+      "4.60e+4",
+      "4.80e+4",
+      "5.00e+4",
+      "5.20e+4",
+      "5.40e+4"
+    ]
+  },
+  "after_pr90_new_post": {
+    "summary_v_lines": [
+      "  V_max     = 5.000e+04 N     @ x = 0.00 m",
+      "  V_min     = 0 N     @ x = 20.00 m（突变另一侧约定值，README DC-03）"
+    ],
+    "svg_v_annotations": [
+      "V_max = 5.000e+04 N  @ x = 0.00 m",
+      "V_min = 0 N  @ x = 20.00 m（突变另一侧约定值，README DC-03）"
+    ],
+    "svg_y_ticks": [
+      "0",
+      "1.00e+4",
+      "2.00e+4",
+      "3.00e+4",
+      "4.00e+4",
+      "5.00e+4"
+    ]
+  },
+  "csv_sha256": {
+    "after_full": "741337b969937b3bab4f8b6ffd9a2c8b9da1445accdd7d5f5326719931eb38d9",
+    "after_case": "741337b969937b3bab4f8b6ffd9a2c8b9da1445accdd7d5f5326719931eb38d9",
+    "before_old_post_on_pr90_res": "741337b969937b3bab4f8b6ffd9a2c8b9da1445accdd7d5f5326719931eb38d9",
+    "before_main_chain": "741337b969937b3bab4f8b6ffd9a2c8b9da1445accdd7d5f5326719931eb38d9"
+  },
+  "res_extrema_old_solver": {
+    "M_max": 0.0,
+    "M_max_x": 20.0,
+    "M_min": -1000000.0,
+    "M_min_x": 0.0,
+    "V_max": 50000.0,
+    "V_min": 0.0,
+    "w_max": 0.347222222222,
+    "w_max_x": 20.0,
+    "sigma_max": 31249999.999999993
+  },
+  "res_extrema_pr90_solver": {
+    "M_max": 0.0,
+    "M_max_x": 20.0,
+    "M_min": -1000000.0,
+    "M_min_x": 0.0,
+    "V_max": 50000.0,
+    "V_min": 0.0,
+    "w_max": 0.347222222222,
+    "w_max_x": 20.0,
+    "sigma_max": 31249999.999999993,
+    "V_max_x": 0.0,
+    "V_min_x": 20.0
+  },
+  "arrays_identical_between_solvers": true,
+  "regression": {
+    "fix_branch_only": {
+      "post_export_tests": "42/42 OK",
+      "run_error_cases": "6/6 通过（演示结果：全部通过）",
+      "run_d5_regression": "93/93（post_export 42 / tests 60 / ui_params 66 / run_error_cases 6）",
+      "run_ct_d5_sim": "97/97（CT-006 7/7、CT-007 9/9、CT-008 20/20、CT-009 19/19、CT-010 42/42）"
+    },
+    "with_pr90_merged": {
+      "post_export_tests": "42/42 OK",
+      "model_solver_test_bug023": "3/3 OK",
+      "run_error_cases": "6/6 通过",
+      "run_d5_regression": "93/93（post_export 42 / tests 60 / ui_params 66 / run_error_cases 6）",
+      "run_ct_d5_sim": "97/97",
+      "bug023_verify_script": "9/9"
+    },
+    "fixtures_byte_identical_vs_before": true
+  },
+  "note": "before_main_chain = main@1828c8c 旧 solver + 旧 post_export（BUG-023 原始现象）；before_old_post_on_new_res = PR #90 新 solver res + 旧 post_export；after_pr90_new_post = PR #90 新 solver + 本 PR 新 post_export。CSV 四者 sha256 相同。"
+}

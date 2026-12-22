@@ -16,7 +16,7 @@ import math
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 ARRAY_FIELDS: Tuple[str, ...] = ("x", "M", "V", "w", "sigma")
 
@@ -73,6 +73,8 @@ class CaseData:
     sigma: List[float]
     extrema: Dict[str, float]
     meta: Dict[str, Any] = field(default_factory=dict)
+    # res.extrema 中显式给出（而非按采样点兜底）的可选位置字段：sigma_max_x / V_max_x / V_min_x
+    extrema_from_res: Set[str] = field(default_factory=set)
 
     @property
     def n_points(self) -> int:
@@ -129,6 +131,35 @@ class CaseData:
     @property
     def V_min_x(self) -> float:
         return self.extrema.get("V_min_x", self.x[min(range(len(self.V)), key=lambda i: self.V[i])])
+
+    @property
+    def V_max_x_from_res(self) -> bool:
+        """V_max 位置是否来自 res.extrema 的可选字段 V_max_x；False 表示按采样点兜底。"""
+        return "V_max_x" in self.extrema_from_res
+
+    @property
+    def V_min_x_from_res(self) -> bool:
+        """V_min 位置是否来自 res.extrema 的可选字段 V_min_x；False 表示按采样点兜底。"""
+        return "V_min_x" in self.extrema_from_res
+
+    @staticmethod
+    def _extreme_in_samples(value: float, seq_value: float) -> bool:
+        """extrema 的 V 极值是否能在采样序列（按左极限取值）中找到。
+
+        悬臂梁自由端集中力时 V 序列全段为左极限 +P，而 extrema.V_min=0 位于突变
+        另一侧（自由端外侧 x=L，约定口径见 model_solver/README.md DC-03），
+        采样序列无法体现该值，此时返回 False，由摘要/SVG 标注为“突变另一侧约定值”。
+        """
+        scale = max(1.0, abs(value), abs(seq_value))
+        return abs(value - seq_value) <= 1e-9 * scale
+
+    @property
+    def V_max_in_samples(self) -> bool:
+        return self._extreme_in_samples(self.V_max, max(self.V))
+
+    @property
+    def V_min_in_samples(self) -> bool:
+        return self._extreme_in_samples(self.V_min, min(self.V))
 
 
 @dataclass
@@ -252,11 +283,16 @@ def _build_extrema(
     V: List[float],
     w: List[float],
     sigma: List[float],
-) -> Tuple[Dict[str, float], List[str]]:
-    """优先采用契约给出的精确 extrema，缺失字段按采样点兜底并给出警告。"""
+) -> Tuple[Dict[str, float], List[str], Set[str]]:
+    """优先采用契约给出的精确 extrema，缺失字段按采样点兜底并给出警告。
+
+    返回 (extrema, warnings, provided)：provided 为 raw extrema 中显式给出的
+    可选位置字段集合（sigma_max_x / V_max_x / V_min_x）。
+    """
     derived = _derive_extrema(x, M, V, w, sigma)
     warnings: List[str] = []
     extrema: Dict[str, float] = dict(derived)
+    provided: Set[str] = set()
     if isinstance(raw_extrema, dict):
         missing: List[str] = []
         for key in EXTREMA_KEYS:
@@ -265,18 +301,19 @@ def _build_extrema(
                 extrema[key] = float(value)
             else:
                 missing.append(key)
-        # 可选扩展字段：若后续契约补充 sigma_max_x 则直接使用
+        # 可选扩展字段：sigma_max_x（后续契约）与 V_max_x / V_min_x（D6 BUG-023 只增扩展）
         for key in ("sigma_max_x", "V_max_x", "V_min_x"):
             value = raw_extrema.get(key)
             if _is_number(value):
                 extrema[key] = float(value)
+                provided.add(key)
         if missing:
             warnings.append(
                 "extrema 缺少或包含非法字段（{}），已按采样点重新计算。".format("、".join(missing))
             )
     else:
         warnings.append("缺少 extrema 字段，已按采样点重新计算极值。")
-    return extrema, warnings
+    return extrema, warnings, provided
 
 
 def _validate_arrays(raw: Dict[str, Any], case_id: str) -> Dict[str, List[float]]:
@@ -380,7 +417,7 @@ def _parse_case(raw: Any, index: int) -> Tuple[Optional[CaseData], List[str]]:
 
     try:
         arrays = _validate_arrays(raw, case_id)
-        extrema, ext_warnings = _build_extrema(
+        extrema, ext_warnings, ext_provided = _build_extrema(
             raw.get("extrema"),
             arrays["x"],
             arrays["M"],
@@ -409,6 +446,7 @@ def _parse_case(raw: Any, index: int) -> Tuple[Optional[CaseData], List[str]]:
         sigma=arrays["sigma"],
         extrema=extrema,
         meta=meta,
+        extrema_from_res=ext_provided,
     )
     return case, warnings
 

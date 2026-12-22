@@ -594,5 +594,123 @@ class TestCommandLine(unittest.TestCase):
             self.assertIn("结果文件不存在", proc.stderr)
 
 
+class TestBug023VExtremaAnnotation(unittest.TestCase):
+    """D6 BUG-023（#86）：悬臂自由端集中力 V 极值位置与取值口径一致。
+
+    - res.extrema 给出可选 V_max_x / V_min_x 时，摘要/SVG 采用该位置；
+      采样序列无法体现的极值（V_min=0 位于自由端外侧）注明“突变另一侧约定值，README DC-03”；
+    - 旧 res.json（无 V 位置字段）不再把 V_min=0 错标到采样点 x[argmin(V)]=0.00 m；
+    - CSV 仅由 x/M/V/w/sigma 数组决定，本修复不改动 CSV 与曲线数据。
+    """
+
+    @staticmethod
+    def _cantilever_tip_payload(with_v_positions=True, with_extrema=True):
+        L, b, h, E = 20.0, 0.3, 0.8, 3.0e10
+        EI = E * b * h ** 3 / 12.0
+        W = b * h ** 2 / 6.0
+        xs = [float(i * 2) for i in range(11)]
+        P = 50000.0
+        V = [P] * 11                       # 左极限口径：采样序列全段 +P
+        M = [-P * (L - xi) for xi in xs]   # 固端 -P·L → 自由端 0
+        w = [P * xi * xi * (3.0 * L - xi) / (6.0 * EI) for xi in xs]
+        sigma = [mi / W for mi in M]
+        extrema = {
+            "M_max": 0.0, "M_max_x": L,
+            "M_min": -P * L, "M_min_x": 0.0,
+            "V_max": P, "V_min": 0.0,
+            "w_max": P * L ** 3 / (3.0 * EI), "w_max_x": L,
+            "sigma_max": P * L / W,
+        }
+        if with_v_positions:
+            extrema["V_max_x"] = 0.0
+            extrema["V_min_x"] = L
+        result = {"case_id": "LC3", "ok": True, "x": xs, "M": M, "V": V, "w": w, "sigma": sigma,
+                  "meta": {"solver": "beam-fem-eb2-v1", "n_points": 11, "warnings": []}}
+        if with_extrema:
+            result["extrema"] = extrema
+        return {
+            "schema_version": "1.0", "ok": True,
+            "bridge": {"type": "cantilever", "L": L, "b": b, "h": h, "E": E, "nu": 0.2},
+            "results": [result],
+            "meta": {"generated_by": "model_solver/solve.py", "contract_version": "1.0"},
+        }
+
+    def test_v_min_position_from_res_annotated_as_convention(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = _write_json(Path(tmp), "cantilever_fixed.json", self._cantilever_tip_payload(with_v_positions=True))
+            out = Path(tmp) / "out"
+            self.assertEqual(run_export(src, out, stream=io.StringIO(), err_stream=io.StringIO()), 0)
+            summary = (out / "LC3_summary.txt").read_text(encoding="utf-8")
+            self.assertIn("V_min     = 0 N     @ x = 20.00 m（突变另一侧约定值，README DC-03）", summary)
+            self.assertIn("V_max     = 5.000e+04 N     @ x = 0.00 m\n", summary)
+            self.assertNotIn("V_max     = 5.000e+04 N     @ x = 0.00 m（采样点）", summary)
+            v_lines = [ln for ln in summary.splitlines() if ln.strip().startswith("V_")]
+            self.assertEqual(len(v_lines), 2)
+            self.assertFalse(any("（采样点）" in ln for ln in v_lines), msg=v_lines)
+
+            v_svg = (out / "LC3_V.svg").read_text(encoding="utf-8")
+            ET.fromstring(v_svg)
+            self.assertIn("V_min = 0 N  @ x = 20.00 m（突变另一侧约定值，README DC-03）", v_svg)
+            self.assertIn("V_max = 5.000e+04 N  @ x = 0.00 m", v_svg)
+            self.assertIn(">0</text>", v_svg)  # 纵轴纳入突变另一侧 V_min=0，标点落在真实数值处
+
+            rows = list(csv.reader((out / "LC3.csv").read_text(encoding="utf-8").splitlines()))
+            self.assertEqual(rows[0], ["x", "M", "V", "w", "sigma"])
+            self.assertEqual(len(rows) - 1, 11)
+            self.assertTrue(all(row[2] == "50000.0" or float(row[2]) == 50000.0 for row in rows[1:]))
+
+    def test_legacy_res_without_v_positions_does_not_mislabel_sample_point(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = _write_json(Path(tmp), "cantilever_legacy.json", self._cantilever_tip_payload(with_v_positions=False))
+            out = Path(tmp) / "out"
+            self.assertEqual(run_export(src, out, stream=io.StringIO(), err_stream=io.StringIO()), 0)
+            summary = (out / "LC3_summary.txt").read_text(encoding="utf-8")
+            self.assertIn("V_min     = 0 N     @ 位置未提供（突变另一侧约定值，README DC-03）", summary)
+            self.assertNotIn("V_min     = 0 N     @ x = 0.00 m", summary)
+            # 旧 res.json 下 V_max 仍在采样序列中且无位置字段：保留“（采样点）”兜底
+            self.assertIn("V_max     = 5.000e+04 N     @ x = 0.00 m（采样点）", summary)
+            v_svg = (out / "LC3_V.svg").read_text(encoding="utf-8")
+            ET.fromstring(v_svg)
+            self.assertIn("V_min = 0 N（突变另一侧约定值，README DC-03；位置未提供）", v_svg)
+            self.assertIn(">0</text>", v_svg)
+
+    def test_in_sequence_v_positions_from_res_drop_sample_suffix(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = _fixture_data()
+            data["results"][0]["extrema"]["V_max_x"] = 0.0
+            data["results"][0]["extrema"]["V_min_x"] = 20.0
+            src = _write_json(Path(tmp), "uniform_with_vpos.json", data)
+            out = Path(tmp) / "out"
+            self.assertEqual(run_export(src, out, stream=io.StringIO(), err_stream=io.StringIO()), 0)
+            summary = (out / "LC1_summary.txt").read_text(encoding="utf-8")
+            self.assertIn("V_max     = 1.000e+05 N     @ x = 0.00 m\n", summary)
+            self.assertIn("V_min     = -1.000e+05 N     @ x = 20.00 m\n", summary)
+            self.assertNotIn("V_max     = 1.000e+05 N     @ x = 0.00 m（采样点）", summary)
+            v_svg = (out / "LC1_V.svg").read_text(encoding="utf-8")
+            self.assertNotIn("突变另一侧", v_svg)
+            self.assertIn("V_max = 1.000e+05 N  @ x = 0.00 m", v_svg)
+            # CSV 不受位置扩展字段影响（与纯 fixture 输出逐字节一致）
+            base_out = Path(tmp) / "base"
+            self.assertEqual(run_export(FIXTURE, base_out, stream=io.StringIO(), err_stream=io.StringIO()), 0)
+            self.assertEqual((out / "LC1.csv").read_bytes(), (base_out / "LC1.csv").read_bytes())
+
+    def test_csv_identical_with_and_without_v_extensions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src_fix = _write_json(Path(tmp), "fix.json", self._cantilever_tip_payload(with_v_positions=True))
+            src_old = _write_json(Path(tmp), "old.json", self._cantilever_tip_payload(with_v_positions=False))
+            out_fix, out_old = Path(tmp) / "fix", Path(tmp) / "old"
+            self.assertEqual(run_export(src_fix, out_fix, stream=io.StringIO(), err_stream=io.StringIO()), 0)
+            self.assertEqual(run_export(src_old, out_old, stream=io.StringIO(), err_stream=io.StringIO()), 0)
+            self.assertEqual((out_fix / "LC3.csv").read_bytes(), (out_old / "LC3.csv").read_bytes())
+            # 缺失 extrema 时按采样点兜底：V 极值退化为序列极值（50000），不再出现约定口径标注
+            src_none = _write_json(Path(tmp), "none.json", self._cantilever_tip_payload(with_v_positions=False, with_extrema=False))
+            out_none = Path(tmp) / "none"
+            self.assertEqual(run_export(src_none, out_none, stream=io.StringIO(), err_stream=io.StringIO()), 0)
+            summary = (out_none / "LC3_summary.txt").read_text(encoding="utf-8")
+            self.assertIn("V_max     = 5.000e+04 N     @ x = 0.00 m（采样点）", summary)
+            self.assertNotIn("突变另一侧", summary)
+            self.assertEqual((out_none / "LC3.csv").read_bytes(), (out_fix / "LC3.csv").read_bytes())
+
+
 if __name__ == "__main__":
     unittest.main()

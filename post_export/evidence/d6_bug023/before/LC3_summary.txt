@@ -1,0 +1,21 @@
+工况 LC3 结果摘要
+====================================
+来源文件：out\d6\res_chain.json
+梁型：悬臂梁（cantilever），L = 20.00 m，b = 0.30 m，h = 0.80 m
+采样点数：11
+
+极值（按 docs/data_contract.md v1.0，位置单位 m）：
+  M_max     = 0 N·m   @ x = 20.00 m
+  M_min     = -1.000e+06 N·m   @ x = 0.00 m
+  V_max     = 5.000e+04 N     @ x = 0.00 m（采样点）
+  V_min     = 0 N     @ x = 0.00 m（采样点）
+  w_max     = 3.472e-01 m     @ x = 20.00 m
+  sigma_max = 3.125e+07 Pa    @ x = 0.00 m（采样点）
+
+导出文件：
+  CSV 列：x,M,V,w,sigma
+  - LC3.csv
+  - LC3_M.svg
+  - LC3_V.svg
+  - LC3_w.svg
+  - LC3_sigma.svg
