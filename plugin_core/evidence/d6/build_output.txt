@@ -1,0 +1,17 @@
+
+=== Building FITK_Kernel\FITKCore\FITKCore.vcxproj ===
+
+  FITKCore.vcxproj -> D:\FastCAE\build_AppBeamBridge\output\bin\FITKCore.dll
+
+=== Building FITK_Kernel\FITKAppFramework\FITKAppFramework.vcxproj ===
+
+  FITKAppFramework.vcxproj -> D:\FastCAE\build_AppBeamBridge\output\bin\FITKAppFramework.dll
+
+=== Building AppBeamBridge\AppBeamBridge.vcxproj ===
+
+  BeamBridgeMainWindow.cpp
+  AppBeamBridge.vcxproj -> D:\FastCAE\build_AppBeamBridge\output\bin\AppBeamBridge.exe
+
+=== Deploying Qt runtime ===
+
+[OK] D:\FastCAE\build_AppBeamBridge\output\bin\AppBeamBridge.exe
