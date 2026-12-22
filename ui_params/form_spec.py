@@ -1,8 +1,12 @@
 # -*- coding: utf-8 -*-
-"""参数 / 工况表单的字段清单与选项定义（界面、文档、测试共用的单一来源）。
+"""参数 / 工况表单的字段清单与选项定义（界面、文档、测试、校验共用的单一来源）。
 
 单位与取值约束全部来自 docs/data_contract.md v1.0：
 长度 m、力 N、线荷载 N/m、弹性模量 Pa；x 从梁左端起算。
+
+`validator.py` 的枚举/边界常量（桥型、工况类型、求解方法、id 长度、n_points 与
+nu 范围、默认求解方法）均由本模块派生，不另行硬编码；修改本文件即同时作用于
+`--form-spec` 元数据与校验规则（由 `TestFormSpecValidatorSingleSource` 锁定）。
 """
 from __future__ import annotations
 
