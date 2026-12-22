@@ -3,7 +3,7 @@
 用途：D5 与其他小组交叉执行测试用例时按本清单执行并填写，一物一号（CT-xxx / BUG-xxx / R-xxx），
 执行记录作为 `03 软件测试报告` 与 `04 软件质量改进报告` 的数据来源。
 
-- 当前版本：**v2（D3 准备稿，2026-12-22）**：补全对接口令、执行步骤、环境要求、功能类用例 CT-020~CT-024、BUG-xxx 登记表（BUG-002 起）与沟通记录表；`【待填】` 项在实际沟通/执行后回填，**不得预填或编造**。
+- 当前版本：**v3（D3 接口约定 v1.0 对齐，2026-12-22）**：在 v2（对接口令、执行步骤、环境要求、功能类用例 CT-020~CT-024、BUG-xxx 登记表与沟通记录表）基础上，按 `docs/d3_interface_conventions.md` v1.0 补 CT-025~CT-027（`--form-spec`、`--spec/--out/--report` + `--case-map`、`post_export --case` 只按 `case_id` 命名）；`【待填】` 项在实际沟通/执行后回填，**不得预填或编造**。
 - 被测对象：第 08 组《梁桥受力分析软件》V1.0（`v1.0` tag）的求解 CLI、参数校验/生成 CLI 与后处理导出 CLI。
 
 ## 1. 基本信息
@@ -16,8 +16,8 @@
 | 测试日期 / 时段 | 【待填】 |
 | 被测版本 | `v1.0`（git tag `v1.0`，提交号【待 tag 后回填】） |
 | 被测仓库 | <https://github.com/wpb0589/spq-course-design-2026> |
-| 契约版本 | `docs/data_contract.md` v1.0 |
-| 预计用时 | 25~35 分钟（克隆 + 自检 2 分钟，CT-001~CT-024 约 20 分钟，回填 5 分钟） |
+| 契约版本 | `docs/data_contract.md` v1.0；D3 接口约定 `docs/d3_interface_conventions.md` v1.0（表单/`post_export` 输出/`solve.py` 调用） |
+| 预计用时 | 28~38 分钟（克隆 + 自检 2 分钟，CT-001~CT-027 约 22 分钟，回填 5 分钟） |
 
 ## 2. 对接口令（沟通话术与状态同步）
 
@@ -26,17 +26,17 @@
 
 | 步骤 | 谁发 | 口令（可直接复制） | 对方/后续动作 |
 |---|---|---|---|
-| ① 发起对接 | 杨喆 | 「@___ 同学你好，我是第 08 组杨喆（测试）。按课程要求 D5 要做一次组间交叉测试：我们出一份 24 条用例的清单（`tests/cross_test_checklist.md`），你方用 25~35 分钟按清单跑一遍并回填“实测/结论”两列即可，不需要读我们代码、不需要装 FastCAE，只要 Python。方便的话请回我：可参与日期 + 具体时间段 + 执行人姓名，我按你的时间把 tag 和命令发你。」 | 对方回复时间与执行人 |
+| ① 发起对接 | 杨喆 | 「@___ 同学你好，我是第 08 组杨喆（测试）。按课程要求 D5 要做一次组间交叉测试：我们出一份 27 条用例的清单（`tests/cross_test_checklist.md`），你方用 28~38 分钟按清单跑一遍并回填“实测/结论”两列即可，不需要读我们代码、不需要装 FastCAE，只要 Python。方便的话请回我：可参与日期 + 具体时间段 + 执行人姓名，我按你的时间把 tag 和命令发你。」 | 对方回复时间与执行人 |
 | ② 确认时间 | 对方 | 「收到，我们组 ___ 可在 X 月 X 日 HH:MM–HH:MM 参与，执行人 ___，环境 Python 3.x / Windows（或 Linux）。」 | 杨喆登记第 8 节并回复确认 |
 | ③ 群内同步 | 杨喆 | 「【D5 交叉测试对接】对接小组：第 __ 组；对接人：___；约定时间：X 月 X 日 HH:MM；执行人：___；方式：群/私聊。到点发清单与命令。」 | 群内留痕 |
-| ④ 发令开始 | 杨喆 | 「交叉测试开始：仓库 https://github.com/wpb0589/spq-course-design-2026 ，`git checkout v1.0`（提交号 ______），清单见 `tests/cross_test_checklist.md` 第 4 节；按 CT-001~CT-024 逐条执行，把“实测（退出码/关键输出）”和“结论 P/F/阻塞”回填，异常按第 6 节登记 BUG-xxx 并回传，辛苦！」 | 对方执行并回填 |
+| ④ 发令开始 | 杨喆 | 「交叉测试开始：仓库 https://github.com/wpb0589/spq-course-design-2026 ，`git checkout v1.0`（提交号 ______），清单见 `tests/cross_test_checklist.md` 第 4 节；按 CT-001~CT-027 逐条执行，把“实测（退出码/关键输出）”和“结论 P/F/阻塞”回填，异常按第 6 节登记 BUG-xxx 并回传，辛苦！」 | 对方执行并回填 |
 | ⑤ 收尾确认 | 杨喆 | 「交叉测试收尾：CT 共 __ 条，通过 __ / 失败 __ / 阻塞 __，新登记缺陷 __ 条（BUG-xxx），结论见清单第 7 节；感谢 ___ 同学配合，回执已归档 `tests/evidence/`。」 | 杨喆提交证据并关闭 Issue |
 
 **回执格式（对方回传时照抄）**：
 
 ```text
 【交叉测试回执】小组：第 __ 组；执行人：___；时间：X 月 X 日 HH:MM–HH:MM；版本：v1.0 @ ______
-用例：共 24 条，P __ / F __ / 阻塞 __；新缺陷：BUG-___（简述）；附件：回填后的 cross_test_checklist.md 或终端输出
+用例：共 27 条，P __ / F __ / 阻塞 __；新缺陷：BUG-___（简述）；附件：回填后的 cross_test_checklist.md 或终端输出
 ```
 
 ## 3. 环境要求
@@ -48,7 +48,7 @@
 | 操作系统 | Windows 10/11 或 Linux / macOS 均可 | 命令以 Windows 写法给出，Linux 把 `python` 换成 `python3` |
 | Git | 能克隆 public 仓库即可（也可由杨喆发 zip） | `git --version`；`git clone --branch v1.0 --depth 1 https://github.com/wpb0589/spq-course-design-2026.git` |
 | 网络 | 仅克隆/拉取时需访问 github.com | 仓库约 1 MB |
-| 界面环境 | **不需要** FastCAE / Qt / VS；CT-001~CT-024 全部为无界面 CLI | 主窗口 GUI 集成（R-002）属组内集成项，不在组间清单内；若对方已构建 `AppBeamBridge.exe`，可加测 `-nogui` 回归（备注说明） |
+| 界面环境 | **不需要** FastCAE / Qt / VS；CT-001~CT-027 全部为无界面 CLI | 主窗口 GUI 集成（R-002）属组内集成项，不在组间清单内；若对方已构建 `AppBeamBridge.exe`，可加测 `-nogui` 回归（备注说明） |
 | 磁盘 / 权限 | 仓库所在目录可写（输出写到 `out/`） | `out/` 已加入 `.gitignore` |
 | 基线自检 | 自动化用例 **53 条全部通过**（约 10 秒） | `python -m unittest discover -s tests` → `Ran 53 tests … OK` |
 | 冒烟自检 | fixtures 求解退出码 0 | `python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/res.json` |
@@ -72,7 +72,7 @@
    ```
    期望：`Ran 53 tests … OK`。若失败，记录完整输出并标“阻塞”，联系杨喆。
 3. **冒烟**：`python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/res.json` → 退出码 0，`out/res.json` 顶层 `"ok": true`。
-4. **逐条执行 CT-001~CT-024**（约 20 分钟）
+4. **逐条执行 CT-001~CT-027**（约 22 分钟）
    - 每条按“输入要点”构造 `req.json`（可复制 `fixtures/` 或第 5 节“输入/命令”列给出的现成命令），在仓库根目录执行。
    - 记录到“实测（退出码/关键输出）”列：退出码、`error.code` 或 `extrema` 里的关键数值；不用贴全部数组。
    - 在“结论”列填 `P`（通过）/ `F`（失败）/ `阻塞`，`F` 时在“缺陷编号”列填 `BUG-xxx`。
@@ -87,7 +87,8 @@
 ## 5. CT-xxx 记录表
 
 > 编号规则：CT-xxx（Cross-Test）。期望值一律取自独立 oracle（`tests/oracle.py` 闭式解）或 `docs/data_contract.md`，不得用求解器自身输出当期望。
-> 类型配比：数值正确性 12、边界值 6、异常 4、接口与集成 3、性能 1、功能 5，共 24 条（CT-001~CT-024）。
+> 类型配比：数值正确性 12、边界值 6、异常 4、接口与集成 3、性能 1、功能 8，共 27 条（CT-001~CT-027）。
+> 接口口径以 `docs/d3_interface_conventions.md` v1.0 为准；命令模板与字段约束可从 `python ui_params/req_cli.py --form-spec` 直接读取。
 
 | 用例编号 | 对应本组用例 | 类型 | 输入要点 | 期望（oracle/契约） | 输入/命令（仓库根目录执行） | 实测（退出码/关键输出） | 结论(P/F/阻塞) | 缺陷编号 | 备注 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -110,11 +111,14 @@
 | CT-017 | TC-045/TC-047 | 数值正确性 | beam_fem 的 meta.error / convergence | 误差字段齐全，收敛阶 p≈4 | 看 CT-016 输出 `meta.error`、`meta.convergence` | 【待填】 | 【待填】 | — | 探针 401 点；2/4/8/16/32/64 单元 |
 | CT-018 | TC-044/TC-046 | 接口/集成 | beam_fem 与 analytic 一致性、异常语义 | 数组一致 ≤1e-4；错误码与退出码不变 | 同输入分别 analytic/beam_fem 各跑一次；再跑 beam_fem+continuous | 【待填】 | 【待填】 | — | — |
 | CT-019 | TC-004 | 接口/集成 | 输出目录不可写 | 退出码 3，stderr 有可读原因 | `python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/no_such_dir/res.json` | 【待填】 | 【待填】 | — | 目录 `out/no_such_dir` 不存在 |
-| CT-020 | 功能-1 | 功能 | 参数/工况→req.json（CLI） | 退出码 0，生成合法 req.json | `python ui_params/req_cli.py --preset combo --out out/ct020_req.json`，再 `--check out/ct020_req.json` | 【待填】 | 【待填】 | — | 期望两个工况均通过校验 |
+| CT-020 | 功能-1 | 功能 | 参数/工况→req.json（CLI） | 退出码 0，生成合法 req.json | `python ui_params/req_cli.py --preset combo --out out/ct020_req.json`，再 `--check out/ct020_req.json` | 【待填】 | 【待填】 | — | combo 预设 4 个工况（LC1~LC4）均应通过校验 |
 | CT-021 | 功能-2 | 功能 | 读取 res.json 输出极值与图表 | 退出码 0，生成 CSV+SVG+摘要，极值正确 | `python post_export/post_export.py --res fixtures/res_simple_uniform.json --outdir out/ct021` | 【待填】 | 【待填】 | — | 期望 M_max=5.000e+05、w_max=5.425e-02、sigma_max=1.562e+07 |
 | CT-022 | 功能-3 | 功能 | CSV 导出列与行数 | 列 `x,M,V,w,sigma`，11 条数据行 | 打开 `out/ct021/LC1.csv` | 【待填】 | 【待填】 | — | 表头 1 行 + 数据 11 行 = 12 行 |
 | CT-023 | 功能-4 | 功能 | 后处理异常用例（坏 JSON/ok=false/数组不等长等） | 中文提示、不崩溃、不产出非法文件 | `python post_export/run_error_cases.py` | 【待填】 | 【待填】 | — | 期望末行“演示结果：全部通过” |
 | CT-024 | 功能-5 | 功能 | 非法表单拦截 | 退出码 2，中文逐项错误，不写 req.json | `python ui_params/req_cli.py --spec ui_params/examples/invalid_multi_errors.json --out out/ct024_req.json` | 【待填】 | 【待填】 | — | `out/ct024_req.json` 不应存在 |
+| CT-025 | D3 约定一 | 接口/集成 | `--form-spec` 机器可读表单元数据 | 退出码 0，stdout 为合法 UTF-8 JSON，键齐全且约束与契约一致 | `python ui_params/req_cli.py --form-spec > out/ct025_form_spec.json` | 【待填】 | 【待填】 | — | 期望含 `bridge_types`(3)/`bridge_fields`(5)/`case_kinds`(2)/`solver_methods`(2)/`solver_limits`(5~10001,默认101)/`numeric_limits`(id 1~16, 0≤nu<0.5) |
+| CT-026 | D3 约定一 | 功能 | 表单 raw JSON→req.json + 结构化 report + 显示名映射 | 退出码 0，`--report` 写出 `ok/issues/summary/cases/case_map`，`--case-map` 中无 name 的工况回退为 id | `python ui_params/req_cli.py --spec ui_params/examples/d3_form_strings.json --out out/ct026_req.json --report out/ct026_report.json`，再 `python ui_params/req_cli.py --case-map out/ct026_req.json` | 【待填】 | 【待填】 | — | 期望 `ok=true`、`issues=[]`、`case_map` 中 LC1→全跨均布、LC2→LC2（无 name 回退 id）；数值字符串 `"20"`/`"3e10"` 按约定接受 |
+| CT-027 | D3 约定二 | 接口/集成 | `post_export --case` 单工况导出、文件名只用 `case_id` | 退出码 0，仅生成指定工况的 `<case_id>.csv`、`<case_id>_{M,V,w,sigma}.svg`、`<case_id>_summary.txt` | `python post_export/post_export.py --res fixtures/res_simple_uniform.json --outdir out/ct027 --case LC1` | 【待填】 | 【待填】 | — | 期望 `out/ct027` 只有 `LC1.csv`、`LC1_{M,V,w,sigma}.svg`、`LC1_summary.txt` 共 6 个文件，无其他工况文件 |
 
 ## 6. BUG-xxx 登记表（缺陷编号与 03/04 报告一致）
 
@@ -160,3 +164,4 @@
 |---|---|---|---|
 | v1 | 2026-12-21 | 杨喆 | 初版模板：CT-001~CT-019、BUG-001 登记、结论表 |
 | v2 | 2026-12-22 | 杨喆 | D3 准备：补对接口令（第 2 节）、执行步骤（第 4 节）、环境要求（第 3 节）、功能类 CT-020~CT-024、BUG-002~BUG-004 登记、沟通与执行记录表（第 8 节） |
+| v3 | 2026-12-22 | 杨喆 | 对齐 `docs/d3_interface_conventions.md` v1.0（main 21107f2）：新增 CT-025（`--form-spec`）、CT-026（`--spec/--out/--report` + `--case-map`）、CT-027（`post_export --case` 命名只用 `case_id`），合计 27 条；修正 CT-020 备注为 combo 预设 4 个工况 |
