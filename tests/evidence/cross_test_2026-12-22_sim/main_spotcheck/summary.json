@@ -1,0 +1,125 @@
+{
+ "CT-001": {
+  "ct": "CT-001",
+  "role": "马法镇",
+  "verdict": "P",
+  "note": "5 步退出码 [0, 0, 0, 0, 0]；extrema M_max=500000.0、w_max=0.054253472222；6 文件；与记录一致",
+  "data": {
+   "rcs": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "extrema": {
+    "M_max": 500000.0,
+    "M_min": 0.0,
+    "V_max": 100000.0,
+    "V_min": -100000.0,
+    "w_max": 0.054253472222,
+    "sigma_max": 15624999.999999996
+   },
+   "ok": true,
+   "n_points": 11,
+   "post_files": [
+    "LC1.csv",
+    "LC1_M.svg",
+    "LC1_V.svg",
+    "LC1_sigma.svg",
+    "LC1_summary.txt",
+    "LC1_w.svg"
+   ],
+   "csv_bom": false,
+   "csv_crlf": true,
+   "csv_header": "x,M,V,w,sigma",
+   "closed_form": {
+    "M_max": 500000.0,
+    "w_max": 0.0542534722222222
+   },
+   "rel_err": {
+    "M_max": 0.0,
+    "w_max": 4.0956678049042254e-12
+   }
+  },
+  "log": "logs/CT-001.txt"
+ },
+ "CT-006": {
+  "ct": "CT-006",
+  "role": "王嘉程",
+  "verdict": "P",
+  "note": "两 fixtures 退出码 [0, 0]；res 与 fixtures 逐字段一致（忽略 meta）：[True, True]",
+  "data": {
+   "rcs": [
+    0,
+    0
+   ],
+   "fixtures_match_ignoring_meta": [
+    true,
+    true
+   ],
+   "meta_solver": null,
+   "keys": [
+    "bridge",
+    "meta",
+    "ok",
+    "results",
+    "schema_version"
+   ]
+  },
+  "log": "logs/CT-006.txt"
+ },
+ "CT-011": {
+  "ct": "CT-011",
+  "role": "黄训涛",
+  "verdict": "P",
+  "note": "rc=0；6 文件齐全；CSV 无 BOM/CRLF、表头 x,M,V,w,sigma",
+  "data": {
+   "rc": 0,
+   "files": [
+    "LC1.csv",
+    "LC1_M.svg",
+    "LC1_V.svg",
+    "LC1_sigma.svg",
+    "LC1_summary.txt",
+    "LC1_w.svg"
+   ],
+   "csv_bom": false,
+   "csv_crlf": true,
+   "csv_header": "x,M,V,w,sigma",
+   "svg_has_extrema_label": true,
+   "summary_head": [
+    "工况 LC1 结果摘要",
+    "====================================",
+    "来源文件：fixtures\\res_simple_uniform.json",
+    "梁型：简支梁（simply_supported），L = 20.00 m，b = 0.30 m，h = 0.80 m",
+    "采样点数：11",
+    ""
+   ]
+  },
+  "log": "logs/CT-011.txt"
+ },
+ "CT-016": {
+  "ct": "CT-016",
+  "role": "王鹏博",
+  "verdict": "P",
+  "note": "rc=0/0；report.ok=True；n_points=21（int）；字符串数值已规范化为数值",
+  "data": {
+   "rcs": [
+    0,
+    0
+   ],
+   "report_ok": true,
+   "report_issues": [],
+   "n_points": 21,
+   "n_points_type": "int",
+   "method": "analytic",
+   "L_type": "float",
+   "cases": [
+    "LC1",
+    "LC2"
+   ]
+  },
+  "log": "logs/CT-016.txt"
+ }
+}

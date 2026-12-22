@@ -17,9 +17,9 @@
 | `evidence/v1.0_baseline.md` | V1.0 测试基线记录：全量测试数（tests 53 / ui_params 60 / post_export 31）、批量耗时、V-001~V-003 误差与缺陷状态 |
 | `evidence/d5_main_report.md` / `.json` | D5 集中测试基线报告（`main` + R-033 修复后在 `test/d5-baseline` 生成）：tests 60 / ui_params 66 / post_export 38 = 164 条全过、V-001~V-003 误差与批量耗时（D5 实测取数） |
 | `evidence/d5_baseline.md` | D5 基线记录：V1.0 复核（与 D3 证据逐项一致）+ main 全量回归 + 理论算例结果 + 与 D4 差异说明 |
-| `evidence/d5_dispatch.md` | D5 组内模拟外组测试组织与对接包（v8）：发全员消息（可直接复制）、模拟外组规则、角色表与 CT 编号段、时间表、清单 v8 核对记录与执行结果 |
-| `evidence/cross_test_2026-12-22_sim/` | D5 **组内模拟外组测试（非真实第三方）**证据：`README.md`、`ENV.txt`、`CT-001.txt`~`CT-027.txt`（命令+退出码+关键输出）、`summary.json`、`spotcheck.txt/json`（杨喆抽查 CT-001/006/011/016 复现 4/4 一致）、`known_v10_defects.txt`、`issue_draft.md`（问题清单初稿：0 新缺陷、观察项 O-01/O-02） |
-| `cross_test_checklist.md` | 组间交叉测试清单（**v8**，D5 用）：模拟外组规则（1.1）、角色表与 CT 编号段（1.2）、对接口令、环境要求（含编码/`-X utf8`）、证据要求（3.1）、执行步骤（含 `mkdir out`）、CT-001~CT-027 记录表（**已回填实测/结论**）、BUG-xxx 登记表（D5 从 BUG-023 续编，本次未使用）、结论表与沟通记录表 |
+| `evidence/d5_dispatch.md` | D5 组内模拟外组测试组织与对接包（v9）：按 Issue #78 主口径 CT-001~CT-020 的分工、时间表、发全员消息（可直接复制）、补充表 v8 说明与过程合规声明 |
+| `evidence/cross_test_2026-12-22_sim/` | D5 **组内模拟外组测试（非真实第三方）**证据：`README.md`、`ENV.txt`、`CT-001.txt`~`CT-027.txt`（**补充表 v8-CT**，杨喆统一脚本化执行留痕、各成员复核确认）、`summary.json`、`spotcheck.txt/json`（补充表 v8 抽查 4/4 一致）、`main_spotcheck/`（**主口径抽查复核 CT-001/006/011/016 4/4 一致**）、`known_v10_defects.txt`、`issue_draft.md`（问题清单初稿：主口径 BUG-023 + 补充表 0 新缺陷 + 观察项 O-01/O-02） |
+| `cross_test_checklist.md` | 组间交叉测试清单（**v9**，D5 用）：5.1 主口径 CT-001~CT-020（Issue #78 §2，各成员本人执行，当前 P 17 / F 1 / 阻塞 2，BUG-023）；5.2 补充表 v8-CT-001~CT-027（杨喆脚本化留痕、各成员复核确认，不并列为主表）；模拟外组规则、角色表与 CT 编号段、对接口令、环境要求（含编码/`-X utf8`）、证据要求（3.1）、执行步骤（含 `mkdir out`）、BUG-xxx 登记表（D5 从 BUG-023 续编，已登记 BUG-023 #86）、结论表与沟通记录表 |
 | `README.md` | 本文件：运行方法、测试设计说明、用例清单、缺陷记录 |
 
 ## 2. 运行方法与报告生成
@@ -193,6 +193,7 @@ python tests/report_export.py
 | BUG-020（R-021） | post_export | 主窗口对接核验表行号与源码不一致 | 低 | 王嘉程 | #66 | 已关闭（PR #60 整改复验） |
 | BUG-021（R-022） | post_export | README/证据中“待王鹏博确认”表述过时 | 低 | 王嘉程 | #67 | 已关闭（PR #60 整改复验） |
 | BUG-022（R-033） | tests | `--all-suites` 子套件失败时不保留输出、偶发 `ui_params` rc=1 无法定位 | 低 | 杨喆 | #71 | 已关闭（PR #73 整改复验：失败自动重跑 1 次并标注 `retried`/`first_returncode`，保留输出尾部 `output_tail`，新增 TC-059/TC-060） |
+| BUG-023 | model_solver（协同 post_export） | 悬臂自由端集中力（主口径 CT-002，`cantilever_tip`）：`res.json` 的 `V` 序列恒 50000，但 `extrema.V_min=0`，`LC3_summary.txt`/`LC3_V.svg` 标 `V_min=0 @ x=0.00 m（采样点）`，主窗口极值表 `V_min=0` 与 V 曲线不一致 | 低 | 黄训涛（主责）/王嘉程（协同） | #86 | 新建 / 已分派（D5 模拟外组主口径 CT-002 发现；期限 2026-12-23 提交整改 PR 并复验关闭；`tests/` 回归用例由杨喆合入） |
 
 ### 5.2 交叉评审意见整改（黄训涛 → tests/，PR #41 review）
 
@@ -281,13 +282,14 @@ python tests/report_export.py
 - **清单核对（任务①，v7）**：`cross_test_checklist.md` 升级 **v7**（BUG 续编起点 `BUG-023`、CT-018 注明两侧同 `n_points`、同步 D4 缺陷关闭状态）；对接包见 `tests/evidence/d5_dispatch.md`。
 - **D5 模拟外组测试前复核（14:42~14:45）**：`main` @ `448e079` 全量 164/164（batch 160.748 ms）；`v1.0` 全量 144/144、理论误差与 `test_report.json` 逐字段 0 差异（batch 135.944 ms）；`verify_convergence` 与 `verification_report.json` 一致、`verify_driver_call` 12/12；详见 `d5_baseline.md` 第 6 节。
 
-## 11. D5 组内模拟外组测试执行（2026-12-22，清单 v8）
+## 11. D5 组内模拟外组测试执行（2026-12-22，清单 v9 / Issue #78 主口径）
 
-> **性质：组内模拟外组测试（非真实第三方）**——不邀请真实外组，由本组 4 名成员交叉测试非本人负责模块，只用公开文档与 CLI 提示；`docs/03`、`docs/04` 已按此表述。
+> **性质：组内模拟外组测试（非真实第三方）**——不邀请真实外组，由本组 4 名成员按 Issue #78 §2 分工测试非本人负责模块，只用公开文档与 CLI 提示；`docs/03`、`docs/04` 已按此表述。
 
-- **规则与分工（清单 v8 第 1.1/1.2 节）**：每人不测自己模块；王鹏博（`plugin_core`）CT-001~007、马法镇（`ui_params`）CT-008~014、王嘉程（`post_export`）CT-015~019、黄训涛（`model_solver`）CT-020~027；杨喆（`tests`）组织/抽查/汇总、不填 CT；证据要求见 3.1 节。
-- **执行结果**：在全新 `v1.0` @ `3eaffff` 克隆（`mkdir out`；自检 `Ran 53 tests in 13.998s OK`、冒烟 `ok=true M_max=500000.0`）上实跑 27 条 CT：**P 27 / F 0 / 阻塞 0（100.0%）**；新缺陷 **0**（`BUG-023` 未使用）；观察项 O-01（CT-019 stderr 英文异常未完全中文化）、O-02（CT-015 命令不带 `--out` 不落盘）。
-- **抽查复现（杨喆）**：在独立第二份全新克隆复跑 CT-001/006/011/016，**4/4 与记录逐项一致**（`spotcheck.txt` / `spotcheck.json`）；问题清单初稿 `issue_draft.md`（0 新缺陷 + 已知缺陷 BUG-003/004 在 `v1.0` 仍复现说明）。
-- **证据归档**：`tests/evidence/cross_test_2026-12-22_sim/`（`README.md`、`ENV.txt`、`CT-001.txt`~`CT-027.txt`、`summary.json`、`spotcheck.txt/json`、`known_v10_defects.txt`、`issue_draft.md`）；清单 v8 第 5~8 节已回填；`d5_dispatch.md` 已更新为组内模拟外组对接包（v8）。
-- **报告成稿**：`docs/03_软件测试报告.md`（v0.1）、`docs/04_软件质量改进报告.md`（v0.1）均注明“组内模拟外组测试（非真实第三方）”。
-- **GitHub 留痕**：汇总 Issue **#80**（交王鹏博）https://github.com/wpb0589/spq-course-design-2026/issues/80 ；PR **#81**（`test/d5-sim-cross` → `main`，已请求 @wpb0589、@thanatoswebkit 评审）https://github.com/wpb0589/spq-course-design-2026/pull/81 。
+- **口径裁定（组长 Issue #78 / PR #81 评审）**：D5 统稿以 **Issue #78 §2 分工与 CT-001~CT-020** 为准——马法镇（CT-001~005，主窗口/`plugin_core`）、王嘉程（CT-006~010，`model_solver`）、黄训涛（CT-011~015，`post_export`）、王鹏博（CT-016~020，`ui_params`）、杨喆（抽查复核）；清单 v8 的“不测本人模块”CT-001~CT-027 仅作**补充交叉执行记录**保留，引用写“**补充表 v8-CT-xxx**”，不并列为主表。
+- **主口径结果（各成员本人环境实跑，`main @ 448e079`）**：CT-001~CT-020 共 20 条，**P 17 / F 1 / 阻塞 2**（执行 18 条，通过率 94.4%）；新缺陷 **1 条：BUG-023**（#86，主口径 CT-002 马法镇发现，低，黄训涛主责/王嘉程协同，期限 2026-12-23）；CT-003/CT-004 本机无 Qt/MSVC/FastCAE 构建树标阻塞（构建机产物复核 11/11、5/5 一致）；证据在 `ui_params/evidence/d5_ct_mainwindow/`（PR #87）、`post_export/evidence/d5_sim_external_model_solver/`（PR #88）、`model_solver/evidence/d5_sim_external/post_export/`（PR #84，已合入）、`plugin_core/evidence/d5_sim_external/ui_params/`（PR #79）。
+- **杨喆主口径抽查复核（15:23~15:27，全新 `main @ 0f13f68` 克隆）**：复跑 **CT-001/006/011/016 共 4 条，4/4 与各角色记录逐项一致**（命令、退出码、关键输出）；证据 `tests/evidence/cross_test_2026-12-22_sim/main_spotcheck/`（`logs/ENV.txt`、`CT-001/006/011/016.txt`、`summary.json`）。
+- **补充表 v8（不并列为主表，过程合规修订）**：补充表 v8-CT-001~CT-027（`v1.0` @ `3eaffff` 全新克隆）27 条，**P 27 / F 0 / 阻塞 0**、0 新缺陷、观察项 O-01（v8-CT-019）/O-02（v8-CT-015）；27 条日志为**杨喆统一脚本化执行留痕（14:42~14:44，本机 `out/sim_ext`）、各成员复核确认**，不表述为各成员本人执行；杨喆在独立第二份克隆抽查 v8-CT-001/006/011/016 **4/4 一致**（`spotcheck.txt/json`）；组长另按 v8 原命令复跑 v8-CT-001~007 7/7、ui_params 相关 4 条 4/4。
+- **证据归档**：`tests/evidence/cross_test_2026-12-22_sim/`（`README.md`、`ENV.txt`、`CT-001.txt`~`CT-027.txt`、`summary.json`、`spotcheck.txt/json`、`main_spotcheck/`、`known_v10_defects.txt`、`issue_draft.md`）；清单 v9 第 5.1（主口径）/5.2（补充表）、6、7、8 节已回填；`d5_dispatch.md` 已更新为 v9 对接包。
+- **报告成稿**：`docs/03_软件测试报告.md`（v0.2）、`docs/04_软件质量改进报告.md`（v0.2）均注明“组内模拟外组测试（非真实第三方）”，并按 Issue #78 口径计入 BUG-023（合计 23 条，22/23 关闭）。
+- **GitHub 留痕**：汇总 Issue **#80**（交王鹏博）https://github.com/wpb0589/spq-course-design-2026/issues/80 ；PR **#81**（`test/d5-sim-cross` → `main`）https://github.com/wpb0589/spq-course-design-2026/pull/81 ；BUG-023 **#86**；组织与分派 **#78**。
