@@ -630,6 +630,154 @@ class TestCommandLine(unittest.TestCase):
             self.assertIn("bridge.nu", proc.stderr)
 
 
+class TestExtremeInputRobustness(unittest.TestCase):
+    """BUG-024：极大整数 / 超长数字串 / 深层 JSON / 全角数字不得导致崩溃（中文报错 + 退出码 2）。"""
+
+    def test_huge_integer_rejected_without_overflow(self):
+        raw = base_raw()
+        raw["bridge"]["L"] = 10 ** 400
+        raw["bridge"]["nu"] = -(10 ** 400)
+        raw["cases"][0]["q"] = 10 ** 400
+        for label, checker in (("strict", validate), ("form", validate_form)):
+            with self.subTest(mode=label):
+                found = checker(raw)
+                pairs = {(i.field, i.code) for i in found}
+                self.assertEqual(
+                    pairs,
+                    {
+                        ("bridge.L", E_INVALID_VALUE),
+                        ("bridge.nu", E_INVALID_VALUE),
+                        ("cases[0].q", E_INVALID_VALUE),
+                    },
+                )
+                self.assertTrue(all("有限数值" in i.message for i in found))
+
+    def test_oversized_integer_string_for_n_points_rejected(self):
+        raw = base_raw()
+        raw["solver"]["n_points"] = "9" * 5000
+        for label, checker in (("strict", validate), ("form", validate_form)):
+            with self.subTest(mode=label):
+                found = checker(raw)
+                self.assertEqual(
+                    [(i.field, i.code) for i in found],
+                    [("solver.n_points", E_INVALID_VALUE)],
+                )
+
+    def test_unicode_digits_not_treated_as_numbers_in_form_mode(self):
+        self.assertEqual(validator.parse_number("１００００"), (None, "not_number"))
+        self.assertEqual(validator.parse_number("١٠٠٠٠"), (None, "not_number"))
+        self.assertEqual(validator.parse_number("10000"), (10000.0, None))
+
+        raw = base_raw()
+        raw["bridge"]["L"] = "２０"
+        raw["cases"][0]["q"] = "１００００"
+        raw["solver"]["n_points"] = "１１"
+        found = validate_form(raw)
+        self.assertEqual(
+            {(i.field, i.code) for i in found},
+            {
+                ("bridge.L", E_INVALID_VALUE),
+                ("cases[0].q", E_INVALID_VALUE),
+                ("solver.n_points", E_INVALID_VALUE),
+            },
+        )
+
+    def test_cli_huge_values_exit_2_report_written_and_no_traceback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            bad = base_raw()
+            bad["bridge"]["L"] = 10 ** 400
+            spec = tmp / "huge_int.json"
+            spec.write_text(json.dumps(bad, ensure_ascii=False), encoding="utf-8")
+
+            out = tmp / "req.json"
+            out.write_text('{"sentinel": true}\n', encoding="utf-8")
+            report = tmp / "report.json"
+            proc = run_cmd([
+                "ui_params/req_cli.py", "--spec", str(spec),
+                "--out", str(out), "--report", str(report),
+            ])
+            self.assertEqual(proc.returncode, 2, proc.stderr)
+            self.assertNotIn("Traceback", proc.stderr + proc.stdout)
+            self.assertIn("[E_INVALID_VALUE]", proc.stderr)
+            self.assertIn("bridge.L", proc.stderr)
+            self.assertEqual(out.read_text(encoding="utf-8"), '{"sentinel": true}\n')
+            payload = json.loads(report.read_text(encoding="utf-8"))
+            self.assertFalse(payload["ok"])
+            self.assertEqual(payload["exit_code"], 2)
+            self.assertEqual(payload["issues"][0]["field"], "bridge.L")
+            self.assertEqual(payload["issues"][0]["code"], E_INVALID_VALUE)
+
+            report_check = tmp / "report_check.json"
+            proc = run_cmd([
+                "ui_params/req_cli.py", "--check", str(spec), "--report", str(report_check),
+            ])
+            self.assertEqual(proc.returncode, 2, proc.stderr)
+            self.assertNotIn("Traceback", proc.stderr + proc.stdout)
+            self.assertIn("[E_INVALID_VALUE]", proc.stderr)
+            self.assertFalse(json.loads(report_check.read_text(encoding="utf-8"))["ok"])
+
+            # 表单路径：超长数字字符串 n_points + 全角数字 q
+            bad2 = base_raw()
+            bad2["solver"]["n_points"] = "9" * 5000
+            bad2["cases"][0]["q"] = "１００００"
+            spec2 = tmp / "huge_strings.json"
+            spec2.write_text(json.dumps(bad2, ensure_ascii=False), encoding="utf-8")
+            out2 = tmp / "req2.json"
+            proc = run_cmd([
+                "ui_params/req_cli.py", "--spec", str(spec2), "--out", str(out2),
+            ])
+            self.assertEqual(proc.returncode, 2, proc.stderr)
+            self.assertNotIn("Traceback", proc.stderr + proc.stdout)
+            self.assertIn("[E_INVALID_VALUE]", proc.stderr)
+            self.assertIn("solver.n_points", proc.stderr)
+            self.assertIn("cases[0].q", proc.stderr)
+            self.assertFalse(out2.exists())
+
+    def test_cli_unparseable_deep_or_oversized_json_exits_2_invalid_json(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            deep = tmp / "deep.json"
+            deep.write_text("[" * 10000 + "]" * 10000, encoding="utf-8")
+            out = tmp / "req.json"
+            report = tmp / "report.json"
+            proc = run_cmd([
+                "ui_params/req_cli.py", "--spec", str(deep),
+                "--out", str(out), "--report", str(report),
+            ])
+            self.assertEqual(proc.returncode, 2, proc.stderr)
+            self.assertNotIn("Traceback", proc.stderr + proc.stdout)
+            self.assertIn("[E_INVALID_JSON]", proc.stderr)
+            self.assertFalse(out.exists())
+            payload = json.loads(report.read_text(encoding="utf-8"))
+            self.assertFalse(payload["ok"])
+            self.assertEqual(payload["exit_code"], 2)
+            self.assertEqual(payload["issues"][0]["code"], E_INVALID_JSON)
+            self.assertEqual(payload["issues"][0]["field"], "")
+
+            report_check = tmp / "report_check.json"
+            proc = run_cmd([
+                "ui_params/req_cli.py", "--check", str(deep), "--report", str(report_check),
+            ])
+            self.assertEqual(proc.returncode, 2, proc.stderr)
+            self.assertNotIn("Traceback", proc.stderr + proc.stdout)
+            self.assertIn("[E_INVALID_JSON]", proc.stderr)
+            self.assertEqual(
+                json.loads(report_check.read_text(encoding="utf-8"))["issues"][0]["code"],
+                E_INVALID_JSON,
+            )
+
+            # 超过 Python int 字符串转换上限的 JSON 整数字面量（json.loads 抛 ValueError）
+            text = json.dumps(base_raw(), ensure_ascii=False).replace('"L": 20.0', '"L": ' + "9" * 5000)
+            huge_literal = tmp / "huge_literal.json"
+            huge_literal.write_text(text, encoding="utf-8")
+            proc = run_cmd(["ui_params/req_cli.py", "--spec", str(huge_literal), "--out", str(out)])
+            self.assertEqual(proc.returncode, 2, proc.stderr)
+            self.assertNotIn("Traceback", proc.stderr + proc.stdout)
+            self.assertIn("[E_INVALID_JSON]", proc.stderr)
+            self.assertFalse(out.exists())
+
+
 class TestReportWriteFailure(unittest.TestCase):
     """D4-03：--report 写出失败（含校验/读文件失败分支）统一退出码 3。"""
 
@@ -901,6 +1049,32 @@ class TestWebUI(unittest.TestCase):
         self.assertEqual(status, 404)
         status, _, _ = http_request(self.base + "/nope")
         self.assertEqual(status, 404)
+
+    def test_extreme_inputs_do_not_crash_server(self):
+        # 极大整数 + 超长数字串 n_points：返回校验问题而非连接中断/500
+        raw = base_raw()
+        raw["bridge"]["L"] = 10 ** 400
+        raw["solver"]["n_points"] = "9" * 5000
+        status, _, body = http_request(self.base + "/api/validate", payload=raw)
+        self.assertEqual(status, 200)
+        data = json.loads(body.decode("utf-8"))
+        self.assertFalse(data["ok"])
+        pairs = {(i["field"], i["code"]) for i in data["issues"]}
+        self.assertEqual(
+            pairs,
+            {("bridge.L", E_INVALID_VALUE), ("solver.n_points", E_INVALID_VALUE)},
+        )
+
+        # 深层嵌套 JSON：400 + E_INVALID_JSON，不崩溃
+        status, _, body = http_request(
+            self.base + "/api/validate",
+            raw_body=("[" * 10000 + "]" * 10000).encode("utf-8"),
+            method="POST",
+        )
+        self.assertEqual(status, 400)
+        data = json.loads(body.decode("utf-8"))
+        self.assertFalse(data["ok"])
+        self.assertEqual(data["issues"][0]["code"], E_INVALID_JSON)
 
 
 class TestStrictCheckMatchesSolver(unittest.TestCase):
