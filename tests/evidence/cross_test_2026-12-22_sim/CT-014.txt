@@ -1,0 +1,17 @@
+# CT-014 接口/集成 --vtk 输出
+执行时间: 2026-12-22 14:43:32
+命令与输出:
+$ python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/ct014.json --vtk out/ct014.vtk
+[exit 0] vtk_exists=True
+vtk 前 8 行:
+# vtk DataFile Version 3.0
+BeamBridge LC1
+ASCII
+DATASET UNSTRUCTURED_GRID
+POINTS 11 float
+0.000000 0 0
+2.000000 0 0
+4.000000 0 0
+
+关键结果: {"rc": 0, "has_unstructured_grid": true, "has_scalars_w": true}
+结论: P

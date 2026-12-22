@@ -1,0 +1,12 @@
+# CT-022 功能 CSV 导出列与行数
+执行时间: 2026-12-22 14:43:38
+命令与输出:
+$ 读取 out/ct021/LC1.csv
+header=x,M,V,w,sigma
+数据行=11 总行=12
+前 2 行:
+x,M,V,w,sigma
+0,0,100000,0,0
+
+关键结果: {"header": "x,M,V,w,sigma", "data_rows": 11, "total_lines": 12}
+结论: P

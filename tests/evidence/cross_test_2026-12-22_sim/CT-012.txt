@@ -1,0 +1,8 @@
+# CT-012 异常 多工况中 1 条失败
+执行时间: 2026-12-22 14:43:32
+命令与输出:
+$ python model_solver/solve.py --in out/ct012.json --out out/ct012_res.json
+[exit 2] ok=False results=[('LC1', True, None, 500000.0), ('LC2', False, 'E_INVALID_LOAD_X', None)]
+
+关键结果: {"rc": 2, "ok": false, "results": [["LC1", true, null, 500000.0], ["LC2", false, "E_INVALID_LOAD_X", null]]}
+结论: P

@@ -1,0 +1,22 @@
+# CT-023 功能 后处理异常用例
+执行时间: 2026-12-22 14:43:39
+命令与输出:
+$ python post_export/run_error_cases.py
+[exit 0]
+ 退出码 2（期望 2，通过）
+  输入：C:\Users\Legion\WorkBuddy\2026-12-21-16-51-24\out\sim_ext\spq-course-design-2026\post_export\testcases\case_failed.json
+  [完成] 工况 LC1：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=5.4253e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m
+  [输出] 工况 LC1：已生成 6 个文件 -> out\error_demo\E-03c
+  [警告] 工况 LC2 计算失败，已跳过（错误码 E_INVALID_LOAD_X：集中力位置 x=25.0 超出梁长范围 [0, 20.0]）。其余工况继续处理。
+  已产出文件：LC1.csv、LC1_M.svg、LC1_V.svg、LC1_sigma.svg、LC1_summary.txt、LC1_w.svg
+
+[E-04] 缺少字段 sigma -> 退出码 2（期望 2，通过）
+  输入：C:\Users\Legion\WorkBuddy\2026-12-21-16-51-24\out\sim_ext\spq-course-design-2026\post_export\testcases\missing_field.json
+  [警告] 工况 LC1 缺少字段：sigma，无法绘图或导出 CSV，已跳过。
+  [警告] 结果文件中没有可用的工况数据，未生成图表与 CSV。
+
+========================================================================
+演示结果：全部通过
+
+关键结果: {"rc": 0, "last": "演示结果：全部通过"}
+结论: P

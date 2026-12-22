@@ -1,0 +1,8 @@
+# CT-011 异常 bridge.type=continuous
+执行时间: 2026-12-22 14:43:32
+命令与输出:
+$ python model_solver/solve.py --in out/ct011.json --out out/ct011_res.json
+[exit 2] {"scope": "top", "ok": false, "code": "E_UNSUPPORTED_TYPE", "message": "continuous（连续梁）将在 v1.1 支持，当前版本请使用 simply_supported 或 cantilever"}
+
+关键结果: {"rc": 2, "scope": "top", "ok": false, "code": "E_UNSUPPORTED_TYPE", "message": "continuous（连续梁）将在 v1.1 支持，当前版本请使用 simply_supported 或 cantilever"}
+结论: P | 连续梁 v1.1 预留

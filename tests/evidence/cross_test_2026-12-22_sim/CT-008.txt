@@ -1,0 +1,12 @@
+# CT-008 边界值 cases 空/重复 id/id 非法
+执行时间: 2026-12-22 14:43:31
+命令与输出:
+$ python model_solver/solve.py --in out/ct008_empty.json --out out/ct008_empty_res.json
+[exit 2] {"scope": "top", "ok": false, "code": "E_MISSING_FIELD", "message": "cases 必须是非空数组"}
+$ python model_solver/solve.py --in out/ct008_dup.json --out out/ct008_dup_res.json
+[exit 2] ok=False results=[('LC1', True, None), ('LC1', False, 'E_INVALID_VALUE')]
+$ python model_solver/solve.py --in out/ct008_badid.json --out out/ct008_badid_res.json
+[exit 2] {"scope": "case", "ok": false, "code": "E_INVALID_VALUE", "message": "cases[].id 必须是 1~16 位字母/数字/下划线/短横线"}
+
+关键结果: {"empty": {"rc": 2, "scope": "top", "ok": false, "code": "E_MISSING_FIELD", "message": "cases 必须是非空数组"}, "dup": {"rc": 2, "results": [["LC1", true, null], ["LC1", false, "E_INVALID_VALUE"]]}, "badid": {"rc": 2, "scope": "case", "ok": false, "code": "E_INVALID_VALUE", "message": "cases[].id 必须是 1~16 位字母/数字/下划线/短横线"}}
+结论: P
