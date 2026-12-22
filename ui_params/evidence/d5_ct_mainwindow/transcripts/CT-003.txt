@@ -1,0 +1,23 @@
+# 组内模拟外组测试（非真实第三方）— 马法镇 → 主窗口 / plugin_core
+# 被测基线：main @ 448e079（干净克隆）
+# 执行人：马法镇（模拟外组）
+# 执行时间(UTC)：2026-12-22 07:09:33 UTC
+# 依据：docs/05_操作说明.md 初稿 v0.1、根 README.md、plugin_core/README.md、docs/data_contract.md v1.0
+# CT-003 `-uismoke` 4 用例（simply_uniform / cantilever_tip / post_fail / invalid_input）
+# 状态：阻塞（本机无 Qt/MSVC 无法执行 exe）；附构建机产物复核
+========================================================================
+
+说明：本机无 Qt/MSVC，无法执行 `AppBeamBridge.exe -uismoke <dir>`；
+下列为 PR #79 构建机产物（build_machine_ref/uismoke/ui_smoke_report.json）的字段与文件复核结果，不是本机实跑输出。
+参考证据：PR #79 docs/d5-test-record @ d08e686（plugin_core/evidence/d5_regression/，生成时间 2026-12-22T14:40:04）
+[PASS] smoke_report_ok: ui_smoke_report.json ok=true 且 4 个用例顺序正确 | expected={'ok': True, 'presets': ['simply_uniform', 'cantilever_tip', 'post_fail', 'invalid_input']} | actual={'ok': True, 'presets': ['simply_uniform', 'cantilever_tip', 'post_fail', 'invalid_input']}
+[PASS] smoke_simply_uniform_fields: -uismoke simply_uniform：post_rc=0/files_ok/preset_source=form-spec/preset_match_spec | expected={'ok': True, 'post_rc': 0, 'files_ok': True, 'case_id': 'LC1', 'preset_source': 'form-spec', 'preset_match_spec': True} | actual={'ok': True, 'post_rc': 0, 'files_ok': True, 'case_id': 'LC1', 'preset_source': 'form-spec', 'preset_match_spec': True}
+[PASS] smoke_simply_uniform_files: -uismoke simply_uniform 产物 6 文件齐全且 CSV 11 行/4 SVG 合法 | expected=6 文件 + CSV 11 行 + SVG | actual={'csv_ok': True, 'svgs_ok': True, 'files': ['LC1.csv', 'LC1_M.svg', 'LC1_V.svg', 'LC1_sigma.svg', 'LC1_summary.txt', 'LC1_w.svg']}
+[PASS] smoke_simply_uniform_png: -uismoke simply_uniform 截图 gui_simply_uniform.png 存在且为有效 PNG | expected=PNG >20KB | actual={'exists': True, 'bytes': 115203}
+[PASS] smoke_cantilever_tip_fields: -uismoke cantilever_tip：post_rc=0/files_ok/preset_source=form-spec/preset_match_spec | expected={'ok': True, 'post_rc': 0, 'files_ok': True, 'case_id': 'LC3', 'preset_source': 'form-spec', 'preset_match_spec': True} | actual={'ok': True, 'post_rc': 0, 'files_ok': True, 'case_id': 'LC3', 'preset_source': 'form-spec', 'preset_match_spec': True}
+[PASS] smoke_cantilever_tip_files: -uismoke cantilever_tip 产物 6 文件齐全且 CSV 11 行/4 SVG 合法 | expected=6 文件 + CSV 11 行 + SVG | actual={'csv_ok': True, 'svgs_ok': True, 'files': ['LC3.csv', 'LC3_M.svg', 'LC3_V.svg', 'LC3_sigma.svg', 'LC3_summary.txt', 'LC3_w.svg']}
+[PASS] smoke_cantilever_tip_png: -uismoke cantilever_tip 截图 gui_cantilever_tip.png 存在且为有效 PNG | expected=PNG >20KB | actual={'exists': True, 'bytes': 111599}
+[PASS] smoke_post_fail: -uismoke post_fail：expect_post_fail=true、post_rc=3、状态栏含“后处理失败（退出码 3）” | expected={'ok': True, 'expect_post_fail': True, 'post_rc': 3, 'status': '求解成功但后处理失败（退出码 3），详见日志'} | actual={'ok': True, 'expect_post_fail': True, 'post_rc': 3, 'status': '求解成功但后处理失败（退出码 3），详见日志'}
+[PASS] smoke_post_fail_png: gui_post_fail.png 有效 | expected=True | actual=True
+[PASS] smoke_invalid_input: -uismoke invalid_input：被拒绝、不写 req.json、stderr 列 2 条 [E_INVALID_VALUE]（bridge.L / bridge.nu） | expected={'ok': True, 'expect_reject': True, 'req_written': False, 'post_rc': -1, 'issues': ['bridge.L', 'bridge.nu']} | actual={'ok': True, 'expect_reject': True, 'req_written': False, 'post_rc': -1, 'summary': '[校验失败] C:\\Users\\wpb\\SPQ-course-design-2026\\out\\ui_form.json 校验未通过（共 2 项问题）：\r\n  1. [E_INVALID_VALUE] bridge.L：跨径 L 必须大于 0（单位 m），当前为 -5\r\n  2. [E_INVALID_VALUE] bridge.nu：泊松比 nu 必须满足 0 ≤ nu < 0.5，当前为 0.6'}
+[PASS] smoke_invalid_png: gui_invalid_input.png 有效 | expected=True | actual=True

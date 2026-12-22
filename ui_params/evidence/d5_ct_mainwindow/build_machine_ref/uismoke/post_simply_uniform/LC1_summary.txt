@@ -1,0 +1,21 @@
+工况 LC1 结果摘要
+====================================
+来源文件：C:\Users\wpb\SPQ-course-design-2026\plugin_core\evidence\d5_regression\uismoke\smoke_res_simply_uniform.json
+梁型：简支梁（simply_supported），L = 20.00 m，b = 0.30 m，h = 0.80 m
+采样点数：11
+
+极值（按 docs/data_contract.md v1.0，位置单位 m）：
+  M_max     = 5.000e+05 N·m   @ x = 10.00 m
+  M_min     = 0 N·m   @ x = 0.00 m
+  V_max     = 1.000e+05 N     @ x = 0.00 m（采样点）
+  V_min     = -1.000e+05 N     @ x = 20.00 m（采样点）
+  w_max     = 5.425e-02 m     @ x = 10.00 m
+  sigma_max = 1.562e+07 Pa    @ x = 10.00 m（采样点）
+
+导出文件：
+  CSV 列：x,M,V,w,sigma
+  - LC1.csv
+  - LC1_M.svg
+  - LC1_V.svg
+  - LC1_w.svg
+  - LC1_sigma.svg

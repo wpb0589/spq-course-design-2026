@@ -1,0 +1,1351 @@
+{
+  "generated_at": "2026-12-22 07:09:33 UTC",
+  "nature": "组内模拟外组测试（非真实第三方）",
+  "executor": "马法镇（模拟外组；负责 ui_params，本次被测 主窗口/plugin_core）",
+  "baseline": {
+    "expected": "main @ 448e079",
+    "clean_dir_head": "448e079",
+    "clean_dir_head_full": "448e07941f56cee9333f7c04d1e45b95b8bccabb",
+    "clean_clone_status_porcelain": "",
+    "note": "干净克隆目录（未修改被测代码）；transcripts 中绝对路径脱敏为 <clean>",
+    "clean_ok": true
+  },
+  "environment": {
+    "python": "Python 3.13.14",
+    "os": "Windows 11",
+    "gui_build_env": "本机无 Qt 5.14.2 / MSVC Build Tools / FastCAE 构建树，无法构建或启动 AppBeamBridge.exe"
+  },
+  "references": {
+    "manual_05": "docs/05_操作说明.md 初稿 v0.1（PR #85，head 25fb719）",
+    "plugin_core_readme": "plugin_core/README.md（main @ 448e079）",
+    "data_contract": "docs/data_contract.md v1.0",
+    "build_machine_evidence": "PR #79 docs/d5-test-record @ d08e686（plugin_core/evidence/d5_regression/，生成时间 2026-12-22T14:40:04）"
+  },
+  "clean_dir": "<clean>",
+  "cts": {
+    "CT-001": {
+      "title": "主窗口闭环①：简支梁全跨均布（LC1 · 全跨均布，V-001）",
+      "status": "P",
+      "gui_note": "本机无 Qt 未启动 AppBeamBridge.exe；按 05 §5 方式 B（与主窗口调用链同构）实跑，面板为非 GUI 截图渲染",
+      "checks": [
+        {
+          "id": "steps_rc",
+          "desc": "校验/求解/后处理/导出 6 步退出码均为 0",
+          "ok": true,
+          "expected": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "actual": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "preset_stdout",
+          "desc": "req_cli --preset 输出 [OK] 已生成与摘要",
+          "ok": true,
+          "expected": "[OK] 已生成…工况 1 个；n_points=11",
+          "actual": "[OK] 已生成 <clean>\\out\\ct_mw\\req_su.json |      桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=11；method=analytic"
+        },
+        {
+          "id": "check_stdout",
+          "desc": "--check 输出 [OK] 校验通过",
+          "ok": true,
+          "expected": "[OK] 校验通过",
+          "actual": "[OK] 校验通过：out\\ct_mw\\req_su.json |      桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=11；method=analytic"
+        },
+        {
+          "id": "req_fields",
+          "desc": "req.json：简支梁 L=20/b=.3/h=.8/E=3e10，LC1 uniform q=10000，analytic n=11",
+          "ok": true,
+          "expected": "符合 05 §5.1/§7.1",
+          "actual": {
+            "schema_version": "1.0",
+            "project": "SPQ-2026-G08 梁桥受力分析",
+            "bridge": {
+              "type": "simply_supported",
+              "L": 20.0,
+              "b": 0.3,
+              "h": 0.8,
+              "E": 30000000000.0,
+              "nu": 0.2
+            },
+            "cases": [
+              {
+                "id": "LC1",
+                "name": "全跨均布",
+                "kind": "uniform",
+                "q": 10000.0
+              }
+            ],
+            "solver": {
+              "method": "analytic",
+              "n_points": 11
+            },
+            "meta": {
+              "author": "马法镇",
+              "note": "ui_params 参数/工况界面生成"
+            }
+          }
+        },
+        {
+          "id": "report_ok",
+          "desc": "--report ok=true 且无 issues",
+          "ok": true,
+          "expected": "ok=true, issues=[]",
+          "actual": {
+            "ok": true,
+            "issues": []
+          }
+        },
+        {
+          "id": "case_map",
+          "desc": "--case-map LC1 -> 全跨均布（主窗口 id→name 显示口径）",
+          "ok": true,
+          "expected": {
+            "LC1": "全跨均布"
+          },
+          "actual": {
+            "LC1": "全跨均布"
+          }
+        },
+        {
+          "id": "solve_silent_ok",
+          "desc": "solve.py 退出码 0、无 stdout/stderr、res.ok=true",
+          "ok": true,
+          "expected": "rc=0 静默 ok=true",
+          "actual": {
+            "rc": 0,
+            "stdout": "",
+            "stderr": "",
+            "ok": true
+          }
+        },
+        {
+          "id": "post_stdout",
+          "desc": "post_export 输出完成与输出行",
+          "ok": true,
+          "expected": "3 项极值 + 6 文件",
+          "actual": "[完成] 工况 LC1：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=5.4253e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m | [输出] 工况 LC1：已生成 6 个文件 -> out\\ct_mw\\post_su"
+        },
+        {
+          "id": "arrays_ok",
+          "desc": "res.json 数组长度=11、x 递增 0..20、9 键极值齐全",
+          "ok": true,
+          "expected": "11 点/递增/9 键",
+          "actual": {
+            "n": 11,
+            "keys": [
+              "M_max",
+              "M_max_x",
+              "M_min",
+              "M_min_x",
+              "V_max",
+              "V_min",
+              "sigma_max",
+              "w_max",
+              "w_max_x"
+            ]
+          }
+        },
+        {
+          "id": "extrema_theory_v001",
+          "desc": "V-001 极值与闭式理论一致（M_max=qL²/8, w_max=5qL⁴/384EI 等）",
+          "ok": true,
+          "expected": {
+            "M_max": 500000.0,
+            "M_max_x": 10.0,
+            "M_min": 0.0,
+            "M_min_x": 0.0,
+            "V_max": 100000.0,
+            "V_min": -100000.0,
+            "w_max": 0.054253472222,
+            "w_max_x": 10.0,
+            "sigma_max": 15624999.999999996
+          },
+          "actual": {
+            "actual": {
+              "M_max": 500000.0,
+              "M_max_x": 10.0,
+              "M_min": 0.0,
+              "M_min_x": 0.0,
+              "V_max": 100000.0,
+              "V_min": -100000.0,
+              "w_max": 0.054253472222,
+              "w_max_x": 10.0,
+              "sigma_max": 15624999.999999996
+            },
+            "mismatch": {}
+          }
+        },
+        {
+          "id": "post_files",
+          "desc": "后处理生成 6 个文件（CSV+4 SVG+summary）",
+          "ok": true,
+          "expected": [
+            "LC1.csv",
+            "LC1_M.svg",
+            "LC1_V.svg",
+            "LC1_sigma.svg",
+            "LC1_summary.txt",
+            "LC1_w.svg"
+          ],
+          "actual": [
+            "LC1.csv",
+            "LC1_M.svg",
+            "LC1_V.svg",
+            "LC1_sigma.svg",
+            "LC1_summary.txt",
+            "LC1_w.svg"
+          ]
+        },
+        {
+          "id": "csv_nobom",
+          "desc": "CSV 为 UTF-8 无 BOM",
+          "ok": true,
+          "expected": "无 BOM",
+          "actual": "无 BOM"
+        },
+        {
+          "id": "csv_header",
+          "desc": "CSV 表头为 x,M,V,w,sigma",
+          "ok": true,
+          "expected": "x,M,V,w,sigma",
+          "actual": "x,M,V,w,sigma"
+        },
+        {
+          "id": "csv_rows",
+          "desc": "CSV 数据行数=11（n_points）",
+          "ok": true,
+          "expected": 11,
+          "actual": 11
+        },
+        {
+          "id": "csv_values",
+          "desc": "CSV 逐格数值与 res.json 一致（12 位有效数字内）",
+          "ok": true,
+          "expected": "全部一致",
+          "actual": "max_rel=2.84e-16, bad=[]"
+        },
+        {
+          "id": "svg_M_xml",
+          "desc": "LC1_M.svg 为合法 XML",
+          "ok": true,
+          "expected": true,
+          "actual": true
+        },
+        {
+          "id": "svg_M_size",
+          "desc": "LC1_M.svg 尺寸 960×540",
+          "ok": true,
+          "expected": "width=960 height=540 viewBox='0 0 960 540'",
+          "actual": "width=960 height=540 viewBox=0 0 960 540"
+        },
+        {
+          "id": "svg_M_safe",
+          "desc": "LC1_M.svg 无脚本/外链",
+          "ok": true,
+          "expected": "无 <script>/外链",
+          "actual": "无"
+        },
+        {
+          "id": "svg_M_annotation",
+          "desc": "LC1_M.svg 含极值标注与关键极值",
+          "ok": true,
+          "expected": "含 M_max/关键极值/工况 LC1",
+          "actual": "M_max=True, 关键极值=True"
+        },
+        {
+          "id": "svg_V_xml",
+          "desc": "LC1_V.svg 为合法 XML",
+          "ok": true,
+          "expected": true,
+          "actual": true
+        },
+        {
+          "id": "svg_V_size",
+          "desc": "LC1_V.svg 尺寸 960×540",
+          "ok": true,
+          "expected": "width=960 height=540 viewBox='0 0 960 540'",
+          "actual": "width=960 height=540 viewBox=0 0 960 540"
+        },
+        {
+          "id": "svg_V_safe",
+          "desc": "LC1_V.svg 无脚本/外链",
+          "ok": true,
+          "expected": "无 <script>/外链",
+          "actual": "无"
+        },
+        {
+          "id": "svg_V_annotation",
+          "desc": "LC1_V.svg 含极值标注与关键极值",
+          "ok": true,
+          "expected": "含 V_max/关键极值/工况 LC1",
+          "actual": "V_max=True, 关键极值=True"
+        },
+        {
+          "id": "svg_w_xml",
+          "desc": "LC1_w.svg 为合法 XML",
+          "ok": true,
+          "expected": true,
+          "actual": true
+        },
+        {
+          "id": "svg_w_size",
+          "desc": "LC1_w.svg 尺寸 960×540",
+          "ok": true,
+          "expected": "width=960 height=540 viewBox='0 0 960 540'",
+          "actual": "width=960 height=540 viewBox=0 0 960 540"
+        },
+        {
+          "id": "svg_w_safe",
+          "desc": "LC1_w.svg 无脚本/外链",
+          "ok": true,
+          "expected": "无 <script>/外链",
+          "actual": "无"
+        },
+        {
+          "id": "svg_w_annotation",
+          "desc": "LC1_w.svg 含极值标注与关键极值",
+          "ok": true,
+          "expected": "含 w_max/关键极值/工况 LC1",
+          "actual": "w_max=True, 关键极值=True"
+        },
+        {
+          "id": "svg_sigma_xml",
+          "desc": "LC1_sigma.svg 为合法 XML",
+          "ok": true,
+          "expected": true,
+          "actual": true
+        },
+        {
+          "id": "svg_sigma_size",
+          "desc": "LC1_sigma.svg 尺寸 960×540",
+          "ok": true,
+          "expected": "width=960 height=540 viewBox='0 0 960 540'",
+          "actual": "width=960 height=540 viewBox=0 0 960 540"
+        },
+        {
+          "id": "svg_sigma_safe",
+          "desc": "LC1_sigma.svg 无脚本/外链",
+          "ok": true,
+          "expected": "无 <script>/外链",
+          "actual": "无"
+        },
+        {
+          "id": "svg_sigma_annotation",
+          "desc": "LC1_sigma.svg 含极值标注与关键极值",
+          "ok": true,
+          "expected": "含 sigma_max/关键极值/工况 LC1",
+          "actual": "sigma_max=True, 关键极值=True"
+        },
+        {
+          "id": "summary",
+          "desc": "summary 含工况编号与 6 项极值",
+          "ok": true,
+          "expected": true,
+          "actual": true
+        },
+        {
+          "id": "summary_no_display_name",
+          "desc": "summary 仅用 case_id（不含中文显示名）",
+          "ok": true,
+          "expected": "工况 LC1",
+          "actual": "ok"
+        },
+        {
+          "id": "export_case_files",
+          "desc": "--case LC1 单工况导出 6 文件且 CSV 与全量一致",
+          "ok": true,
+          "expected": "6 文件 + CSV 相同",
+          "actual": {
+            "files": [
+              "LC1.csv",
+              "LC1_M.svg",
+              "LC1_V.svg",
+              "LC1_sigma.svg",
+              "LC1_summary.txt",
+              "LC1_w.svg"
+            ],
+            "csv_equal": true
+          }
+        }
+      ],
+      "artifacts": {
+        "req": "out/ct_mw/req_su.json",
+        "res": "out/ct_mw/res_su.json",
+        "post_dir": "out/ct_mw/post_su",
+        "export_dir": "out/ct_mw/export_lc1",
+        "summary": "out/ct_mw/post_su/LC1_summary.txt"
+      }
+    },
+    "CT-002": {
+      "title": "主窗口闭环②：悬臂梁自由端集中力（LC3 · 自由端集中力，V-003）",
+      "status": "F",
+      "bug": "BUG-023",
+      "gui_note": "本机无 Qt 未启动 AppBeamBridge.exe；按 05 §5 方式 B 实跑，面板为非 GUI 截图渲染；极值表 V_min 行为已与构建机 gui_cantilever_tip.png（V_min=0）交叉确认",
+      "checks": [
+        {
+          "id": "steps_rc",
+          "desc": "6 步退出码均为 0",
+          "ok": true,
+          "expected": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "actual": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "req_fields",
+          "desc": "req.json：悬臂梁，LC3 point P=50000 x=20，analytic n=11",
+          "ok": true,
+          "expected": "cantilever / LC3 / P=50000 / x=20 / n=11",
+          "actual": {
+            "schema_version": "1.0",
+            "project": "SPQ-2026-G08 梁桥受力分析",
+            "bridge": {
+              "type": "cantilever",
+              "L": 20.0,
+              "b": 0.3,
+              "h": 0.8,
+              "E": 30000000000.0,
+              "nu": 0.2
+            },
+            "cases": [
+              {
+                "id": "LC3",
+                "name": "自由端集中力",
+                "kind": "point",
+                "P": 50000.0,
+                "x": 20.0
+              }
+            ],
+            "solver": {
+              "method": "analytic",
+              "n_points": 11
+            },
+            "meta": {
+              "author": "马法镇",
+              "note": "ui_params 参数/工况界面生成"
+            }
+          }
+        },
+        {
+          "id": "case_map",
+          "desc": "--case-map LC3 -> 自由端集中力",
+          "ok": true,
+          "expected": {
+            "LC3": "自由端集中力"
+          },
+          "actual": {
+            "LC3": "自由端集中力"
+          }
+        },
+        {
+          "id": "solve_silent_ok",
+          "desc": "solve.py 退出码 0、静默、res.ok=true",
+          "ok": true,
+          "expected": "rc=0 静默 ok=true",
+          "actual": {
+            "rc": 0,
+            "ok": true
+          }
+        },
+        {
+          "id": "post_stdout",
+          "desc": "post_export 输出 LC3 极值行",
+          "ok": true,
+          "expected": "M_max=0, w_max=0.34722, sigma_max=3.125e7, 6 文件",
+          "actual": "[完成] 工况 LC3：M_max=0.0000e+00 N·m @ x=20.00 m；w_max=3.4722e-01 m @ x=20.00 m；sigma_max=3.1250e+07 Pa @ x=0.00 m | [输出] 工况 LC3：已生成 6 个文件 -> out\\ct_mw\\post_ct"
+        },
+        {
+          "id": "arrays_ok",
+          "desc": "res.json 数组长度=11、x 递增 0..20、9 键极值齐全",
+          "ok": true,
+          "expected": "11 点/递增/9 键",
+          "actual": {
+            "n": 11,
+            "keys": [
+              "M_max",
+              "M_max_x",
+              "M_min",
+              "M_min_x",
+              "V_max",
+              "V_min",
+              "sigma_max",
+              "w_max",
+              "w_max_x"
+            ]
+          }
+        },
+        {
+          "id": "extrema_theory_v003",
+          "desc": "V-003 主极值与闭式理论一致（M_min=-PL, w_max=PL³/3EI, sigma_max=PL/W）",
+          "ok": true,
+          "expected": {
+            "M_max": 0.0,
+            "M_max_x": 20.0,
+            "M_min": -1000000.0,
+            "M_min_x": 0.0,
+            "V_max": 50000.0,
+            "w_max": 0.347222222222,
+            "w_max_x": 20.0,
+            "sigma_max": 31249999.999999993
+          },
+          "actual": {
+            "actual": {
+              "M_max": 0.0,
+              "M_max_x": 20.0,
+              "M_min": -1000000.0,
+              "M_min_x": 0.0,
+              "V_max": 50000.0,
+              "V_min": 0.0,
+              "w_max": 0.347222222222,
+              "w_max_x": 20.0,
+              "sigma_max": 31249999.999999993
+            },
+            "mismatch": {}
+          }
+        },
+        {
+          "id": "post_files",
+          "desc": "后处理生成 6 个文件（CSV+4 SVG+summary）",
+          "ok": true,
+          "expected": [
+            "LC3.csv",
+            "LC3_M.svg",
+            "LC3_V.svg",
+            "LC3_sigma.svg",
+            "LC3_summary.txt",
+            "LC3_w.svg"
+          ],
+          "actual": [
+            "LC3.csv",
+            "LC3_M.svg",
+            "LC3_V.svg",
+            "LC3_sigma.svg",
+            "LC3_summary.txt",
+            "LC3_w.svg"
+          ]
+        },
+        {
+          "id": "csv_nobom",
+          "desc": "CSV 为 UTF-8 无 BOM",
+          "ok": true,
+          "expected": "无 BOM",
+          "actual": "无 BOM"
+        },
+        {
+          "id": "csv_header",
+          "desc": "CSV 表头为 x,M,V,w,sigma",
+          "ok": true,
+          "expected": "x,M,V,w,sigma",
+          "actual": "x,M,V,w,sigma"
+        },
+        {
+          "id": "csv_rows",
+          "desc": "CSV 数据行数=11（n_points）",
+          "ok": true,
+          "expected": 11,
+          "actual": 11
+        },
+        {
+          "id": "csv_values",
+          "desc": "CSV 逐格数值与 res.json 一致（12 位有效数字内）",
+          "ok": true,
+          "expected": "全部一致",
+          "actual": "max_rel=2.98e-16, bad=[]"
+        },
+        {
+          "id": "svg_M_xml",
+          "desc": "LC3_M.svg 为合法 XML",
+          "ok": true,
+          "expected": true,
+          "actual": true
+        },
+        {
+          "id": "svg_M_size",
+          "desc": "LC3_M.svg 尺寸 960×540",
+          "ok": true,
+          "expected": "width=960 height=540 viewBox='0 0 960 540'",
+          "actual": "width=960 height=540 viewBox=0 0 960 540"
+        },
+        {
+          "id": "svg_M_safe",
+          "desc": "LC3_M.svg 无脚本/外链",
+          "ok": true,
+          "expected": "无 <script>/外链",
+          "actual": "无"
+        },
+        {
+          "id": "svg_M_annotation",
+          "desc": "LC3_M.svg 含极值标注与关键极值",
+          "ok": true,
+          "expected": "含 M_max/关键极值/工况 LC3",
+          "actual": "M_max=True, 关键极值=True"
+        },
+        {
+          "id": "svg_V_xml",
+          "desc": "LC3_V.svg 为合法 XML",
+          "ok": true,
+          "expected": true,
+          "actual": true
+        },
+        {
+          "id": "svg_V_size",
+          "desc": "LC3_V.svg 尺寸 960×540",
+          "ok": true,
+          "expected": "width=960 height=540 viewBox='0 0 960 540'",
+          "actual": "width=960 height=540 viewBox=0 0 960 540"
+        },
+        {
+          "id": "svg_V_safe",
+          "desc": "LC3_V.svg 无脚本/外链",
+          "ok": true,
+          "expected": "无 <script>/外链",
+          "actual": "无"
+        },
+        {
+          "id": "svg_V_annotation",
+          "desc": "LC3_V.svg 含极值标注与关键极值",
+          "ok": true,
+          "expected": "含 V_max/关键极值/工况 LC3",
+          "actual": "V_max=True, 关键极值=True"
+        },
+        {
+          "id": "svg_w_xml",
+          "desc": "LC3_w.svg 为合法 XML",
+          "ok": true,
+          "expected": true,
+          "actual": true
+        },
+        {
+          "id": "svg_w_size",
+          "desc": "LC3_w.svg 尺寸 960×540",
+          "ok": true,
+          "expected": "width=960 height=540 viewBox='0 0 960 540'",
+          "actual": "width=960 height=540 viewBox=0 0 960 540"
+        },
+        {
+          "id": "svg_w_safe",
+          "desc": "LC3_w.svg 无脚本/外链",
+          "ok": true,
+          "expected": "无 <script>/外链",
+          "actual": "无"
+        },
+        {
+          "id": "svg_w_annotation",
+          "desc": "LC3_w.svg 含极值标注与关键极值",
+          "ok": true,
+          "expected": "含 w_max/关键极值/工况 LC3",
+          "actual": "w_max=True, 关键极值=True"
+        },
+        {
+          "id": "svg_sigma_xml",
+          "desc": "LC3_sigma.svg 为合法 XML",
+          "ok": true,
+          "expected": true,
+          "actual": true
+        },
+        {
+          "id": "svg_sigma_size",
+          "desc": "LC3_sigma.svg 尺寸 960×540",
+          "ok": true,
+          "expected": "width=960 height=540 viewBox='0 0 960 540'",
+          "actual": "width=960 height=540 viewBox=0 0 960 540"
+        },
+        {
+          "id": "svg_sigma_safe",
+          "desc": "LC3_sigma.svg 无脚本/外链",
+          "ok": true,
+          "expected": "无 <script>/外链",
+          "actual": "无"
+        },
+        {
+          "id": "svg_sigma_annotation",
+          "desc": "LC3_sigma.svg 含极值标注与关键极值",
+          "ok": true,
+          "expected": "含 sigma_max/关键极值/工况 LC3",
+          "actual": "sigma_max=True, 关键极值=True"
+        },
+        {
+          "id": "summary",
+          "desc": "summary 含工况编号与 6 项极值",
+          "ok": true,
+          "expected": true,
+          "actual": true
+        },
+        {
+          "id": "summary_no_display_name",
+          "desc": "summary 仅用 case_id（不含中文显示名）",
+          "ok": true,
+          "expected": "工况 LC3",
+          "actual": "ok"
+        },
+        {
+          "id": "export_case_files",
+          "desc": "--case LC3 单工况导出 6 文件且 CSV 与全量一致",
+          "ok": true,
+          "expected": "6 文件 + CSV 相同",
+          "actual": {
+            "files": [
+              "LC3.csv",
+              "LC3_M.svg",
+              "LC3_V.svg",
+              "LC3_sigma.svg",
+              "LC3_summary.txt",
+              "LC3_w.svg"
+            ],
+            "csv_equal": true
+          }
+        },
+        {
+          "id": "v_min_consistency",
+          "desc": "极值表 V_min 与 V(x) 序列/曲线/摘要标注一致（BUG-023）",
+          "ok": false,
+          "expected": "V_min 与 V 序列一致，或按契约含自由端外侧突变时位置标 x=20 m（不得把 0 标在 x=0 采样点）",
+          "actual": {
+            "extrema_V_min": 0.0,
+            "V_array_min": 50000.0,
+            "V_array_max": 50000.0,
+            "V_array_all_values": [
+              50000.0
+            ],
+            "summary_V_min_line": "V_min     = 0 N     @ x = 0.00 m（采样点）",
+            "svg_V_min_annotation": "V_min = 0 N  @ x = 0.00 m",
+            "mainwindow_table_V_min": 0.0
+          }
+        }
+      ],
+      "artifacts": {
+        "req": "out/ct_mw/req_ct.json",
+        "res": "out/ct_mw/res_ct.json",
+        "post_dir": "out/ct_mw/post_ct",
+        "export_dir": "out/ct_mw/export_lc3",
+        "summary": "out/ct_mw/post_ct/LC3_summary.txt"
+      }
+    },
+    "CT-003": {
+      "title": "-uismoke 4 用例（构建机产物复核；本机阻塞）",
+      "status": "阻塞",
+      "blocked_reason": "本机无 Qt 5.14.2 / MSVC Build Tools / FastCAE 构建树，无法构建或执行 AppBeamBridge.exe；未声称本机重跑 exe",
+      "artifact_review_status": "PASS",
+      "checks": [
+        {
+          "id": "smoke_report_ok",
+          "desc": "ui_smoke_report.json ok=true 且 4 个用例顺序正确",
+          "ok": true,
+          "expected": {
+            "ok": true,
+            "presets": [
+              "simply_uniform",
+              "cantilever_tip",
+              "post_fail",
+              "invalid_input"
+            ]
+          },
+          "actual": {
+            "ok": true,
+            "presets": [
+              "simply_uniform",
+              "cantilever_tip",
+              "post_fail",
+              "invalid_input"
+            ]
+          }
+        },
+        {
+          "id": "smoke_simply_uniform_fields",
+          "desc": "-uismoke simply_uniform：post_rc=0/files_ok/preset_source=form-spec/preset_match_spec",
+          "ok": true,
+          "expected": {
+            "ok": true,
+            "post_rc": 0,
+            "files_ok": true,
+            "case_id": "LC1",
+            "preset_source": "form-spec",
+            "preset_match_spec": true
+          },
+          "actual": {
+            "ok": true,
+            "post_rc": 0,
+            "files_ok": true,
+            "case_id": "LC1",
+            "preset_source": "form-spec",
+            "preset_match_spec": true
+          }
+        },
+        {
+          "id": "smoke_simply_uniform_files",
+          "desc": "-uismoke simply_uniform 产物 6 文件齐全且 CSV 11 行/4 SVG 合法",
+          "ok": true,
+          "expected": "6 文件 + CSV 11 行 + SVG",
+          "actual": {
+            "csv_ok": true,
+            "svgs_ok": true,
+            "files": [
+              "LC1.csv",
+              "LC1_M.svg",
+              "LC1_V.svg",
+              "LC1_sigma.svg",
+              "LC1_summary.txt",
+              "LC1_w.svg"
+            ]
+          }
+        },
+        {
+          "id": "smoke_simply_uniform_png",
+          "desc": "-uismoke simply_uniform 截图 gui_simply_uniform.png 存在且为有效 PNG",
+          "ok": true,
+          "expected": "PNG >20KB",
+          "actual": {
+            "exists": true,
+            "bytes": 115203
+          }
+        },
+        {
+          "id": "smoke_cantilever_tip_fields",
+          "desc": "-uismoke cantilever_tip：post_rc=0/files_ok/preset_source=form-spec/preset_match_spec",
+          "ok": true,
+          "expected": {
+            "ok": true,
+            "post_rc": 0,
+            "files_ok": true,
+            "case_id": "LC3",
+            "preset_source": "form-spec",
+            "preset_match_spec": true
+          },
+          "actual": {
+            "ok": true,
+            "post_rc": 0,
+            "files_ok": true,
+            "case_id": "LC3",
+            "preset_source": "form-spec",
+            "preset_match_spec": true
+          }
+        },
+        {
+          "id": "smoke_cantilever_tip_files",
+          "desc": "-uismoke cantilever_tip 产物 6 文件齐全且 CSV 11 行/4 SVG 合法",
+          "ok": true,
+          "expected": "6 文件 + CSV 11 行 + SVG",
+          "actual": {
+            "csv_ok": true,
+            "svgs_ok": true,
+            "files": [
+              "LC3.csv",
+              "LC3_M.svg",
+              "LC3_V.svg",
+              "LC3_sigma.svg",
+              "LC3_summary.txt",
+              "LC3_w.svg"
+            ]
+          }
+        },
+        {
+          "id": "smoke_cantilever_tip_png",
+          "desc": "-uismoke cantilever_tip 截图 gui_cantilever_tip.png 存在且为有效 PNG",
+          "ok": true,
+          "expected": "PNG >20KB",
+          "actual": {
+            "exists": true,
+            "bytes": 111599
+          }
+        },
+        {
+          "id": "smoke_post_fail",
+          "desc": "-uismoke post_fail：expect_post_fail=true、post_rc=3、状态栏含“后处理失败（退出码 3）”",
+          "ok": true,
+          "expected": {
+            "ok": true,
+            "expect_post_fail": true,
+            "post_rc": 3,
+            "status": "求解成功但后处理失败（退出码 3），详见日志"
+          },
+          "actual": {
+            "ok": true,
+            "expect_post_fail": true,
+            "post_rc": 3,
+            "status": "求解成功但后处理失败（退出码 3），详见日志"
+          }
+        },
+        {
+          "id": "smoke_post_fail_png",
+          "desc": "gui_post_fail.png 有效",
+          "ok": true,
+          "expected": true,
+          "actual": true
+        },
+        {
+          "id": "smoke_invalid_input",
+          "desc": "-uismoke invalid_input：被拒绝、不写 req.json、stderr 列 2 条 [E_INVALID_VALUE]（bridge.L / bridge.nu）",
+          "ok": true,
+          "expected": {
+            "ok": true,
+            "expect_reject": true,
+            "req_written": false,
+            "post_rc": -1,
+            "issues": [
+              "bridge.L",
+              "bridge.nu"
+            ]
+          },
+          "actual": {
+            "ok": true,
+            "expect_reject": true,
+            "req_written": false,
+            "post_rc": -1,
+            "summary": "[校验失败] C:\\Users\\wpb\\SPQ-course-design-2026\\out\\ui_form.json 校验未通过（共 2 项问题）：\r\n  1. [E_INVALID_VALUE] bridge.L：跨径 L 必须大于 0（单位 m），当前为 -5\r\n  2. [E_INVALID_VALUE] bridge.nu：泊松比 nu 必须满足 0 ≤ nu < 0.5，当前为 0.6"
+          }
+        },
+        {
+          "id": "smoke_invalid_png",
+          "desc": "gui_invalid_input.png 有效",
+          "ok": true,
+          "expected": true,
+          "actual": true
+        }
+      ],
+      "evidence": "build_machine_ref/uismoke/ui_smoke_report.json + gui_*.png + post_*（PR #79 @ d08e686，生成时间 2026-12-22T14:40:04）"
+    },
+    "CT-004": {
+      "title": "-nogui 回归（本机等价 CLI + 构建机产物复核；本机阻塞）",
+      "status": "阻塞",
+      "blocked_reason": "本机无 Qt 5.14.2 / MSVC Build Tools / FastCAE 构建树，无法构建或执行 AppBeamBridge.exe；未声称本机重跑 exe",
+      "artifact_review_status": "PASS",
+      "checks": [
+        {
+          "id": "equiv_solve_rc",
+          "desc": "本机等价：solve.py 对 fixtures/req_simple_uniform.json 退出码 0、静默",
+          "ok": true,
+          "expected": {
+            "rc": 0,
+            "silent": true
+          },
+          "actual": {
+            "rc": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        },
+        {
+          "id": "equiv_matches_fixture",
+          "desc": "本机等价 CLI 结果与 fixtures/res_simple_uniform.json 逐字段一致（忽略 meta.elapsed_ms）",
+          "ok": true,
+          "expected": "逐字段一致",
+          "actual": "一致"
+        },
+        {
+          "id": "nogui_matches_fixture",
+          "desc": "构建机 -nogui 产物 nogui_res.json 与 fixtures/res_simple_uniform.json 逐字段一致（忽略 meta.elapsed_ms）",
+          "ok": true,
+          "expected": "逐字段一致",
+          "actual": "一致"
+        },
+        {
+          "id": "nogui_ok_true",
+          "desc": "构建机 -nogui 产物顶层 ok=true、results[0].case_id=LC1",
+          "ok": true,
+          "expected": {
+            "ok": true,
+            "case_id": "LC1"
+          },
+          "actual": {
+            "ok": true,
+            "case_id": "LC1"
+          }
+        },
+        {
+          "id": "nogui_stdout",
+          "desc": "构建机 -nogui stdout 显示退出码 0、LC1 极值与 fixtures 一致",
+          "ok": true,
+          "expected": "退出码 0 + 极值 + 成功",
+          "actual": "结论: 主流程完成：成功（退出码 0，耗时 204 ms）"
+        }
+      ],
+      "evidence": "本机等价：solve.py -> fixtures 比对；构建机：build_machine_ref/nogui_res.json、nogui_stdout.txt"
+    },
+    "CT-005": {
+      "title": "异常输入提示：填错值/越界/重复 id/空工况/坏 JSON/continuous + 后处理异常",
+      "status": "P",
+      "gui_note": "主窗口异常弹窗/状态栏提示由构建机 -uismoke invalid_input/post_fail 截图交叉确认（见 CT-003 引用）；本机实跑同一校验/后处理入口的中文提示与退出码",
+      "checks": [
+        {
+          "id": "invalid_form_bad_L5_nu06",
+          "desc": "异常输入 form_bad_L5_nu06：退出码 2、中文提示、不写/不覆盖 req.json",
+          "ok": true,
+          "expected": {
+            "rc": 2,
+            "issues": [
+              [
+                "bridge.L",
+                "E_INVALID_VALUE"
+              ],
+              [
+                "bridge.nu",
+                "E_INVALID_VALUE"
+              ]
+            ],
+            "stderr_has": [
+              "校验失败",
+              "共 2 项问题",
+              "跨径 L 必须大于 0",
+              "泊松比 nu 必须满足 0 ≤ nu < 0.5"
+            ],
+            "req_preserved": true
+          },
+          "actual": {
+            "rc": 2,
+            "issues": [
+              [
+                "bridge.L",
+                "E_INVALID_VALUE"
+              ],
+              [
+                "bridge.nu",
+                "E_INVALID_VALUE"
+              ]
+            ],
+            "ok": false,
+            "exit_code": 2,
+            "req_preserved": true,
+            "stderr": "[校验失败] out\\ct_mw\\bad\\form_bad_L5_nu06.json 校验未通过（共 2 项问题）：\n  1. [E_INVALID_VALUE] bridge.L：跨径 L 必须大于 0（单位 m），当前为 -5\n  2. [E_INVALID_VALUE] bridge.nu：泊松比 nu 必须满足 0 ≤ nu < 0.5，当前为 0.6"
+          }
+        },
+        {
+          "id": "invalid_form_bad_x25",
+          "desc": "异常输入 form_bad_x25：退出码 2、中文提示、不写/不覆盖 req.json",
+          "ok": true,
+          "expected": {
+            "rc": 2,
+            "issues": [
+              [
+                "cases[0].x",
+                "E_INVALID_LOAD_X"
+              ]
+            ],
+            "stderr_has": [
+              "E_INVALID_LOAD_X",
+              "x=25",
+              "[0, 20]"
+            ],
+            "req_preserved": true
+          },
+          "actual": {
+            "rc": 2,
+            "issues": [
+              [
+                "cases[0].x",
+                "E_INVALID_LOAD_X"
+              ]
+            ],
+            "ok": false,
+            "exit_code": 2,
+            "req_preserved": true,
+            "stderr": "[校验失败] out\\ct_mw\\bad\\form_bad_x25.json 校验未通过（共 1 项问题）：\n  1. [E_INVALID_LOAD_X] cases[0].x：集中力位置 x=25 超出梁长范围 [0, 20]（m）"
+          }
+        },
+        {
+          "id": "invalid_form_unsupported_continuous",
+          "desc": "异常输入 form_unsupported_continuous：退出码 2、中文提示、不写/不覆盖 req.json",
+          "ok": true,
+          "expected": {
+            "rc": 2,
+            "issues": [
+              [
+                "bridge.type",
+                "E_UNSUPPORTED_TYPE"
+              ]
+            ],
+            "stderr_has": [
+              "E_UNSUPPORTED_TYPE",
+              "v1.1"
+            ],
+            "req_preserved": true
+          },
+          "actual": {
+            "rc": 2,
+            "issues": [
+              [
+                "bridge.type",
+                "E_UNSUPPORTED_TYPE"
+              ]
+            ],
+            "ok": false,
+            "exit_code": 2,
+            "req_preserved": true,
+            "stderr": "[校验失败] out\\ct_mw\\bad\\form_unsupported_continuous.json 校验未通过（共 1 项问题）：\n  1. [E_UNSUPPORTED_TYPE] bridge.type：连续梁（continuous）为 v1.1 预留，当前版本不支持，请选择简支梁或悬臂梁"
+          }
+        },
+        {
+          "id": "invalid_form_duplicate_id",
+          "desc": "异常输入 form_duplicate_id：退出码 2、中文提示、不写/不覆盖 req.json",
+          "ok": true,
+          "expected": {
+            "rc": 2,
+            "issues": [
+              [
+                "cases[1].id",
+                "E_INVALID_VALUE"
+              ]
+            ],
+            "stderr_has": [
+              "id 重复",
+              "cases[1].id"
+            ],
+            "req_preserved": true
+          },
+          "actual": {
+            "rc": 2,
+            "issues": [
+              [
+                "cases[1].id",
+                "E_INVALID_VALUE"
+              ]
+            ],
+            "ok": false,
+            "exit_code": 2,
+            "req_preserved": true,
+            "stderr": "[校验失败] out\\ct_mw\\bad\\form_duplicate_id.json 校验未通过（共 1 项问题）：\n  1. [E_INVALID_VALUE] cases[1].id：工况编号 id 重复：LC1（与第 1 个工况相同）"
+          }
+        },
+        {
+          "id": "invalid_form_empty_cases",
+          "desc": "异常输入 form_empty_cases：退出码 2、中文提示、不写/不覆盖 req.json",
+          "ok": true,
+          "expected": {
+            "rc": 2,
+            "issues": [
+              [
+                "cases",
+                "E_MISSING_FIELD"
+              ]
+            ],
+            "stderr_has": [
+              "E_MISSING_FIELD",
+              "至少需要添加 1 个工况"
+            ],
+            "req_preserved": true
+          },
+          "actual": {
+            "rc": 2,
+            "issues": [
+              [
+                "cases",
+                "E_MISSING_FIELD"
+              ]
+            ],
+            "ok": false,
+            "exit_code": 2,
+            "req_preserved": true,
+            "stderr": "[校验失败] out\\ct_mw\\bad\\form_empty_cases.json 校验未通过（共 1 项问题）：\n  1. [E_MISSING_FIELD] cases：工况列表 cases 为空，至少需要添加 1 个工况"
+          }
+        },
+        {
+          "id": "invalid_form_bad_json",
+          "desc": "异常输入 form_bad_json：退出码 2、中文提示、不写/不覆盖 req.json",
+          "ok": true,
+          "expected": {
+            "rc": 2,
+            "issues": [
+              [
+                "",
+                "E_INVALID_JSON"
+              ]
+            ],
+            "stderr_has": [
+              "E_INVALID_JSON",
+              "不是合法的 JSON"
+            ],
+            "req_preserved": true
+          },
+          "actual": {
+            "rc": 2,
+            "issues": [
+              [
+                "",
+                "E_INVALID_JSON"
+              ]
+            ],
+            "ok": false,
+            "exit_code": 2,
+            "req_preserved": true,
+            "stderr": "[校验失败] out\\ct_mw\\bad\\form_bad_json.json 无法解析（共 1 项问题）：\n  1. [E_INVALID_JSON] 全局：文件 out\\ct_mw\\bad\\form_bad_json.json 不是合法的 JSON：第 1 行第 40 列，Expecting property name enclosed in double quotes"
+          }
+        },
+        {
+          "id": "form_spec_valid",
+          "desc": "05 §5.1 表单示例 --spec ui_params/examples/d3_form_strings.json：退出码 0、2 工况、n_points=21、beam_fem",
+          "ok": true,
+          "expected": {
+            "rc": 0,
+            "cases": 2,
+            "n_points": 21,
+            "method": "beam_fem"
+          },
+          "actual": {
+            "rc": 0,
+            "cases": 2,
+            "solver": {
+              "method": "beam_fem",
+              "n_points": 21
+            },
+            "stdout": "     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 2 个；n_points=21；method=beam_fem"
+          }
+        },
+        {
+          "id": "form_case_map_fallback",
+          "desc": "表单示例 --case-map：LC1 -> 全跨均布，LC2 无名回退 LC2",
+          "ok": true,
+          "expected": {
+            "LC1": "全跨均布",
+            "LC2": "LC2"
+          },
+          "actual": {
+            "LC1": "全跨均布",
+            "LC2": "LC2"
+          }
+        },
+        {
+          "id": "post_missing",
+          "desc": "后处理结果文件缺失：退出码 2、[错误] …（E_FILE_NOT_FOUND）、不建输出目录",
+          "ok": true,
+          "expected": {
+            "rc": 2,
+            "code": "E_FILE_NOT_FOUND",
+            "outdir_created": false
+          },
+          "actual": {
+            "rc": 2,
+            "stderr": "[错误] 结果文件不存在：out\\ct_mw\\not_exists_res.json。请确认求解已完成，或检查结果文件路径是否正确。（E_FILE_NOT_FOUND）",
+            "outdir_created": false
+          }
+        },
+        {
+          "id": "post_fail_blocker",
+          "desc": "后处理输出目录被同名文件占用（post_fail 同型）：退出码 3、[错误] 无法创建输出目录、中文提示",
+          "ok": true,
+          "expected": {
+            "rc": 3,
+            "stderr": "无法创建输出目录"
+          },
+          "actual": {
+            "rc": 3,
+            "stderr": "[错误] 无法创建输出目录：out\\ct_mw\\post_blocker（[WinError 183] 当文件已存在时，无法创建该文件。: 'out\\\\ct_mw\\\\post_blocker'）。请检查路径是否合法、是否有写权限。"
+          }
+        }
+      ],
+      "bad_results": {
+        "form_bad_L5_nu06": {
+          "rc": 2,
+          "issues": [
+            [
+              "bridge.L",
+              "E_INVALID_VALUE"
+            ],
+            [
+              "bridge.nu",
+              "E_INVALID_VALUE"
+            ]
+          ],
+          "stderr": "[校验失败] out\\ct_mw\\bad\\form_bad_L5_nu06.json 校验未通过（共 2 项问题）：\n  1. [E_INVALID_VALUE] bridge.L：跨径 L 必须大于 0（单位 m），当前为 -5\n  2. [E_INVALID_VALUE] bridge.nu：泊松比 nu 必须满足 0 ≤ nu < 0.5，当前为 0.6"
+        },
+        "form_bad_x25": {
+          "rc": 2,
+          "issues": [
+            [
+              "cases[0].x",
+              "E_INVALID_LOAD_X"
+            ]
+          ],
+          "stderr": "[校验失败] out\\ct_mw\\bad\\form_bad_x25.json 校验未通过（共 1 项问题）：\n  1. [E_INVALID_LOAD_X] cases[0].x：集中力位置 x=25 超出梁长范围 [0, 20]（m）"
+        },
+        "form_unsupported_continuous": {
+          "rc": 2,
+          "issues": [
+            [
+              "bridge.type",
+              "E_UNSUPPORTED_TYPE"
+            ]
+          ],
+          "stderr": "[校验失败] out\\ct_mw\\bad\\form_unsupported_continuous.json 校验未通过（共 1 项问题）：\n  1. [E_UNSUPPORTED_TYPE] bridge.type：连续梁（continuous）为 v1.1 预留，当前版本不支持，请选择简支梁或悬臂梁"
+        },
+        "form_duplicate_id": {
+          "rc": 2,
+          "issues": [
+            [
+              "cases[1].id",
+              "E_INVALID_VALUE"
+            ]
+          ],
+          "stderr": "[校验失败] out\\ct_mw\\bad\\form_duplicate_id.json 校验未通过（共 1 项问题）：\n  1. [E_INVALID_VALUE] cases[1].id：工况编号 id 重复：LC1（与第 1 个工况相同）"
+        },
+        "form_empty_cases": {
+          "rc": 2,
+          "issues": [
+            [
+              "cases",
+              "E_MISSING_FIELD"
+            ]
+          ],
+          "stderr": "[校验失败] out\\ct_mw\\bad\\form_empty_cases.json 校验未通过（共 1 项问题）：\n  1. [E_MISSING_FIELD] cases：工况列表 cases 为空，至少需要添加 1 个工况"
+        },
+        "form_bad_json": {
+          "rc": 2,
+          "issues": [
+            [
+              "",
+              "E_INVALID_JSON"
+            ]
+          ],
+          "stderr": "[校验失败] out\\ct_mw\\bad\\form_bad_json.json 无法解析（共 1 项问题）：\n  1. [E_INVALID_JSON] 全局：文件 out\\ct_mw\\bad\\form_bad_json.json 不是合法的 JSON：第 1 行第 40 列，Expecting property name enclosed in double quotes"
+        },
+        "post_missing": {
+          "rc": 2,
+          "stderr": "[错误] 结果文件不存在：out\\ct_mw\\not_exists_res.json。请确认求解已完成，或检查结果文件路径是否正确。（E_FILE_NOT_FOUND）"
+        },
+        "post_fail_blocker": {
+          "rc": 3,
+          "stderr": "[错误] 无法创建输出目录：out\\ct_mw\\post_blocker（[WinError 183] 当文件已存在时，无法创建该文件。: 'out\\\\ct_mw\\\\post_blocker'）。请检查路径是否合法、是否有写权限。"
+        }
+      }
+    }
+  },
+  "summary": {
+    "total": 5,
+    "statuses": {
+      "CT-001": "P",
+      "CT-002": "F",
+      "CT-003": "阻塞",
+      "CT-004": "阻塞",
+      "CT-005": "P"
+    },
+    "P": 2,
+    "F": 1,
+    "blocked": 2,
+    "new_defects": [
+      "BUG-023（Issue #86，严重程度：低，主责 model_solver，协同 post_export）"
+    ],
+    "note": "CT-003/CT-004 因本机无 Qt/MSVC 标阻塞（不计通过率分母），附 PR #79 构建机产物复核；CT-002 主链路通过但极值表 V_min 一致性检查失败 -> BUG-023。"
+  }
+}

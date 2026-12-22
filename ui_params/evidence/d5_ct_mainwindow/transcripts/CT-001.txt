@@ -1,0 +1,90 @@
+# 组内模拟外组测试（非真实第三方）— 马法镇 → 主窗口 / plugin_core
+# 被测基线：main @ 448e079（干净克隆）
+# 执行人：马法镇（模拟外组）
+# 执行时间(UTC)：2026-12-22 07:09:33 UTC
+# 依据：docs/05_操作说明.md 初稿 v0.1、根 README.md、plugin_core/README.md、docs/data_contract.md v1.0
+# CT-001 主窗口闭环①：简支梁全跨均布（V-001）— 生成 req → 校验 → 求解 → 极值/SVG → 导出 CSV
+========================================================================
+
+$ python ui_params/req_cli.py --preset simple_uniform --out out/ct_mw/req_su.json --report out/ct_mw/report_su.json
+[exit 0]
+--- stdout ---
+[OK] 已生成 <clean>\out\ct_mw\req_su.json
+     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=11；method=analytic
+
+$ python ui_params/req_cli.py --check out/ct_mw/req_su.json
+[exit 0]
+--- stdout ---
+[OK] 校验通过：out\ct_mw\req_su.json
+     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=11；method=analytic
+
+$ python ui_params/req_cli.py --case-map out/ct_mw/req_su.json
+[exit 0]
+--- stdout ---
+{
+  "schema_version": "1.0",
+  "module": "ui_params",
+  "ok": true,
+  "source": "out\\ct_mw\\req_su.json",
+  "cases": [
+    {
+      "id": "LC1",
+      "name": "全跨均布",
+      "display_name": "全跨均布",
+      "kind": "uniform"
+    }
+  ],
+  "case_map": {
+    "LC1": "全跨均布"
+  }
+}
+
+$ python model_solver/solve.py --in out/ct_mw/req_su.json --out out/ct_mw/res_su.json
+[exit 0]
+
+$ python post_export/post_export.py --res out/ct_mw/res_su.json --outdir out/ct_mw/post_su
+[exit 0]
+--- stdout ---
+[完成] 工况 LC1：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=5.4253e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m
+[输出] 工况 LC1：已生成 6 个文件 -> out\ct_mw\post_su
+
+$ python post_export/post_export.py --res out/ct_mw/res_su.json --outdir out/ct_mw/export_lc1 --case LC1
+[exit 0]
+--- stdout ---
+[完成] 工况 LC1：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=5.4253e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m
+[输出] 工况 LC1：已生成 6 个文件 -> out\ct_mw\export_lc1
+
+[PASS] steps_rc: 校验/求解/后处理/导出 6 步退出码均为 0 | expected=[0, 0, 0, 0, 0, 0] | actual=[0, 0, 0, 0, 0, 0]
+[PASS] preset_stdout: req_cli --preset 输出 [OK] 已生成与摘要 | expected=[OK] 已生成…工况 1 个；n_points=11 | actual=[OK] 已生成 <clean>\out\ct_mw\req_su.json |      桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=11；method=analytic
+[PASS] check_stdout: --check 输出 [OK] 校验通过 | expected=[OK] 校验通过 | actual=[OK] 校验通过：out\ct_mw\req_su.json |      桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=11；method=analytic
+[PASS] req_fields: req.json：简支梁 L=20/b=.3/h=.8/E=3e10，LC1 uniform q=10000，analytic n=11 | expected=符合 05 §5.1/§7.1 | actual={'schema_version': '1.0', 'project': 'SPQ-2026-G08 梁桥受力分析', 'bridge': {'type': 'simply_supported', 'L': 20.0, 'b': 0.3, 'h': 0.8, 'E': 30000000000.0, 'nu': 0.2}, 'cases': [{'id': 'LC1', 'name': '全跨均布', 'kind': 'uniform', 'q': 10000.0}], 'solver': {'method': 'analytic', 'n_points': 11}, 'meta': {'author': '马法镇', 'note': 'ui_params 参数/工况界面生成'}}
+[PASS] report_ok: --report ok=true 且无 issues | expected=ok=true, issues=[] | actual={'ok': True, 'issues': []}
+[PASS] case_map: --case-map LC1 -> 全跨均布（主窗口 id→name 显示口径） | expected={'LC1': '全跨均布'} | actual={'LC1': '全跨均布'}
+[PASS] solve_silent_ok: solve.py 退出码 0、无 stdout/stderr、res.ok=true | expected=rc=0 静默 ok=true | actual={'rc': 0, 'stdout': '', 'stderr': '', 'ok': True}
+[PASS] post_stdout: post_export 输出完成与输出行 | expected=3 项极值 + 6 文件 | actual=[完成] 工况 LC1：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=5.4253e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m | [输出] 工况 LC1：已生成 6 个文件 -> out\ct_mw\post_su
+[PASS] arrays_ok: res.json 数组长度=11、x 递增 0..20、9 键极值齐全 | expected=11 点/递增/9 键 | actual={'n': 11, 'keys': ['M_max', 'M_max_x', 'M_min', 'M_min_x', 'V_max', 'V_min', 'sigma_max', 'w_max', 'w_max_x']}
+[PASS] extrema_theory_v001: V-001 极值与闭式理论一致（M_max=qL²/8, w_max=5qL⁴/384EI 等） | expected={'M_max': 500000.0, 'M_max_x': 10.0, 'M_min': 0.0, 'M_min_x': 0.0, 'V_max': 100000.0, 'V_min': -100000.0, 'w_max': 0.054253472222, 'w_max_x': 10.0, 'sigma_max': 15624999.999999996} | actual={'actual': {'M_max': 500000.0, 'M_max_x': 10.0, 'M_min': 0.0, 'M_min_x': 0.0, 'V_max': 100000.0, 'V_min': -100000.0, 'w_max': 0.054253472222, 'w_max_x': 10.0, 'sigma_max': 15624999.999999996}, 'mismatch': {}}
+[PASS] post_files: 后处理生成 6 个文件（CSV+4 SVG+summary） | expected=['LC1.csv', 'LC1_M.svg', 'LC1_V.svg', 'LC1_sigma.svg', 'LC1_summary.txt', 'LC1_w.svg'] | actual=['LC1.csv', 'LC1_M.svg', 'LC1_V.svg', 'LC1_sigma.svg', 'LC1_summary.txt', 'LC1_w.svg']
+[PASS] csv_nobom: CSV 为 UTF-8 无 BOM | expected=无 BOM | actual=无 BOM
+[PASS] csv_header: CSV 表头为 x,M,V,w,sigma | expected=x,M,V,w,sigma | actual=x,M,V,w,sigma
+[PASS] csv_rows: CSV 数据行数=11（n_points） | expected=11 | actual=11
+[PASS] csv_values: CSV 逐格数值与 res.json 一致（12 位有效数字内） | expected=全部一致 | actual=max_rel=2.84e-16, bad=[]
+[PASS] svg_M_xml: LC1_M.svg 为合法 XML | expected=True | actual=True
+[PASS] svg_M_size: LC1_M.svg 尺寸 960×540 | expected=width=960 height=540 viewBox='0 0 960 540' | actual=width=960 height=540 viewBox=0 0 960 540
+[PASS] svg_M_safe: LC1_M.svg 无脚本/外链 | expected=无 <script>/外链 | actual=无
+[PASS] svg_M_annotation: LC1_M.svg 含极值标注与关键极值 | expected=含 M_max/关键极值/工况 LC1 | actual=M_max=True, 关键极值=True
+[PASS] svg_V_xml: LC1_V.svg 为合法 XML | expected=True | actual=True
+[PASS] svg_V_size: LC1_V.svg 尺寸 960×540 | expected=width=960 height=540 viewBox='0 0 960 540' | actual=width=960 height=540 viewBox=0 0 960 540
+[PASS] svg_V_safe: LC1_V.svg 无脚本/外链 | expected=无 <script>/外链 | actual=无
+[PASS] svg_V_annotation: LC1_V.svg 含极值标注与关键极值 | expected=含 V_max/关键极值/工况 LC1 | actual=V_max=True, 关键极值=True
+[PASS] svg_w_xml: LC1_w.svg 为合法 XML | expected=True | actual=True
+[PASS] svg_w_size: LC1_w.svg 尺寸 960×540 | expected=width=960 height=540 viewBox='0 0 960 540' | actual=width=960 height=540 viewBox=0 0 960 540
+[PASS] svg_w_safe: LC1_w.svg 无脚本/外链 | expected=无 <script>/外链 | actual=无
+[PASS] svg_w_annotation: LC1_w.svg 含极值标注与关键极值 | expected=含 w_max/关键极值/工况 LC1 | actual=w_max=True, 关键极值=True
+[PASS] svg_sigma_xml: LC1_sigma.svg 为合法 XML | expected=True | actual=True
+[PASS] svg_sigma_size: LC1_sigma.svg 尺寸 960×540 | expected=width=960 height=540 viewBox='0 0 960 540' | actual=width=960 height=540 viewBox=0 0 960 540
+[PASS] svg_sigma_safe: LC1_sigma.svg 无脚本/外链 | expected=无 <script>/外链 | actual=无
+[PASS] svg_sigma_annotation: LC1_sigma.svg 含极值标注与关键极值 | expected=含 sigma_max/关键极值/工况 LC1 | actual=sigma_max=True, 关键极值=True
+[PASS] summary: summary 含工况编号与 6 项极值 | expected=True | actual=True
+[PASS] summary_no_display_name: summary 仅用 case_id（不含中文显示名） | expected=工况 LC1 | actual=ok
+[PASS] export_case_files: --case LC1 单工况导出 6 文件且 CSV 与全量一致 | expected=6 文件 + CSV 相同 | actual={'files': ['LC1.csv', 'LC1_M.svg', 'LC1_V.svg', 'LC1_sigma.svg', 'LC1_summary.txt', 'LC1_w.svg'], 'csv_equal': True}
