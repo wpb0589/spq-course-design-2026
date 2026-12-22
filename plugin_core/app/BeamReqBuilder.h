@@ -35,6 +35,17 @@ struct BeamFormData
 };
 
 /**
+ * @brief ui_params 预设（唯一来源 ui_params/presets.py，经 req_cli.py --form-spec 读取）
+ */
+struct BeamPreset
+{
+    QString key;         ///< presets 键：simple_uniform / cantilever_tip / ...
+    QString title;       ///< 界面/日志用标题
+    BeamFormData form;   ///< 已转换为表单字符串的预设值
+    QJsonObject raw;     ///< --form-spec 输出的 presets[key].raw（用于一致性核对）
+};
+
+/**
  * @brief 校验并生成 req.json 的结果
  */
 struct BeamReqBuildResult
@@ -66,6 +77,15 @@ public:
      */
     static BeamReqBuildResult build(const BeamFormData &data, const QString &workDir,
                                     const QString &rawPath, const QString &reqPath, int timeoutMs = 60000);
+
+    /**
+     * @brief 调用 `python ui_params/req_cli.py --form-spec` 读取 presets[*].raw
+     *
+     * 主窗口预设按钮的数据由此加载，C++ 侧不再硬编码一份预设（R-011 / BUG-010）。
+     * 失败时返回 false，调用方回退内置预设并在日志提示。
+     */
+    static bool loadPresets(const QString &workDir, QList<BeamPreset> *presets, QString *error = nullptr,
+                            int timeoutMs = 30000);
 };
 
 #endif // !__BEAM_BRIDGE_REQBUILDER__

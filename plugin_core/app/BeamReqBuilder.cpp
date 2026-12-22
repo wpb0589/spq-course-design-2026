@@ -9,6 +9,8 @@
 #include <QProcess>
 #include <QProcessEnvironment>
 
+#include <cmath>
+
 namespace
 {
     QString absoluteToWorkDir(const QString &workDir, const QString &path)
@@ -167,4 +169,136 @@ BeamReqBuildResult BeamReqBuilder::build(const BeamFormData &data, const QString
                         : detail;
     }
     return r;
+}
+
+namespace
+{
+    // 预设 raw 中的数值（JSON number）转表单字符串：整数不带小数点/指数，其余保留足够精度
+    QString presetNumberText(const QJsonValue &value)
+    {
+        if (value.isString())
+            return value.toString();
+        if (!value.isDouble())
+            return QString();
+        const double d = value.toDouble();
+        if (d == 0.0)
+            return QStringLiteral("0");
+        if (std::fabs(d) < 1e15 && std::floor(d) == d)
+            return QString::number(static_cast<qint64>(d));
+        return QString::number(d, 'g', 15);
+    }
+
+    BeamFormData formFromPresetRaw(const QJsonObject &raw)
+    {
+        BeamFormData data;
+        const QJsonObject bridge = raw.value(QStringLiteral("bridge")).toObject();
+        if (bridge.contains(QStringLiteral("type")))
+            data.bridgeType = bridge.value(QStringLiteral("type")).toString();
+        data.L = presetNumberText(bridge.value(QStringLiteral("L")));
+        data.b = presetNumberText(bridge.value(QStringLiteral("b")));
+        data.h = presetNumberText(bridge.value(QStringLiteral("h")));
+        data.E = presetNumberText(bridge.value(QStringLiteral("E")));
+        data.nu = presetNumberText(bridge.value(QStringLiteral("nu")));
+
+        const QJsonArray cases = raw.value(QStringLiteral("cases")).toArray();
+        for (const QJsonValue &v : cases)
+        {
+            const QJsonObject obj = v.toObject();
+            BeamCaseForm c;
+            c.id = obj.value(QStringLiteral("id")).toString();
+            c.name = obj.value(QStringLiteral("name")).toString();
+            c.kind = obj.value(QStringLiteral("kind")).toString();
+            c.q = presetNumberText(obj.value(QStringLiteral("q")));
+            c.P = presetNumberText(obj.value(QStringLiteral("P")));
+            c.x = presetNumberText(obj.value(QStringLiteral("x")));
+            data.cases.append(c);
+        }
+
+        const QJsonObject solver = raw.value(QStringLiteral("solver")).toObject();
+        if (solver.contains(QStringLiteral("method")))
+            data.method = solver.value(QStringLiteral("method")).toString();
+        data.nPoints = presetNumberText(solver.value(QStringLiteral("n_points")));
+        return data;
+    }
+}
+
+bool BeamReqBuilder::loadPresets(const QString &workDir, QList<BeamPreset> *presets, QString *error, int timeoutMs)
+{
+    if (presets)
+        presets->clear();
+    const QString absWorkDir = QDir(workDir).absolutePath();
+    const QString reqCli = QDir(absWorkDir).absoluteFilePath(QStringLiteral("ui_params/req_cli.py"));
+    if (!QFileInfo::exists(reqCli))
+    {
+        if (error)
+            *error = QStringLiteral("找不到 ui_params/req_cli.py（工作目录: %1）").arg(absWorkDir);
+        return false;
+    }
+
+    QProcess proc;
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.insert(QStringLiteral("PYTHONIOENCODING"), QStringLiteral("utf-8"));
+    env.insert(QStringLiteral("PYTHONUTF8"), QStringLiteral("1"));
+    proc.setProcessEnvironment(env);
+    proc.setWorkingDirectory(absWorkDir);
+    proc.setProcessChannelMode(QProcess::SeparateChannels);
+    proc.start(BeamSolverDriver::pythonExecutable(),
+               QStringList() << QStringLiteral("ui_params/req_cli.py") << QStringLiteral("--form-spec"));
+    if (!proc.waitForStarted(15000))
+    {
+        if (error)
+            *error = QStringLiteral("无法启动 Python 进程：%1").arg(proc.errorString());
+        return false;
+    }
+    if (!proc.waitForFinished(timeoutMs > 0 ? timeoutMs : 30000))
+    {
+        proc.kill();
+        proc.waitForFinished(3000);
+        if (error)
+            *error = QStringLiteral("读取 --form-spec 超时（%1 ms）").arg(timeoutMs);
+        return false;
+    }
+    const QByteArray out = proc.readAllStandardOutput();
+    const QString errText = QString::fromUtf8(proc.readAllStandardError()).trimmed();
+    if (proc.exitStatus() != QProcess::NormalExit || proc.exitCode() != 0)
+    {
+        if (error)
+            *error = errText.isEmpty() ? QStringLiteral("--form-spec 退出码 %1").arg(proc.exitCode()) : errText;
+        return false;
+    }
+    const QJsonDocument doc = QJsonDocument::fromJson(out);
+    if (!doc.isObject())
+    {
+        if (error)
+            *error = QStringLiteral("--form-spec 输出不是 JSON 对象");
+        return false;
+    }
+    const QJsonObject presetsObj = doc.object().value(QStringLiteral("presets")).toObject();
+    if (presetsObj.isEmpty())
+    {
+        if (error)
+            *error = QStringLiteral("--form-spec 输出缺少 presets");
+        return false;
+    }
+    for (auto it = presetsObj.constBegin(); it != presetsObj.constEnd(); ++it)
+    {
+        const QJsonObject item = it.value().toObject();
+        const QJsonObject raw = item.value(QStringLiteral("raw")).toObject();
+        if (raw.isEmpty())
+            continue;
+        BeamPreset preset;
+        preset.key = it.key();
+        preset.title = item.value(QStringLiteral("title")).toString();
+        preset.raw = raw;
+        preset.form = formFromPresetRaw(raw);
+        if (presets)
+            presets->append(preset);
+    }
+    if (presets && presets->isEmpty())
+    {
+        if (error)
+            *error = QStringLiteral("--form-spec 的 presets 均缺少 raw");
+        return false;
+    }
+    return true;
 }

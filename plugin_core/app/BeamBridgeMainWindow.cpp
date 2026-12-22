@@ -40,9 +40,68 @@
 #include <QWidget>
 
 #include <algorithm>
+#include <cmath>
 
 namespace
 {
+    bool presetNumberEquals(const QJsonValue &actual, const QJsonValue &expected)
+    {
+        if (actual.isDouble() && expected.isDouble())
+        {
+            const double a = actual.toDouble();
+            const double b = expected.toDouble();
+            return std::fabs(a - b) <= 1e-12 * std::max(1.0, std::fabs(b));
+        }
+        return actual == expected;
+    }
+
+    // 校验 req_cli --spec 生成的 req.json 与 --form-spec 的 presets[key].raw 一致（R-011）
+    bool reqMatchesPresetRaw(const QJsonObject &req, const QJsonObject &raw)
+    {
+        const QJsonObject rb = req.value(QStringLiteral("bridge")).toObject();
+        const QJsonObject pb = raw.value(QStringLiteral("bridge")).toObject();
+        if (rb.value(QStringLiteral("type")).toString() != pb.value(QStringLiteral("type")).toString())
+            return false;
+        const char *bridgeKeys[] = {"L", "b", "h", "E", "nu"};
+        for (const char *k : bridgeKeys)
+        {
+            const QString key = QLatin1String(k);
+            if (!presetNumberEquals(rb.value(key), pb.value(key)))
+                return false;
+        }
+
+        const QJsonArray rc = req.value(QStringLiteral("cases")).toArray();
+        const QJsonArray pc = raw.value(QStringLiteral("cases")).toArray();
+        if (rc.size() != pc.size())
+            return false;
+        for (int i = 0; i < rc.size(); ++i)
+        {
+            const QJsonObject a = rc.at(i).toObject();
+            const QJsonObject b = pc.at(i).toObject();
+            if (a.value(QStringLiteral("id")).toString() != b.value(QStringLiteral("id")).toString())
+                return false;
+            if (a.value(QStringLiteral("kind")).toString() != b.value(QStringLiteral("kind")).toString())
+                return false;
+            const char *caseKeys[] = {"q", "P", "x"};
+            for (const char *k : caseKeys)
+            {
+                const QString key = QLatin1String(k);
+                const QJsonValue av = a.value(key);
+                const QJsonValue bv = b.value(key);
+                if (av.isUndefined() && bv.isUndefined())
+                    continue;
+                if (!presetNumberEquals(av, bv))
+                    return false;
+            }
+        }
+
+        const QJsonObject rs = req.value(QStringLiteral("solver")).toObject();
+        const QJsonObject ps = raw.value(QStringLiteral("solver")).toObject();
+        if (rs.value(QStringLiteral("method")).toString() != ps.value(QStringLiteral("method")).toString())
+            return false;
+        return presetNumberEquals(rs.value(QStringLiteral("n_points")), ps.value(QStringLiteral("n_points")));
+    }
+
     QWidget *makePathRow(QLineEdit *edit, QPushButton *button, QWidget *parent)
     {
         auto *row = new QWidget(parent);
@@ -281,6 +340,12 @@ BeamBridgeMainWindow::BeamBridgeMainWindow(const QString &workDir, const QString
             this, &BeamBridgeMainWindow::onCurveChanged);
     connect(_exportCsvButton, &QPushButton::clicked, this, &BeamBridgeMainWindow::onExportCsv);
 
+    // 预设数据统一从 ui_params/req_cli.py --form-spec 读取（来源 ui_params/presets.py，R-011）
+    QString presetError;
+    _presetsFromSpec = BeamReqBuilder::loadPresets(_workDir, &_presets, &presetError);
+    if (!_presetsFromSpec)
+        appendLog(QStringLiteral("提示：读取 ui_params 预设失败，回退内置示例值：%1").arg(presetError));
+
     // 默认载入简支梁全跨均布示例
     applyPreset(0);
 
@@ -375,8 +440,27 @@ void BeamBridgeMainWindow::setForm(const BeamFormData &data)
     _caseTable->resizeColumnsToContents();
 }
 
+const BeamPreset *BeamBridgeMainWindow::presetByKey(const QString &key) const
+{
+    for (const BeamPreset &p : _presets)
+    {
+        if (p.key == key)
+            return &p;
+    }
+    return nullptr;
+}
+
 void BeamBridgeMainWindow::applyPreset(int index)
 {
+    const QString key = (index == 1) ? QStringLiteral("cantilever_tip") : QStringLiteral("simple_uniform");
+    if (const BeamPreset *preset = presetByKey(key))
+    {
+        setForm(preset->form);
+        appendLog(QStringLiteral("已载入预设（来源 ui_params/presets.py）：%1").arg(preset->title));
+        return;
+    }
+
+    // 回退：--form-spec 读取失败时使用内置示例值（与 ui_params/presets.py 保持一致，修改需同步）
     BeamFormData data;
     if (index == 1)
     {
@@ -556,6 +640,7 @@ bool BeamBridgeMainWindow::runFlow(bool buildOnly)
             QMessageBox::warning(this, QStringLiteral("路径不完整"), msg);
         return false;
     }
+    _lastPostRc = -1;
 
     const BeamFormData form = collectForm();
     QApplication::setOverrideCursor(Qt::WaitCursor);
@@ -615,6 +700,7 @@ bool BeamBridgeMainWindow::runFlow(bool buildOnly)
         appendLog(QStringLiteral("== 3/3 后处理导出（python post_export/post_export.py --res %1 --outdir %2）==").arg(resRel, outDirRel));
         QString poOut, poErr;
         const int poRc = runPostExport(resRel, outDirRel, QString(), &poOut, &poErr);
+        _lastPostRc = poRc;
         if (!poOut.isEmpty())
             appendLog(poOut);
         if (!poErr.isEmpty())
@@ -632,17 +718,26 @@ bool BeamBridgeMainWindow::runFlow(bool buildOnly)
     }
 
     QApplication::restoreOverrideCursor();
-    if (rr.ok)
+    // 完整流程成功 = 求解成功 且 后处理退出码为 0（R-010 / BUG-009）
+    const bool postOk = rr.res.isEmpty() || (_lastPostRc == 0);
+    const bool flowOk = rr.ok && postOk;
+    _lastRunOk = flowOk;
+    if (flowOk)
     {
         statusBar()->setStyleSheet(QString());
         statusBar()->showMessage(QStringLiteral("运行成功（退出码 0，耗时 %1 ms）").arg(rr.elapsedMs));
+    }
+    else if (rr.ok)
+    {
+        statusBar()->setStyleSheet(QStringLiteral("color:#b00020;"));
+        statusBar()->showMessage(QStringLiteral("求解成功但后处理失败（退出码 %1），详见日志").arg(_lastPostRc));
     }
     else
     {
         statusBar()->setStyleSheet(QStringLiteral("color:#b00020;"));
         statusBar()->showMessage(QStringLiteral("运行失败（退出码 %1）：%2").arg(rr.exitCode).arg(rr.message.left(120)));
     }
-    return rr.ok;
+    return flowOk;
 }
 
 QString BeamBridgeMainWindow::caseName(const QString &caseId) const
@@ -878,14 +973,23 @@ bool BeamBridgeMainWindow::runUiSmoke(const QString &outDir)
         _outDirEdit->setText(postRel);
 
         const bool ok = runFlow(false);
+        const int postRc = _lastPostRc;
         QApplication::processEvents();
 
         const QString shotPath = QDir(absOut).absoluteFilePath(QStringLiteral("gui_%1.png").arg(tag));
         grab().save(shotPath);
 
+        // R-011：预设必须来自 --form-spec，且 req_cli --spec 生成的 req.json 与 presets[key].raw 一致
+        const QString presetKey = (i == 0) ? QStringLiteral("simple_uniform") : QStringLiteral("cantilever_tip");
+        const BeamPreset *preset = presetByKey(presetKey);
+        const bool presetMatch = _presetsFromSpec && preset != nullptr && reqMatchesPresetRaw(_lastReq, preset->raw);
+
         QJsonObject run;
         run.insert(QStringLiteral("preset"), tag);
+        run.insert(QStringLiteral("preset_source"), _presetsFromSpec ? QStringLiteral("form-spec") : QStringLiteral("builtin"));
+        run.insert(QStringLiteral("preset_match_spec"), presetMatch);
         run.insert(QStringLiteral("ok"), ok);
+        run.insert(QStringLiteral("post_rc"), postRc);
         run.insert(QStringLiteral("req"), reqRel);
         run.insert(QStringLiteral("res"), resRel);
         run.insert(QStringLiteral("post_dir"), postRel);
@@ -916,11 +1020,51 @@ bool BeamBridgeMainWindow::runUiSmoke(const QString &outDir)
         }
         run.insert(QStringLiteral("case_count"), caseIds.size());
         run.insert(QStringLiteral("files_ok"), filesOk);
-        allOk = allOk && ok && filesOk;
+        allOk = allOk && ok && filesOk && postRc == 0 && presetMatch;
         runs.append(run);
     }
 
-    // 第 3 步：非法输入必须被 ui_params 拦截、给出中文问题清单且不写出 req.json
+    // 第 3 步：后处理失败场景（求解成功但 post_export 退出码非 0）必须反映到状态栏与返回值（R-010）
+    {
+        applyPreset(0);
+        const QString pfReqRel = QStringLiteral("%1/smoke_req_post_fail.json").arg(outDir);
+        const QString pfResRel = QStringLiteral("%1/smoke_res_post_fail.json").arg(outDir);
+        const QString blockerRel = QStringLiteral("%1/post_fail_blocker").arg(outDir);
+        const QString blockerAbs = absInWorkDir(blockerRel);
+        QDir().mkpath(QFileInfo(blockerAbs).absolutePath());
+        QFile::remove(blockerAbs);
+        {
+            QFile bf(blockerAbs);
+            if (bf.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            {
+                bf.write("blocker: outdir 指向已存在文件，post_export 无法创建目录");
+                bf.close();
+            }
+        }
+        _reqEdit->setText(pfReqRel);
+        _resEdit->setText(pfResRel);
+        _outDirEdit->setText(blockerRel);
+        const bool flowOk = runFlow(false);
+        const int postRc = _lastPostRc;
+        QApplication::processEvents();
+
+        const QString shotPath = QDir(absOut).absoluteFilePath(QStringLiteral("gui_post_fail.png"));
+        grab().save(shotPath);
+        const QString status = statusBar()->currentMessage();
+        const bool rejected = (!flowOk) && postRc != 0 && status.contains(QStringLiteral("后处理失败"));
+        QJsonObject run;
+        run.insert(QStringLiteral("preset"), QStringLiteral("post_fail"));
+        run.insert(QStringLiteral("expect_post_fail"), true);
+        run.insert(QStringLiteral("ok"), rejected);
+        run.insert(QStringLiteral("post_rc"), postRc);
+        run.insert(QStringLiteral("status"), status);
+        run.insert(QStringLiteral("screenshot"), shotPath);
+        allOk = allOk && rejected;
+        runs.append(run);
+        QFile::remove(blockerAbs);
+    }
+
+    // 第 4 步：非法输入必须被 ui_params 拦截、给出中文问题清单且不写出 req.json
     {
         applyPreset(0);
         _LEdit->setText(QStringLiteral("-5"));
@@ -939,6 +1083,7 @@ bool BeamBridgeMainWindow::runUiSmoke(const QString &outDir)
         run.insert(QStringLiteral("preset"), QStringLiteral("invalid_input"));
         run.insert(QStringLiteral("expect_reject"), true);
         run.insert(QStringLiteral("ok"), rejected);
+        run.insert(QStringLiteral("post_rc"), -1);
         run.insert(QStringLiteral("req_written"), QFileInfo::exists(absInWorkDir(badReqRel)));
         run.insert(QStringLiteral("summary"), _lastSummary);
         run.insert(QStringLiteral("screenshot"), shotPath);
