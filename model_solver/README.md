@@ -172,15 +172,29 @@ python model_solver/verify_driver_call.py --out out/d3_driver_check.json
 | DC-11 | 请求文件缺失（直接调 `solve.py`） | 退出码 2，顶层 `E_INVALID_JSON`（中文说明“无法读取请求文件”） |
 | DC-12 | 输出目录不存在 | 退出码 3，stderr 输出 `[solve.py] 运行异常: ...`，不产生半成品 `res.json` |
 
-驱动层由 `AppBeamBridge.exe` 自行处理、不经过 `solve.py` 的路径（按 `plugin_core` 源码核对，需在带 exe 的环境复验）：
+### 6.1 真实 `AppBeamBridge.exe -nogui` 实跑结果（2026-12-22，18/18 通过）
 
-| 场景 | AppBeamBridge `-nogui` 行为 |
-|---|---|
-| 工作目录下无 `model_solver/solve.py` | 启动求解器前退出码 3，中文提示可用 `-workdir` 指定仓库根目录 |
-| `-in` 请求文件不存在 | 启动求解器前退出码 3，提示“请求文件不存在: <路径>” |
-| `req.json` JSON 语法错 | 启动求解器前退出码 2，提示“req.json 解析失败” |
-| 结果目录不存在 | 自动创建（`mkpath`）；创建失败时退出码 3 |
-| `python` 不在 PATH | `BeamSolverDriver` 启动失败，退出码 3，提示求解进程未能正常执行 |
+在本机用 FastCAE 源码 + VS（MSVC 14.51 / v145）+ Qt 5.14.2 msvc2017_64 构建出 `AppBeamBridge.exe`、`FITKCore.dll`、`FITKAppFramework.dll` 后，按 `plugin_core` 约定的调用方式实跑以下矩阵，全部通过（JSON 报告留存于课程设计交付材料：`D3_AppBeamBridge_exe_验证报告_黄训涛.json`）：
+
+| 编号 | 场景（工作目录 = 仓库根目录，相对路径） | 实测结果 |
+|---|---|---|
+| A1/A2 | `fixtures` 简支均布、跨中集中力（`analytic` 缺省） | 退出码 0；`out/*.json` 与 `fixtures/res_*.json` 逐字段一致（忽略 `elapsed_ms`） |
+| A3 | 悬臂端部集中力 V-003（`analytic`） | 退出码 0；`M_min=-1.0e6 N·m`、`w_max=0.347222222 m`、`sigma_max=31.25 MPa` |
+| A4 | V-003（`beam_fem`，32 单元） | 退出码 0；`meta.solver=beam-fem-eb2-v1`、`rel_err_w=2.35e-11`、`rel_err_sigma_max=2.95e-11` |
+| A5/A6 | fixtures 均布 / 跨中（`beam_fem`，32 单元） | 退出码 0；`rel_err_w` 分别 1.90e-7、3.31e-12，`rel_err_M_max` ≤ 3.40e-12 |
+| B1 | `req.json` 语法错（控制器预检，不启动求解器、不产出 `res.json`） | 退出码 2，stderr 含 `req.json 解析失败` |
+| B2 | `bridge.type=continuous` | 退出码 2，`res.json` 顶层 `E_UNSUPPORTED_TYPE` |
+| B3 | 部分工况失败（LC2 `x=25>L`） | 退出码 2；LC1 仍成功，LC2 为 `E_INVALID_LOAD_X` |
+| B4 | 请求文件不存在 | 退出码 3，stderr 含 `请求文件不存在` |
+| B5/B6 | `-workdir` 无效 / 错误 cwd 且未指定 `-workdir` | 退出码 3，stderr 含 `找不到求解脚本 model_solver/solve.py` |
+| B7/B8 | 错误 cwd + `-workdir <repo>` 或环境变量 `BEAMBRIDGE_WORKDIR=<repo>` | 退出码 0，结果正确 |
+| B9/B10 | 结果目录不存在 / 无法创建（`Z:`） | B9 自动 `mkpath` 后退出码 0；B10 退出码 3，stderr 含 `无法创建结果目录` |
+| B11 | `python` 不在 `PATH` | 退出码 3，stderr 含 `求解进程启动失败或超时（python 不可用）。` 与 `求解进程未能正常执行（状态码 -3）` |
+| B12 | 重复工况 id（`[{LC1,q:-5},{LC1,q:10000}]`，含首个工况失败） | 退出码 2；两条 LC1 均失败（依次为 q 非法、id 重复），错误码 `E_INVALID_VALUE` |
+| 附加 | `python` 指向立即以 9009 退出的占位符（模拟 WindowsApps 商店别名） | 退出码 3，stderr 含 `求解器未生成结果文件 res.json（求解器退出码 9009）`（与源码复核预期一致） |
+| GUI | 不带 `-nogui`、`-workdir <repo>` 启动 | 进程 3 s 后仍存活（未做界面交互，窗口由主程序自测覆盖） |
+
+调用细节备注：`-in` / `-out` / `-workdir` 的相对路径均按**工作目录（`-workdir` 或自动找到的仓库根目录）**解析，而不是按启动 exe 时的 shell 当前目录；从仓库外调用时请传相对仓库根的路径或绝对路径。
 
 ## 7. 自测清单
 
