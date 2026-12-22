@@ -14,7 +14,17 @@ D3 界面集成接口（Issue #6 路线 A / R-002、R-003）：
     python ui_params/req_cli.py --spec out/ui_form.json --out out/req.json --report out/req_report.json
     python ui_params/req_cli.py --case-map out/req.json
 
-退出码：0 成功；2 输入校验失败或文件无法解析（不写出 req.json）；3 写出失败。
+退出码：0 成功；2 输入校验失败或文件无法解析/中文编码异常（不写出/不覆盖 req.json）；
+3 写出失败或报告写出失败。
+
+--spec 冻结口径（v1.0，2026-12-22，马法镇 ↔ 王鹏博）：
+  - 输入：UTF-8 JSON 对象（raw form，结构同 presets[*].raw；数值可为数字或数字字符串，
+    schema_version/project/meta/solver 可省略）；校验与规范化由 validator.py 统一执行。
+  - 失败时 stderr 统一输出：[校验失败] <来源> …（共 N 项问题）： + 逐条
+    [E_CODE] <field>：<中文原因>；坏 JSON / 非 UTF-8 / 文件不可读一律按
+    [E_INVALID_JSON] 全局 报出，退出码 2，不打印 Python traceback。
+  - req.json 只在退出码 0 时写出；失败时不生成、不覆盖已有 req.json。
+  - --report 成功/失败均写出结构化报告（I/O 失败退出码 3）。
 """
 from __future__ import annotations
 
@@ -42,6 +52,8 @@ def read_json(path: Path):
     """读取 JSON 文件，返回 (数据, 错误信息)。"""
     try:
         text = path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError as exc:
+        return None, f"文件 {path} 不是 UTF-8 编码的文本（字节位置 {exc.start}：{exc.reason}）"
     except OSError as exc:
         return None, f"无法读取文件 {path}：{exc}"
     try:
@@ -89,6 +101,13 @@ def print_issues(issues: list[Issue], header: str = "校验失败，未生成 re
     for idx, issue in enumerate(issues, 1):
         where = issue.field or "全局"
         print(f"  {idx}. [{issue.code}] {where}：{issue.message}", file=sys.stderr)
+
+
+def print_read_error(path: Path, error: str) -> Issue:
+    """读取/解析失败按 E_INVALID_JSON 全局问题输出，返回对应 Issue（供 --report 复用）。"""
+    issue = Issue("", E_INVALID_JSON, error)
+    print_issues([issue], f"{path} 无法解析")
+    return issue
 
 
 def cmd_list_presets() -> int:
@@ -144,7 +163,7 @@ def main(argv=None) -> int:
         req_path = Path(args.case_map)
         raw, error = read_json(req_path)
         if error:
-            print(f"[错误] {error}", file=sys.stderr)
+            print_read_error(req_path, error)
             return 2
         issues = validate(raw, strict=True)
         if issues:
@@ -168,13 +187,13 @@ def main(argv=None) -> int:
         check_path = Path(args.check)
         raw, error = read_json(check_path)
         if error:
-            print(f"[错误] {error}", file=sys.stderr)
+            issue = print_read_error(check_path, error)
             report = integration.build_report(
                 mode="check",
                 source=str(check_path),
                 ok=False,
                 exit_code=2,
-                issues=[Issue("", E_INVALID_JSON, error)],
+                issues=[issue],
             )
             emit_report(report_path, report)
             return 2
@@ -211,13 +230,13 @@ def main(argv=None) -> int:
         spec_path = Path(args.spec)
         raw, error = read_json(spec_path)
         if error:
-            print(f"[错误] {error}", file=sys.stderr)
+            issue = print_read_error(spec_path, error)
             report = integration.build_report(
                 mode="export",
                 source=str(spec_path),
                 ok=False,
                 exit_code=2,
-                issues=[Issue("", E_INVALID_JSON, error)],
+                issues=[issue],
             )
             emit_report(report_path, report)
             return 2
