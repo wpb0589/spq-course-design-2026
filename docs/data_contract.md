@@ -103,11 +103,12 @@
 - `extrema` 按梁全长 `[0, L]` 上的**精确极值**给出（不限于采样点）：
   - `M_max` / `M_max_x`：最大弯矩及位置；`M_min` / `M_min_x`：最小弯矩（可为负）及位置；多处取值时取**最靠左**的位置。
   - `V_max` / `V_min`：剪力最大值、最小值（含集中力/支反力两侧突变值）。
+  - `V_max_x` / `V_min_x`（可选位置字段，v1.0 向后兼容扩展）：仅当 V 极值只存在于集中力/支反力突变另一侧、采样序列无法体现时由 `solve.py` 附加输出；如悬臂自由端集中力 `cantilever_tip`：`V_max=50000, V_max_x=0.0, V_min=0, V_min_x=20.0`（`V` 序列取左极限恒 50000，`V_min=0` 为突变另一侧约定值，按 `model_solver/README.md` DC-03）；未输出该字段时位置按采样点说明。不改变既有 9 个字段与取值口径。
   - `w_max` / `w_max_x`：最大竖向位移（按向下为正取最大）及位置。
   - `sigma_max`：全梁 `max(|sigma(x)|)`，Pa。
 - 单个工况出错时：该条结果 `"ok": false`，给 `"error": {"code": "...", "message": "中文可读说明"}`，仍保留 `case_id`，其余工况继续计算；**只要有一个工况失败，进程退出码为 2**。
 - 整份请求无法解析或 `bridge` 缺失等全局错误：`res.json` 顶层 `"ok": false`，带 `"error"`，`results` 为 `[]`，退出码 2；无法写出结果文件时退出码 3。
-- 错误码：`E_INVALID_JSON`（JSON 语法错）、`E_MISSING_FIELD`、`E_INVALID_VALUE`、`E_INVALID_LOAD_X`（集中力位置越界）、`E_UNSUPPORTED_TYPE`、`E_SOLVER_ERROR`。
+- 错误码：`E_INVALID_JSON`（JSON 语法错，或请求文件顶层不是 JSON 对象）、`E_MISSING_FIELD`、`E_INVALID_VALUE`、`E_INVALID_LOAD_X`（集中力位置越界）、`E_UNSUPPORTED_TYPE`、`E_SOLVER_ERROR`。
 - 退出码：`0` 全部成功（文字说明以可读输出为准，脚本按退出码与 `ok` 字段判断）；`2` 输入校验失败；`3` 运行/写出异常。
 - 新增字段必须向后兼容（只增不改不删）；`schema_version` 在破坏性变更时升级为 `1.1`。
 
