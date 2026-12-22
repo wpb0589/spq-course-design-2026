@@ -290,3 +290,4 @@ python tests/report_export.py
 - **抽查复现（杨喆）**：在独立第二份全新克隆复跑 CT-001/006/011/016，**4/4 与记录逐项一致**（`spotcheck.txt` / `spotcheck.json`）；问题清单初稿 `issue_draft.md`（0 新缺陷 + 已知缺陷 BUG-003/004 在 `v1.0` 仍复现说明）。
 - **证据归档**：`tests/evidence/cross_test_2026-12-22_sim/`（`README.md`、`ENV.txt`、`CT-001.txt`~`CT-027.txt`、`summary.json`、`spotcheck.txt/json`、`known_v10_defects.txt`、`issue_draft.md`）；清单 v8 第 5~8 节已回填；`d5_dispatch.md` 已更新为组内模拟外组对接包（v8）。
 - **报告成稿**：`docs/03_软件测试报告.md`（v0.1）、`docs/04_软件质量改进报告.md`（v0.1）均注明“组内模拟外组测试（非真实第三方）”。
+- **GitHub 留痕**：汇总 Issue **#80**（交王鹏博）https://github.com/wpb0589/spq-course-design-2026/issues/80 ；PR **#81**（`test/d5-sim-cross` → `main`，已请求 @wpb0589、@thanatoswebkit 评审）https://github.com/wpb0589/spq-course-design-2026/pull/81 。

@@ -195,7 +195,7 @@
 | ⑤ 黄训涛执行 CT-020~CT-027 | 14:43 | 同上 | 8/8 P；证据 `CT-020.txt`~`CT-027.txt` | 杨喆 |
 | ⑥ 杨喆抽查复现 CT-001/006/011/016 | 14:44 | 独立第二份全新 `v1.0` 克隆 | 4/4 与记录逐项一致（`spotcheck.txt` / `spotcheck.json`） | 杨喆 |
 | ⑦ 问题清单初稿发群 | 14:50 | 仓库证据 + 群消息文本 | `issue_draft.md`：新缺陷 0、观察项 O-01/O-02、已知缺陷 BUG-003/004 说明 | 杨喆 |
-| ⑧ 汇总交王鹏博（18:00 前） | 14:55（提前就绪） | GitHub 汇总帖 + 仓库证据 | CT-xxx / BUG-xxx 汇总与证据路径见 `tests/evidence/cross_test_2026-12-22_sim/` 与 PR | 杨喆 |
+| ⑧ 汇总交王鹏博（18:00 前） | 14:55（提前就绪） | GitHub 汇总帖 Issue #80 + PR #81 + 仓库证据 | CT-xxx / BUG-xxx 汇总与证据路径见 `tests/evidence/cross_test_2026-12-22_sim/`、Issue #80、PR #81 | 杨喆 |
 
 - 证据附件（回填后的本清单、`CT-xxx.txt` 命令输出、`summary.json`、抽查记录）：`tests/evidence/cross_test_2026-12-22_sim/`。
 - 说明：本次为**组内模拟外组测试（非真实第三方）**；本机无可用 IM，群消息文本已备于 `d5_dispatch.md`，实际发送/回复以群内为准；上述执行时间取自证据文件时间戳（14:42~14:45）。
