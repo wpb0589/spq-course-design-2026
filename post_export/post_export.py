@@ -137,7 +137,6 @@ def run_export(
 
     has_case_problem = loaded.skipped_cases > 0
     had_write_error = False
-
     for case in selected:
         files: List[str] = []
         try:
@@ -151,7 +150,7 @@ def run_export(
             summary_path = _write_summary(case, loaded, out_path, files)
             files.append(summary_path.name)
         except PostExportError as exc:
-            print("[错误] {}".format(exc.message), file=error_stream)
+            print("[错误] {}（{}）".format(exc.message, exc.code), file=error_stream)
             had_write_error = True
             continue
 
@@ -165,7 +164,7 @@ def run_export(
 
     if had_write_error:
         return 3
-    if has_case_problem or len(loaded.cases) < loaded.total_cases:
+    if has_case_problem:
         return 2
     return 0
 

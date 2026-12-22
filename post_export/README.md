@@ -15,7 +15,7 @@ post_export/
 ├── run_error_cases.py           # 异常用例演示脚本（中文提示、不崩溃）
 ├── tests/
 │   ├── __init__.py
-│   └── test_post_export.py      # 31 个单元测试（unittest，标准库）
+│   └── test_post_export.py      # 38 个单元测试（unittest，标准库）
 ├── testcases/                   # 异常用例集（见 testcases/README.md）
 │   ├── README.md
 │   ├── bad_json.json            # E-02 JSON 损坏（截断）
@@ -41,7 +41,7 @@ post_export/
 :: ① 用样例结果生成 CSV + 4 张曲线图（输出到 out/post_export/）
 python post_export/post_export.py --res fixtures/res_simple_uniform.json --outdir out/post_export
 
-:: ② 运行全部单元测试（31 个，全部通过）
+:: ② 运行全部单元测试（38 个，全部通过）
 python -m unittest discover -s post_export/tests -t . -v
 
 :: ③ 演示 3 类异常用例（中文提示、退出码 2、不崩溃）
@@ -110,7 +110,20 @@ python post_export/post_export.py --res <res.json> --outdir <dir>
 ### 3.2 主窗口结果区对接核验（R-003，2026-12-22）
 
 - 按主窗口 `plugin_core/app/BeamBridgeMainWindow.cpp` 的 `caseName` / `populateResultArea` / `updateSvgPreview` / `onExportCsv` 口径，用路线 A 真实命令链核验三条输入（预设 `simple_uniform`、`cantilever_tip`、`ui_params/examples/d3_form_strings.json`）：极值表 9 键齐全、每工况 4 张 `<case_id>_{M,V,w,sigma}.svg` 可按路径命中、`--case <case_id>` 导出 `<case_id>.csv`、主窗口 `id · name` / 空名回退 `id` 与 `ui_params` 的 `display_name` 一致。
-- 证据与详细对照见 `post_export/evidence/d3_r003/README.md`。本机无 Qt/FastCAE 构建树，未启动 `AppBeamBridge.exe`；GUI 目视证据以 PR #25 的 `-uismoke out/ui_smoke` 截图为准（待王鹏博确认带工况名的截图）。
+- 证据与详细对照见 `post_export/evidence/d3_r003/README.md`。本机无 Qt/FastCAE 构建树，未启动 `AppBeamBridge.exe`；GUI 目视证据以 PR #25 的 `-uismoke out/ui_smoke` 截图为准（王鹏博已于 2026-12-22 在 Issue #6 确认 `ok=true` 及截图显示 `LC1 · 全跨均布`/`LC3 · 自由端集中力`）。
+
+### 3.3 D4 代码评审②整改（输入边界加固，2026-12-22）
+
+按马法镇 D4 交叉评审意见（PR #14 / PR #36）修正，Python 版与 `fastcae/FITKPostExportData.cpp` 同步：
+
+- **顶层 `ok` 必须为布尔值**：`"false"`、`0`、`null` 等非布尔值报 `E_INVALID_VALUE`（中文错误、退出码 `2`），不创建输出目录、不产出任何文件；`ok: false` 仍报 `E_TOP_LEVEL_NOT_OK`，缺少 `ok` 仍报 `E_MISSING_FIELD`。
+- **单工况 `ok` 必须为布尔值**：缺失或非布尔值按单工况跳过（中文警告、退出码 `2`、不产出该工况文件），不再当作成功；`ok: false` 仍按原逻辑跳过。
+- **`case_id` 按契约校验**：须为 1~16 位字母/数字/下划线/短横线（`[A-Za-z0-9_-]{1,16}`）；非法值（如 `../escaped`、`a/b`、含引号/冒号/空白/换行、超长、缺失）按单工况跳过并给中文警告（退出码 `2`），不进入文件名、不创建输出目录，杜绝路径穿越写出 outdir 之外。
+- **写出失败保留错误码**：stderr 统一为 `[错误] 消息（E_WRITE_FAILED）`，与输入错误格式一致。
+- **SVG `aria-label` 转义双引号**：`escape(..., {'"': '&quot;'})`，含引号/尖括号的 `case_id` 经 `render_curve_svg` 仍生成合法 XML。
+- 同步清理可读性小项（`post_export.py` 条件简化、`svg_plot.py` 空 `if` 删除）。
+
+> 说明：`fastcae/FITKPostExportData.cpp` 已同步 `ok` 布尔校验与 `case_id` 校验，但本机无 Qt/FastCAE 构建树，未编译验证；回归用例见 `tests/test_post_export.py`（新增 7 条，覆盖 3 类顶层 `ok` 类型、单工况 `ok` 缺失/非布尔、10 类非法 `case_id`、路径穿越、SVG 引号与写失败错误码）。
 
 ## 4. 异常用例（至少 3 个，均已覆盖）
 
@@ -125,6 +138,8 @@ python post_export/post_export.py --res <res.json> --outdir <dir>
 
 运行 `python post_export/run_error_cases.py` 可一次看到全部中文提示与产出文件核对结果（当前实测：全部通过）。自动化断言见 `tests/test_post_export.py`。
 
+> D4 评审补充的单工况边界（单工况 `ok` 缺失/非布尔、`case_id` 非法/路径穿越、顶层 `ok` 非布尔）同样按“中文提示 + 不产出非法文件 + 退出码 2”处理，详见 §3.3 与对应单元测试。
+
 ## 5. FastCAE 主窗口内展示现状（R-001 路线 A；`fastcae/` 为路线 B 可选）
 
 **D3 实际集成路线（路线 A，已合入 `main`）**：`AppBeamBridge` 主窗口使用 Qt 原生控件（`QTabWidget` / `QTableWidget` / `QComboBox` / `QSvgWidget`）实现“参数/工况表单 + 结果展示”两页闭环：
@@ -137,7 +152,7 @@ python post_export/post_export.py --res <res.json> --outdir <dir>
 
 **`fastcae/`（FITKPlotWindow 对接源码）定位为路线 B（后续可选）**：`Tools/Win64.zip` 经 LFS 恢复后 `FITKPlotWindow` 可单独编译，但 `GUIFrame`/`GUIWidget` 受已删除的 Radioss 组件引用阻断不可编译，D3 未把 `fastcae/` 接入 `AppBeamBridge`（代码保留，未做编译验证）。若后续切换到 `FITKPlotWindow`，接入步骤见 `fastcae/README.md` 第 3 节（在 `AppBeamBridge.pro` 引入 `post_export.pri`、链接 `FITKPlotWindow`/Qwt，并用 `FITKPostExportWidget::loadResult()` 替换 `QSvgWidget`）。
 
-> 验证状态如实说明：**Python 独立脚本、稳定调用、异常用例与主窗口数据口径核验均已实测（31 个单元测试 + 异常演示全部通过，证据见 `evidence/d3_r002/`、`evidence/d3_r003/`）；`fastcae/` 的 C++ 代码未编译、未接入主窗口**（当前本机没有 `C:\Qt` 与 FastCAE 构建树），属路线 B 储备。
+> 验证状态如实说明：**Python 独立脚本、稳定调用、异常用例与主窗口数据口径核验均已实测（38 个单元测试 + 异常演示全部通过，证据见 `evidence/d3_r002/`、`evidence/d3_r003/`）；`fastcae/` 的 C++ 代码未编译、未接入主窗口**（当前本机没有 `C:\Qt` 与 FastCAE 构建树），属路线 B 储备。
 
 ## 6. D1 下午任务对照（王嘉程）
 
@@ -153,5 +168,5 @@ python post_export/post_export.py --res <res.json> --outdir <dir>
 - 独立入口不显示工况名称：`res.json` 不含 `cases[].name`，输出仅使用 `case_id`；工况名由调用方用 `req.json` 的 `id→name` 映射显示（D3 主窗口已落地，未命名回退 `id`）；`post_export.py` 不提供 `--req` 参数（R-003 口径，不新增功能）。
 - `fastcae/` 保留为路线 B（`FITKPlotWindow`）可选对接源码，未编译、未接入主窗口；D3 主线走路线 A（原生 Qt + `QSvgWidget` + 本脚本输出）。
 - 独立脚本用 SVG 输出（不依赖 matplotlib），浏览器可直接打开；主窗口 `QSvgWidget` 直接加载 `<case_id>_{M,V,w,sigma}.svg`；若后续需要 PNG，可在路线 B 用 `FITKXYPlotWindow::saveImage()` 导出，或另装绘图库生成。
-- 配对代码评审：与 `ui_params/`（马法镇）互审；本次新增的契约外字段仅为内部推导的 `sigma_max_x`（未改契约、未改 `fixtures/`）。
-- 主窗口实机验证边界：本机（王嘉程）无 Qt/FastCAE 构建环境，主窗口 GUI 目视以 PR #25 的 `-uismoke` 证据为准；后处理侧的数据/调用口径核验见 `evidence/d3_r003/`。
+- 配对代码评审：与 `ui_params/`（马法镇）互审；本次新增的契约外字段仅为内部推导的 `sigma_max_x`（未改契约、未改 `fixtures/`）；D4 评审②意见已按 PR #14 / PR #36 整改（见 §3.3），整改结果待马法镇复验。
+- 主窗口实机验证边界：本机（王嘉程）无 Qt/FastCAE 构建环境，主窗口 GUI 目视以 PR #25 的 `-uismoke` 证据为准（王鹏博已于 Issue #6 确认 `ok=true` 与 `LC1 · 全跨均布`/`LC3 · 自由端集中力` 显示）；后处理侧的数据/调用口径核验见 `evidence/d3_r003/`。

@@ -13,11 +13,15 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 ARRAY_FIELDS: Tuple[str, ...] = ("x", "M", "V", "w", "sigma")
+
+# 契约 cases[].id / results[].case_id：1~16 位字母、数字、下划线或短横线
+CASE_ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,16}")
 
 EXTREMA_KEYS: Tuple[str, ...] = (
     "M_max",
@@ -338,10 +342,36 @@ def _parse_case(raw: Any, index: int) -> Tuple[Optional[CaseData], List[str]]:
     if not isinstance(raw, dict):
         return None, ["{}格式错误：应为 JSON 对象，已跳过。".format(case_label)]
 
-    case_id = str(raw.get("case_id") or "CASE_{}".format(index + 1))
+    # case_id 必须符合契约 ID 规则，避免非法字符/路径穿越进入输出文件名
+    raw_case_id = raw.get("case_id")
+    if not isinstance(raw_case_id, str) or CASE_ID_PATTERN.fullmatch(raw_case_id) is None:
+        if raw_case_id is None or (isinstance(raw_case_id, str) and not raw_case_id.strip()):
+            return None, [
+                "{}缺少有效的 case_id（须为 1~16 位字母/数字/下划线/短横线），已跳过。".format(case_label)
+            ]
+        return None, [
+            "{}的 case_id {!r} 不合法（须为 1~16 位字母/数字/下划线/短横线），已跳过。".format(
+                case_label, raw_case_id
+            )
+        ]
+    case_id = raw_case_id
     warnings: List[str] = []
 
-    if raw.get("ok") is False:
+    # 单工况 ok 必须是布尔值（缺失或非布尔不能当成功）
+    if "ok" not in raw:
+        warnings.append(
+            "工况 {} 缺少字段 ok，无法确认计算状态，已跳过。其余工况继续处理。".format(case_id)
+        )
+        return None, warnings
+    ok_value = raw.get("ok")
+    if not isinstance(ok_value, bool):
+        warnings.append(
+            "工况 {} 的字段 ok 必须为布尔值 true 或 false，实际类型为 {}，无法确认计算状态，已跳过。其余工况继续处理。".format(
+                case_id, type(ok_value).__name__
+            )
+        )
+        return None, warnings
+    if ok_value is False:
         desc = _format_error_obj(raw.get("error"))
         warnings.append(
             "工况 {} 计算失败，已跳过（{}）。其余工况继续处理。".format(case_id, desc)
@@ -400,17 +430,24 @@ def load_result_file(path: str | Path) -> LoadResult:
             "结果文件顶层应为 JSON 对象，实际为 {}，无法读取。".format(type(data).__name__),
         )
 
-    if data.get("ok") is False:
+    if "ok" not in data:
+        raise PostExportError(
+            "E_MISSING_FIELD",
+            "结果文件缺少顶层字段 ok，无法确认求解状态。请重新运行求解生成完整结果文件。",
+        )
+    top_ok = data.get("ok")
+    if not isinstance(top_ok, bool):
+        raise PostExportError(
+            "E_INVALID_VALUE",
+            "结果文件顶层字段 ok 必须为布尔值 true 或 false，实际类型为 {}。"
+            "无法确认求解状态，请重新运行求解生成完整结果文件。".format(type(top_ok).__name__),
+        )
+    if top_ok is False:
         raise PostExportError(
             "E_TOP_LEVEL_NOT_OK",
             "结果文件标记求解失败（ok=false，{}）。请根据错误提示修正输入后重新求解。".format(
                 _format_error_obj(data.get("error"))
             ),
-        )
-    if "ok" not in data:
-        raise PostExportError(
-            "E_MISSING_FIELD",
-            "结果文件缺少顶层字段 ok，无法确认求解状态。请重新运行求解生成完整结果文件。",
         )
 
     results = data.get("results")
