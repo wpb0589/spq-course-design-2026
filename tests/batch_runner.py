@@ -3,13 +3,18 @@
 
 只依赖标准库，不启动 FastCAE 界面：把一批工况逐个写入临时 req.json，
 调用 model_solver/solve.py 子进程求解，记录墙钟耗时与退出码，汇总统计，
-并可选把明细与统计写出为 JSON（供 V1.0→V2.0 指标对比取数）。
+并汇总统计，默认把明细与统计写出为 JSON（缺省 `out/batch_stats.json`，供 V1.0→V2.0 指标对比取数；
+仅打印请加 `--no-out`）。
 
 用法：
-    python tests/batch_runner.py                           # 用内置示例批次，打印汇总
+    python tests/batch_runner.py                           # 用内置示例批次，默认写 out/batch_stats.json
     python tests/batch_runner.py --cases cases.json        # 从 JSON 文件读工况批次
-    python tests/batch_runner.py --out out/batch_stats.json # 同时写出统计报告
+    python tests/batch_runner.py --out out/batch_stats.json # 指定统计报告写出路径
     python tests/batch_runner.py --repeat 3                # 每工况重复 3 次取平均
+    python tests/batch_runner.py --repeat 3 --no-out       # 仅打印汇总，不写 JSON（O-02 整改）
+
+O-02 整改（2026-12-22，观测项）：未指定 `--out` 时不再只打印 stdout，而是默认落盘到
+仓库根目录 `out/batch_stats.json`（目录不存在会自动创建）；取数仍建议显式写 `--out` 以明确路径。
 
 cases.json 格式（任一即可）：
     {"bridge": {...}, "cases": [...], "solver": {...}}    # 一份完整 req，展开每个工况
@@ -28,6 +33,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOLVE = ROOT / "model_solver" / "solve.py"
+# 默认统计落盘路径（O-02：未传 --out 时也落盘，取数不再只依赖 stdout）
+DEFAULT_OUT = ROOT / "out" / "batch_stats.json"
 
 # 内置示例批次：覆盖简支/悬臂、均布/集中力与多种网格密度。
 DEFAULT_BRIDGE = {"type": "simply_supported", "L": 20.0, "b": 0.3, "h": 0.8, "E": 3.0e10, "nu": 0.2}
@@ -101,7 +108,8 @@ def run_one(req, tmp: Path):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="梁桥求解批量工况运行与耗时统计")
     ap.add_argument("--cases", help="工况批次 JSON 文件（可选）")
-    ap.add_argument("--out", help="统计报告写出路径（JSON，可选）")
+    ap.add_argument("--out", help=f"统计报告写出路径（JSON；缺省 {DEFAULT_OUT}）")
+    ap.add_argument("--no-out", action="store_true", help="仅打印汇总，不写出 JSON（默认会落盘）")
     ap.add_argument("--repeat", type=int, default=1, help="每工况重复次数，取平均耗时")
     args = ap.parse_args(argv)
 
@@ -149,11 +157,23 @@ def main(argv=None):
           f"通过率 {summary['pass_rate'] * 100:.1f}% | "
           f"平均 {summary['avg_ms']:.3f} ms | 范围 {summary['min_ms']:.3f}~{summary['max_ms']:.3f} ms")
 
-    if args.out:
-        out = Path(args.out)
+    if not args.no_out:
+        explicit = bool(args.out)
+        out = Path(args.out) if explicit else DEFAULT_OUT
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps({"summary": summary, "details": rows}, ensure_ascii=False, indent=2), encoding="utf-8")
-        print(f"统计报告已写出: {out}")
+        payload = {
+            "generated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "args": {"cases": args.cases, "repeat": max(1, args.repeat),
+                     "out": args.out, "no_out": bool(args.no_out)},
+            "summary": summary,
+            "details": rows,
+        }
+        out.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        if explicit:
+            print(f"统计报告已写出: {out}")
+        else:
+            shown = out.relative_to(ROOT) if out.is_relative_to(ROOT) else out
+            print(f"统计报告已写出: {shown}（未指定 --out，默认落盘；仅打印请加 --no-out）")
 
     return 0 if summary["passed_batches"] == summary["total_batches"] else 2
 

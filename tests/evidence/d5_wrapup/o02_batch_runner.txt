@@ -1,0 +1,41 @@
+# O-02 整改实测证据（tests/batch_runner.py 默认落盘）
+执行时间: 2026-12-22 16:07:33
+环境: Python 3.13.14 / win32
+commit: 1828c8c + 本分支改动（test/d5-wrapup，O-02）
+
+## ① 不带 --out（应默认落盘 out/batch_stats.json）
+$ python tests/batch_runner.py --repeat 1
+[exit 0] 末 3 行:
+  ------------------------------------------------------------
+  批次 4/4 通过 | 通过率 100.0% | 平均 158.637 ms | 范围 148.624~171.418 ms
+  统计报告已写出: out\batch_stats.json（未指定 --out，默认落盘；仅打印请加 --no-out）
+
+文件存在: out/batch_stats.json | 顶层键 ['generated_at', 'args', 'summary', 'details'] | args.out=None | repeat=1 | 批次 4/4
+
+## ② 显式 --out out/_o02/custom.json
+$ python tests/batch_runner.py --repeat 1 --out out/_o02/custom.json
+[exit 0] 末 3 行:
+  ------------------------------------------------------------
+  批次 4/4 通过 | 通过率 100.0% | 平均 158.635 ms | 范围 151.709~166.308 ms
+  统计报告已写出: out\_o02\custom.json
+
+文件存在: out/_o02/custom.json | args.out=out/_o02/custom.json | 批次 4/4
+
+## ③ --no-out（不应写文件）
+$ python tests/batch_runner.py --repeat 1 --no-out
+[exit 0] 末 3 行:
+  builtin/cantilever           2    101   161.410    0      OK
+  ------------------------------------------------------------
+  批次 4/4 通过 | 通过率 100.0% | 平均 161.338 ms | 范围 148.230~171.022 ms
+
+out/batch_stats.json 未被创建: OK
+
+## ④ --repeat 3 不带 --out（应默认落盘且 summary.repeat=3）
+$ python tests/batch_runner.py --repeat 3
+[exit 0] 末 3 行:
+  ------------------------------------------------------------
+  批次 4/4 通过 | 通过率 100.0% | 平均 156.135 ms | 范围 151.205~162.716 ms
+  统计报告已写出: out\batch_stats.json（未指定 --out，默认落盘；仅打印请加 --no-out）
+
+文件存在: out/batch_stats.json | repeat=3 | 批次 4/4 | avg_ms=156.135
+
