@@ -185,10 +185,11 @@ stdout 仅输出一份 UTF-8 JSON（无额外提示文字），主要键：
 | 工况映射 | `python ui_params/req_cli.py --case-map out/d3_smoke/req.json` | 退出码 0，`case_map` 与导出报告一致；非法 `req.json` 退出码 2 且 stdout 为空 |
 | `--spec` 冻结回归（新增 5 用例，55→60） | `python -m unittest discover -s ui_params/tests`；`TestSpecInterfaceFreeze` 覆盖合法/非法/解析异常、示例与元数据冻结 | `Ran 60 tests … OK`；`spec_valid_form.json` 导出 → `solve.py` 退出码 0；`spec_invalid_common.json` 一次列出 12 项问题、退出码 2、不覆盖已有 `req.json`；坏 JSON/非 UTF-8/缺文件/目录均 `[E_INVALID_JSON]` 退出码 2 且无 traceback |
 | 主窗口表单对齐 | 核对 `BeamBridgeMainWindow.cpp` / `BeamReqBuilder.{h,cpp}` 与 `form_spec.py`，见 `FORM_ALIGNMENT.md` | 字段/默认值/单位/约束/选项一致；非约束差异：`continuous` 置灰方式、预设 `n_points`（101 vs 11）、标签文案 |
+| R-002 / R-003 收尾核验（`evidence/d3_r002_r003/`） | `python ui_params/evidence/d3_r002_r003/run_verify.py`；`render_panels.py` | 主窗口同款路线 A：4 正常组合（简支/悬臂 × uniform/point，n=101）全通过，9 项极值与理论值最大相对误差 ≤ 5.12e-12，`n=11` 对 `fixtures/res_simple_{uniform,midpoint}.json` 逐字段一致（仅忽略 `meta.elapsed_ms`）；2 异常（`q=-5000` → `E_INVALID_VALUE`、`x=25>L=20` → `E_INVALID_LOAD_X`）退出码 2、不生成/不覆盖 `req.json`；`--case-map` 与主窗口 `caseName` 显示口径一致（4 正常 + 空白/缺省/带空格 name 边界）；面板见 `panels/*.png`、记录见 `transcripts/`（非 GUI 截图） |
 
 ## 8. 与 R-002 / R-003 的对应
 
 | 评审项 | `ui_params/` 侧交付（本分支） | 仍需主窗口/组长完成 |
 |---|---|---|
-| R-002（D3 主窗口表单与结果展示） | `--form-spec` 元数据、`--spec/--out/--report` 结构化校验导出、`--check --report`、示例 `examples/d3_form_strings.json`、4 个单测与本集成说明 | `plugin_core/` 按 Issue #6 路线 A 接入 Qt 表单、`BeamReqBuilder`、结果表/SVG/CSV；验证后由组长更新 `02` 中 R-002 状态 |
-| R-003（`post_export` 能力边界与工况名显示） | `--case-map` 与报告 `case_map/cases`：`req.json` 的 `id→display_name` 映射（未命名回退 id），有测试覆盖；不要求 `post_export` 读取 `req.json` | 主窗口结果区使用该映射显示工况名；组长确认后更新 `02` 中 R-003 状态 |
+| R-002（D3 主窗口表单与结果展示） | `--form-spec` 元数据、`--spec/--out/--report` 结构化校验导出、`--check --report`、示例 `examples/d3_form_strings.json`、4 个单测与本集成说明；收尾核验 `evidence/d3_r002_r003/`：主窗口同款路线 A 的 4 正常组合 + 2 异常证据、fixtures/理论值对账、`panels/*.png` 与 `transcripts/` | 主窗口 GUI 目视由王鹏博在构建机 `-uismoke`/实机确认并回帖截图（本机无 Qt/FastCAE 构建树）；组长按证据更新 `02` 中 R-002 复验记录 |
+| R-003（`post_export` 能力边界与工况名显示） | `--case-map` 与报告 `case_map/cases`：`req.json` 的 `id→display_name` 映射（未命名回退 id），有测试覆盖；`evidence/d3_r002_r003/` 已按 `BeamBridgeMainWindow::caseName` / `populateResultArea` 源码口径核对：`--spec` 产出的 `req.json` 下主窗口表头/下拉/名称行与 `--case-map` 完全一致，`post_export` 文件名/摘要仅用 `case_id`（见 `r003_mapping_check.png`） | 王鹏博在 `-uismoke`/实机截图确认工况名显示（`LC1 · 全跨均布` / `LC3 · 自由端集中力`），与 `post_export/evidence/d3_r003/` 的同一剩余目视项；可选加固：C++ `caseName` 对 `name` 做 `trimmed()`（仅影响手工改写 `req.json` 场景，不阻塞） |
