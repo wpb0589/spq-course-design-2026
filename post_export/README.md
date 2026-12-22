@@ -104,6 +104,11 @@ python post_export/post_export.py --res <res.json> --outdir <dir>
 - **工况名映射（R-003）**：`post_export` 不读 `req.json`，CSV/SVG/摘要与文件名一律用 `case_id`；界面显示工况名由主窗口负责，使用 `ui_params/req_cli.py --spec ... --report ...` 报告中的 `case_map`（或 `--case-map <req.json>`）做 `case_id → 显示名` 映射，仅用于界面显示，不改变导出文件名。
 - **实测证据**：两个 fixture 各重复运行两遍，全部文件 SHA-256 一致；异常用例输出/截图见 `post_export/evidence/d3_r002/`（索引见该目录 `README.md`）。
 
+### 3.2 主窗口结果区对接核验（R-003，2026-12-22）
+
+- 按主窗口 `plugin_core/app/BeamBridgeMainWindow.cpp` 的 `caseName` / `populateResultArea` / `updateSvgPreview` / `onExportCsv` 口径，用路线 A 真实命令链核验三条输入（预设 `simple_uniform`、`cantilever_tip`、`ui_params/examples/d3_form_strings.json`）：极值表 9 键齐全、每工况 4 张 `<case_id>_{M,V,w,sigma}.svg` 可按路径命中、`--case <case_id>` 导出 `<case_id>.csv`、主窗口 `id · name` / 空名回退 `id` 与 `ui_params` 的 `display_name` 一致。
+- 证据与详细对照见 `post_export/evidence/d3_r003/README.md`。本机无 Qt/FastCAE 构建树，未启动 `AppBeamBridge.exe`；GUI 目视证据以 PR #25 的 `-uismoke out/ui_smoke` 截图为准（待王鹏博确认带工况名的截图）。
+
 ## 4. 异常用例（至少 3 个，均已覆盖）
 
 | 编号 | 场景 | 中文提示要点 | 退出码 | 是否产出文件 |
