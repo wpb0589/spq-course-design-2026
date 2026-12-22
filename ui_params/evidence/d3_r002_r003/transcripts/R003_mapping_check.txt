@@ -1,0 +1,14 @@
+# R-003 主窗口 id→name 映射口径核对（ui_params --case-map ↔ BeamBridgeMainWindow::caseName / populateResultArea）
+# 说明：本机无 Qt/FastCAE 构建树，未启动 GUI；主窗口显示口径按 BeamBridgeMainWindow.cpp 源码复刻（caseName L648 / populateResultArea L667）
+
+| 场景 | 输入 name | req.json cases[0] | 主窗口表头/下拉 | 主窗口名称行 | --case-map display_name | 一致 |
+|---|---|---|---|---|---|---|
+| M1 名称首尾空格：--spec 规范化 strip 后主窗口与 --case-map 一致 | '  跨中集中力  ' | {"id": "LC9", "name": "跨中集中力", "kind": "uniform", "q": 10000.0} | 'LC9 · 跨中集中力' | '跨中集中力' | '跨中集中力' | True |
+| M2 名称全空白：--spec 省略 name，主窗口回退 id 与 --case-map 一致 | '   ' | {"id": "LC9", "kind": "uniform", "q": 10000.0} | 'LC9' | 'LC9' | 'LC9' | True |
+| M3 name 字段缺省：主窗口回退 id 与 --case-map 一致 | '（字段缺省）' | {"id": "LC9", "kind": "uniform", "q": 10000.0} | 'LC9' | 'LC9' | 'LC9' | True |
+
+观察项（非主窗口自产链路）：观察项（非 --spec 链路）：手工 req.json 的 name 带首尾空格
+  req name=' 跨中集中力 '；主窗口名称行=' 跨中集中力 '；--case-map='跨中集中力'；一致=False
+  scope: 主窗口自产 req.json 均经 --spec 规范化，name 已 strip/空白省略，此差异仅出现在手工改写 req.json 的场景；记为可选加固（C++ caseName 可加 trimmed()），不阻塞 R-003。
+
+[结论] --spec 产生的 req.json（名称已 strip、空白省略）下，主窗口显示与 --case-map 的 display_name 完全一致；post_export 输出文件名/摘要只用 case_id。

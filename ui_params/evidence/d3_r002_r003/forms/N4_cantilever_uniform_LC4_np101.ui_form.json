@@ -1,0 +1,22 @@
+{
+  "bridge": {
+    "type": "cantilever",
+    "L": "20",
+    "b": "0.3",
+    "h": "0.8",
+    "E": "3e10",
+    "nu": "0.2"
+  },
+  "cases": [
+    {
+      "id": "LC4",
+      "name": "悬臂全跨均布",
+      "kind": "uniform",
+      "q": "10000"
+    }
+  ],
+  "solver": {
+    "method": "analytic",
+    "n_points": "101"
+  }
+}

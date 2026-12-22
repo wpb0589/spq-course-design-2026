@@ -31,6 +31,7 @@
 | `integration.py` | D3 主窗口集成支持：表单元数据（`--form-spec`）、结构化报告（`--report`）、`id→显示名` 映射（`--case-map`，R-003） |
 | `D3_INTEGRATION.md` | D3 集成接口说明：元数据/报告/映射 JSON 契约、主窗口推荐调用时序、与 R-002/R-003 的对应与验证记录；§2 为 **`--spec` v1.0 冻结口径** |
 | `FORM_ALIGNMENT.md` | 主窗口 Qt 表单 ↔ `form_spec.py` 逐项对齐记录（字段/默认值/约束/选项），附非约束性显示差异与验证记录 |
+| `evidence/d3_r002_r003/` | D3 收尾核验（R-002 / R-003）：主窗口同款路线 A 的 4 正常组合 + 2 异常算例、fixtures/理论值对账、`id→name` 显示口径确认；含 `run_verify.py`/`render_panels.py`、`transcripts/`、`forms/` 与 5 张核验面板 PNG（非 GUI 截图） |
 | `examples/` | 合法示例（V-003、边界值、`spec_valid_form.json`）、非法示例（`invalid_multi_errors.json` 6 类、`spec_invalid_common.json` 12 项）、D3 表单原始输入示例 `d3_form_strings.json`，供手工验收 / 演示 |
 | `tests/test_validator.py` | 60 个测试：校验规则、边界值、CLI、严格口径与 `solve.py` 一致性（含数值字符串 issue #26）、D3 集成接口（元数据/报告/映射）、`--spec` 冻结回归（示例/错误矩阵/解析异常）、Web 接口、求解器联调 |
 
@@ -99,3 +100,4 @@ python -m unittest discover -s ui_params/tests -v
 - `req_cli.py --check <req.json> --report <report.json>`：严格口径（与 `solve.py` 一致）复验已有请求并可选输出报告。
 - 模块边界不变：`ui_params` 只产出 `req.json` 与校验/映射信息，不直接调用求解器；结果区由主窗口调用 `BeamRunController` 与独立 `post_export` 脚本。
 - `validator.py` 不依赖标准库以外的任何包，C++ 侧只通过 `req_cli.py` 外部进程调用；字段约束与提示文案仍只在 `form_spec.py` / `validator.py` 维护。
+- R-002 / R-003 收尾核验（2026-12-22，`evidence/d3_r002_r003/`）：主窗口同款路线 A 实跑 4 正常组合（简支/悬臂 × uniform/point，n=101）+ 2 异常（`q=-5000`、`x=25>L=20`），9 项极值与理论值最大相对误差 ≤ 5.12e-12，`n=11` 与 fixtures 逐字段一致（仅忽略 `meta.elapsed_ms`）；异常退出码 2、不生成/不覆盖 `req.json`；`--case-map` 与主窗口 `caseName` 显示一致（详见 `evidence/d3_r002_r003/README.md`）。

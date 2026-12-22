@@ -1,0 +1,22 @@
+{
+  "bridge": {
+    "type": "simply_supported",
+    "L": "20",
+    "b": "0.3",
+    "h": "0.8",
+    "E": "3e10",
+    "nu": "0.2"
+  },
+  "cases": [
+    {
+      "id": "LC1",
+      "name": "负均布荷载",
+      "kind": "uniform",
+      "q": "-5000"
+    }
+  ],
+  "solver": {
+    "method": "analytic",
+    "n_points": "101"
+  }
+}

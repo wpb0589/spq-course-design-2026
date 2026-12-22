@@ -1,0 +1,1551 @@
+{
+  "schema_version": "1.0",
+  "task": "D3 收尾：R-002 主窗口算例核验（2 正常 + 2 异常，四组合矩阵）与 R-003 id→name 显示口径确认",
+  "owner": "马法镇",
+  "generated_at": "2026-12-22 10:13:29",
+  "branch": "test/d3-r002-r003-evidence",
+  "head": "b90a980b55c5c7ad029dcb20b1572194bdd765c9",
+  "base": "main @ b90a980（含 PR #25 主窗口路线 A、PR #24 集成接口、PR #36 后处理侧 R-003 核验、PR #37 --spec 冻结）",
+  "environment": {
+    "python": "3.13.14",
+    "platform": "Windows-11-10.0.22631-SP0",
+    "gui_available": false,
+    "gui_note": "本机无 Qt 5.14.2 / FastCAE 构建树 / AppBeamBridge.exe；本文件为与主窗口相同的路线 A 命令链实跑结果（非 GUI 截图）；主窗口 GUI 目视以王鹏博 -uismoke / 实机截图为准。",
+    "chain": [
+      "BeamReqBuilder::toRawJson（数值字符串、省略空 nu/name）",
+      "python ui_params/req_cli.py --spec <ui_form.json> --out <req.json> [--report <report.json>]",
+      "python model_solver/solve.py --in <req.json> --out <res.json>",
+      "python post_export/post_export.py --res <res.json> --outdir <post_dir>",
+      "python ui_params/req_cli.py --case-map <req.json>"
+    ],
+    "mainwindow_defaults": {
+      "method": "analytic",
+      "n_points": "101"
+    }
+  },
+  "normal_cases": [
+    {
+      "key": "N1_simply_uniform_LC1",
+      "title": "正常① 简支梁 + 全跨均布 q（LC1 · 全跨均布，V-001）",
+      "short": "简支 + 均布 q",
+      "theory_name": "V-001",
+      "n_points": 101,
+      "input_form": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "3e10",
+          "nu": "0.2"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "name": "全跨均布",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "form_path": "out/d3_mainwindow_cases/N1_simply_uniform_LC1/default101/ui_form.json",
+      "steps": [
+        {
+          "name": "req_cli --spec",
+          "command": "python ui_params/req_cli.py --spec out/d3_mainwindow_cases/N1_simply_uniform_LC1/default101/ui_form.json --out out/d3_mainwindow_cases/N1_simply_uniform_LC1/default101/req.json --report out/d3_mainwindow_cases/N1_simply_uniform_LC1/default101/req_report.json",
+          "exit_code": 0,
+          "stdout": "[OK] 已生成 <repo>\\out\\d3_mainwindow_cases\\N1_simply_uniform_LC1\\default101\\req.json\n     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=101；method=analytic",
+          "stderr": ""
+        },
+        {
+          "name": "solve.py",
+          "command": "python model_solver/solve.py --in out/d3_mainwindow_cases/N1_simply_uniform_LC1/default101/req.json --out out/d3_mainwindow_cases/N1_simply_uniform_LC1/default101/res.json",
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "name": "post_export.py",
+          "command": "python post_export/post_export.py --res out/d3_mainwindow_cases/N1_simply_uniform_LC1/default101/res.json --outdir out/d3_mainwindow_cases/N1_simply_uniform_LC1/default101/post",
+          "exit_code": 0,
+          "stdout": "[完成] 工况 LC1：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=5.4253e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m\n[输出] 工况 LC1：已生成 6 个文件 -> out\\d3_mainwindow_cases\\N1_simply_uniform_LC1\\default101\\post",
+          "stderr": ""
+        },
+        {
+          "name": "req_cli --case-map",
+          "command": "python ui_params/req_cli.py --case-map out/d3_mainwindow_cases/N1_simply_uniform_LC1/default101/req.json",
+          "exit_code": 0,
+          "stdout": "{\n  \"schema_version\": \"1.0\",\n  \"module\": \"ui_params\",\n  \"ok\": true,\n  \"source\": \"out\\\\d3_mainwindow_cases\\\\N1_simply_uniform_LC1\\\\default101\\\\req.json\",\n  \"cases\": [\n    {\n      \"id\": \"LC1\",\n      \"name\": \"全跨均布\",\n      \"display_name\": \"全跨均布\",\n      \"kind\": \"uniform\"\n    }\n  ],\n  \"case_map\": {\n    \"LC1\": \"全跨均布\"\n  }\n}",
+          "stderr": ""
+        }
+      ],
+      "req": {
+        "schema_version": "1.0",
+        "project": "SPQ-2026-G08 梁桥受力分析",
+        "bridge": {
+          "type": "simply_supported",
+          "L": 20.0,
+          "b": 0.3,
+          "h": 0.8,
+          "E": 30000000000.0,
+          "nu": 0.2
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "name": "全跨均布",
+            "kind": "uniform",
+            "q": 10000.0
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": 101
+        },
+        "normalized_ok": true
+      },
+      "report": {
+        "schema_version": "1.0",
+        "module": "ui_params",
+        "mode": "export",
+        "source": "out\\d3_mainwindow_cases\\N1_simply_uniform_LC1\\default101\\ui_form.json",
+        "ok": true,
+        "exit_code": 0,
+        "req_path": "<repo>\\out\\d3_mainwindow_cases\\N1_simply_uniform_LC1\\default101\\req.json",
+        "summary": "桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=101；method=analytic",
+        "issues": [],
+        "cases": [
+          {
+            "id": "LC1",
+            "name": "全跨均布",
+            "display_name": "全跨均布",
+            "kind": "uniform"
+          }
+        ],
+        "case_map": {
+          "LC1": "全跨均布"
+        }
+      },
+      "res": {
+        "ok": true,
+        "case_id": "LC1",
+        "ok_case": true,
+        "solver": "analytic-stub-v0",
+        "n_points": 101,
+        "extrema": {
+          "M_max": 500000.0,
+          "M_max_x": 10.0,
+          "M_min": 0.0,
+          "M_min_x": 0.0,
+          "V_max": 100000.0,
+          "V_min": -100000.0,
+          "w_max": 0.054253472222,
+          "w_max_x": 10.0,
+          "sigma_max": 15624999.999999996
+        },
+        "extrema_keys_ok": true
+      },
+      "theory": {
+        "expected": {
+          "M_max": 500000.0,
+          "M_max_x": 10.0,
+          "M_min": 0.0,
+          "M_min_x": 0.0,
+          "V_max": 100000.0,
+          "V_min": -100000.0,
+          "w_max": 0.0542534722222222,
+          "w_max_x": 10.0,
+          "sigma_max": 15624999.999999996
+        },
+        "formulas": {
+          "M_max": "qL²/8",
+          "V_max": "qL/2",
+          "V_min": "-qL/2",
+          "w_max": "5qL⁴/(384EI)",
+          "sigma_max": "M_max/W，W=bh²/6"
+        },
+        "check": {
+          "items": {
+            "M_max": {
+              "res": 500000.0,
+              "theory": 500000.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "M_max_x": {
+              "res": 10.0,
+              "theory": 10.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "M_min": {
+              "res": 0.0,
+              "theory": 0.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "M_min_x": {
+              "res": 0.0,
+              "theory": 0.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "V_max": {
+              "res": 100000.0,
+              "theory": 100000.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "V_min": {
+              "res": -100000.0,
+              "theory": -100000.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "w_max": {
+              "res": 0.054253472222,
+              "theory": 0.0542534722222222,
+              "abs_err": 2.2220419948482117e-13,
+              "rel_err": 4.0956678049042254e-12,
+              "ok": true
+            },
+            "w_max_x": {
+              "res": 10.0,
+              "theory": 10.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "sigma_max": {
+              "res": 15624999.999999996,
+              "theory": 15624999.999999996,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            }
+          },
+          "ok": true
+        },
+        "max_rel_err": 4.0956678049042254e-12
+      },
+      "fixture_check": {
+        "fixture_res": "fixtures/res_simple_uniform.json",
+        "note": "n_points=101 时数组长度与 fixture(11 点) 不同，仅核对 9 项极值；s=11 点对齐另行验证",
+        "extrema_vs_fixture_diffs": [],
+        "extrema_equal_to_fixture": true
+      },
+      "post": {
+        "dir": "out/d3_mainwindow_cases/N1_simply_uniform_LC1/default101/post",
+        "files": [
+          "LC1.csv",
+          "LC1_M.svg",
+          "LC1_V.svg",
+          "LC1_sigma.svg",
+          "LC1_summary.txt",
+          "LC1_w.svg"
+        ],
+        "expected_present": {
+          "LC1.csv": true,
+          "LC1_M.svg": true,
+          "LC1_V.svg": true,
+          "LC1_w.svg": true,
+          "LC1_sigma.svg": true,
+          "LC1_summary.txt": true
+        },
+        "all_present": true,
+        "csv": {
+          "header": [
+            "x",
+            "M",
+            "V",
+            "w",
+            "sigma"
+          ],
+          "data_rows": 101,
+          "header_ok": true,
+          "rows_match_n_points": true
+        },
+        "svg": {
+          "M": {
+            "exists": true,
+            "valid_xml": true,
+            "size": "960x540",
+            "has_script": false,
+            "has_image": false,
+            "bytes": 7559
+          },
+          "V": {
+            "exists": true,
+            "valid_xml": true,
+            "size": "960x540",
+            "has_script": false,
+            "has_image": false,
+            "bytes": 7948
+          },
+          "w": {
+            "exists": true,
+            "valid_xml": true,
+            "size": "960x540",
+            "has_script": false,
+            "has_image": false,
+            "bytes": 7046
+          },
+          "sigma": {
+            "exists": true,
+            "valid_xml": true,
+            "size": "960x540",
+            "has_script": false,
+            "has_image": false,
+            "bytes": 7242
+          }
+        },
+        "summary_text": "工况 LC1 结果摘要\n====================================\n来源文件：out\\d3_mainwindow_cases\\N1_simply_uniform_LC1\\default101\\res.json\n梁型：简支梁（simply_supported），L = 20.00 m，b = 0.30 m，h = 0.80 m\n采样点数：101\n\n极值（按 docs/data_contract.md v1.0，位置单位 m）：\n  M_max     = 5.000e+05 N·m   @ x = 10.00 m\n  M_min     = 0 N·m   @ x = 0.00 m\n  V_max     = 1.000e+05 N     @ x = 0.00 m（采样点）\n  V_min     = -1.000e+05 N     @ x = 20.00 m（采样点）\n  w_max     = 5.425e-02 m     @ x = 10.00 m\n  sigma_max = 1.562e+07 Pa    @ x = 10.00 m（采样点）\n\n导出文件：\n  CSV 列：x,M,V,w,sigma\n  - LC1.csv\n  - LC1_M.svg\n  - LC1_V.svg\n  - LC1_w.svg\n  - LC1_sigma.svg\n",
+        "files_use_only_case_id": true,
+        "any_file_contains_name": false,
+        "summary_contains_name": false
+      },
+      "display": {
+        "mainwindow": {
+          "id": "LC1",
+          "name": "全跨均布",
+          "header": "LC1 · 全跨均布",
+          "name_row": "全跨均布",
+          "dropdown": "LC1 · 全跨均布"
+        },
+        "case_map": {
+          "LC1": "全跨均布"
+        },
+        "case_map_entries": [
+          {
+            "id": "LC1",
+            "name": "全跨均布",
+            "display_name": "全跨均布",
+            "kind": "uniform"
+          }
+        ],
+        "match": true,
+        "status_text_expected": "成功（analytic-stub-v0）"
+      },
+      "all_ok": true
+    },
+    {
+      "key": "N2_simply_point_LC2",
+      "title": "正常② 简支梁 + 跨中集中力 P（LC2 · 跨中集中力，V-002）",
+      "short": "简支 + 跨中集中力 P",
+      "theory_name": "V-002",
+      "n_points": 101,
+      "input_form": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "3e10",
+          "nu": "0.2"
+        },
+        "cases": [
+          {
+            "id": "LC2",
+            "name": "跨中集中力",
+            "kind": "point",
+            "P": "100000",
+            "x": "10"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "form_path": "out/d3_mainwindow_cases/N2_simply_point_LC2/default101/ui_form.json",
+      "steps": [
+        {
+          "name": "req_cli --spec",
+          "command": "python ui_params/req_cli.py --spec out/d3_mainwindow_cases/N2_simply_point_LC2/default101/ui_form.json --out out/d3_mainwindow_cases/N2_simply_point_LC2/default101/req.json --report out/d3_mainwindow_cases/N2_simply_point_LC2/default101/req_report.json",
+          "exit_code": 0,
+          "stdout": "[OK] 已生成 <repo>\\out\\d3_mainwindow_cases\\N2_simply_point_LC2\\default101\\req.json\n     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=101；method=analytic",
+          "stderr": ""
+        },
+        {
+          "name": "solve.py",
+          "command": "python model_solver/solve.py --in out/d3_mainwindow_cases/N2_simply_point_LC2/default101/req.json --out out/d3_mainwindow_cases/N2_simply_point_LC2/default101/res.json",
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "name": "post_export.py",
+          "command": "python post_export/post_export.py --res out/d3_mainwindow_cases/N2_simply_point_LC2/default101/res.json --outdir out/d3_mainwindow_cases/N2_simply_point_LC2/default101/post",
+          "exit_code": 0,
+          "stdout": "[完成] 工况 LC2：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=4.3403e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m\n[输出] 工况 LC2：已生成 6 个文件 -> out\\d3_mainwindow_cases\\N2_simply_point_LC2\\default101\\post",
+          "stderr": ""
+        },
+        {
+          "name": "req_cli --case-map",
+          "command": "python ui_params/req_cli.py --case-map out/d3_mainwindow_cases/N2_simply_point_LC2/default101/req.json",
+          "exit_code": 0,
+          "stdout": "{\n  \"schema_version\": \"1.0\",\n  \"module\": \"ui_params\",\n  \"ok\": true,\n  \"source\": \"out\\\\d3_mainwindow_cases\\\\N2_simply_point_LC2\\\\default101\\\\req.json\",\n  \"cases\": [\n    {\n      \"id\": \"LC2\",\n      \"name\": \"跨中集中力\",\n      \"display_name\": \"跨中集中力\",\n      \"kind\": \"point\"\n    }\n  ],\n  \"case_map\": {\n    \"LC2\": \"跨中集中力\"\n  }\n}",
+          "stderr": ""
+        }
+      ],
+      "req": {
+        "schema_version": "1.0",
+        "project": "SPQ-2026-G08 梁桥受力分析",
+        "bridge": {
+          "type": "simply_supported",
+          "L": 20.0,
+          "b": 0.3,
+          "h": 0.8,
+          "E": 30000000000.0,
+          "nu": 0.2
+        },
+        "cases": [
+          {
+            "id": "LC2",
+            "name": "跨中集中力",
+            "kind": "point",
+            "P": 100000.0,
+            "x": 10.0
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": 101
+        },
+        "normalized_ok": true
+      },
+      "report": {
+        "schema_version": "1.0",
+        "module": "ui_params",
+        "mode": "export",
+        "source": "out\\d3_mainwindow_cases\\N2_simply_point_LC2\\default101\\ui_form.json",
+        "ok": true,
+        "exit_code": 0,
+        "req_path": "<repo>\\out\\d3_mainwindow_cases\\N2_simply_point_LC2\\default101\\req.json",
+        "summary": "桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=101；method=analytic",
+        "issues": [],
+        "cases": [
+          {
+            "id": "LC2",
+            "name": "跨中集中力",
+            "display_name": "跨中集中力",
+            "kind": "point"
+          }
+        ],
+        "case_map": {
+          "LC2": "跨中集中力"
+        }
+      },
+      "res": {
+        "ok": true,
+        "case_id": "LC2",
+        "ok_case": true,
+        "solver": "analytic-stub-v0",
+        "n_points": 101,
+        "extrema": {
+          "M_max": 500000.0,
+          "M_max_x": 10.0,
+          "M_min": 0.0,
+          "M_min_x": 0.0,
+          "V_max": 50000.0,
+          "V_min": -50000.0,
+          "w_max": 0.043402777778,
+          "w_max_x": 10.0,
+          "sigma_max": 15624999.999999996
+        },
+        "extrema_keys_ok": true
+      },
+      "theory": {
+        "expected": {
+          "M_max": 500000.0,
+          "M_max_x": 10.0,
+          "M_min": 0.0,
+          "M_min_x": 0.0,
+          "V_max": 50000.0,
+          "V_min": -50000.0,
+          "w_max": 0.04340277777777776,
+          "w_max_x": 10.0,
+          "sigma_max": 15624999.999999996
+        },
+        "formulas": {
+          "M_max": "PL/4",
+          "V_max": "P/2",
+          "V_min": "-P/2",
+          "w_max": "PL³/(48EI)",
+          "sigma_max": "M_max/W"
+        },
+        "check": {
+          "items": {
+            "M_max": {
+              "res": 500000.0,
+              "theory": 500000.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "M_max_x": {
+              "res": 10.0,
+              "theory": 10.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "M_min": {
+              "res": 0.0,
+              "theory": 0.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "M_min_x": {
+              "res": 0.0,
+              "theory": 0.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "V_max": {
+              "res": 50000.0,
+              "theory": 50000.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "V_min": {
+              "res": -50000.0,
+              "theory": -50000.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "w_max": {
+              "res": 0.043402777778,
+              "theory": 0.04340277777777776,
+              "abs_err": 2.222388939543407e-13,
+              "rel_err": 5.1203841167080116e-12,
+              "ok": true
+            },
+            "w_max_x": {
+              "res": 10.0,
+              "theory": 10.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "sigma_max": {
+              "res": 15624999.999999996,
+              "theory": 15624999.999999996,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            }
+          },
+          "ok": true
+        },
+        "max_rel_err": 5.1203841167080116e-12
+      },
+      "fixture_check": {
+        "fixture_res": "fixtures/res_simple_midpoint.json",
+        "note": "n_points=101 时数组长度与 fixture(11 点) 不同，仅核对 9 项极值；s=11 点对齐另行验证",
+        "extrema_vs_fixture_diffs": [],
+        "extrema_equal_to_fixture": true
+      },
+      "post": {
+        "dir": "out/d3_mainwindow_cases/N2_simply_point_LC2/default101/post",
+        "files": [
+          "LC2.csv",
+          "LC2_M.svg",
+          "LC2_V.svg",
+          "LC2_sigma.svg",
+          "LC2_summary.txt",
+          "LC2_w.svg"
+        ],
+        "expected_present": {
+          "LC2.csv": true,
+          "LC2_M.svg": true,
+          "LC2_V.svg": true,
+          "LC2_w.svg": true,
+          "LC2_sigma.svg": true,
+          "LC2_summary.txt": true
+        },
+        "all_present": true,
+        "csv": {
+          "header": [
+            "x",
+            "M",
+            "V",
+            "w",
+            "sigma"
+          ],
+          "data_rows": 101,
+          "header_ok": true,
+          "rows_match_n_points": true
+        },
+        "svg": {
+          "M": {
+            "exists": true,
+            "valid_xml": true,
+            "size": "960x540",
+            "has_script": false,
+            "has_image": false,
+            "bytes": 7559
+          },
+          "V": {
+            "exists": true,
+            "valid_xml": true,
+            "size": "960x540",
+            "has_script": false,
+            "has_image": false,
+            "bytes": 8290
+          },
+          "w": {
+            "exists": true,
+            "valid_xml": true,
+            "size": "960x540",
+            "has_script": false,
+            "has_image": false,
+            "bytes": 7384
+          },
+          "sigma": {
+            "exists": true,
+            "valid_xml": true,
+            "size": "960x540",
+            "has_script": false,
+            "has_image": false,
+            "bytes": 7242
+          }
+        },
+        "summary_text": "工况 LC2 结果摘要\n====================================\n来源文件：out\\d3_mainwindow_cases\\N2_simply_point_LC2\\default101\\res.json\n梁型：简支梁（simply_supported），L = 20.00 m，b = 0.30 m，h = 0.80 m\n采样点数：101\n\n极值（按 docs/data_contract.md v1.0，位置单位 m）：\n  M_max     = 5.000e+05 N·m   @ x = 10.00 m\n  M_min     = 0 N·m   @ x = 0.00 m\n  V_max     = 5.000e+04 N     @ x = 0.00 m（采样点）\n  V_min     = -5.000e+04 N     @ x = 10.20 m（采样点）\n  w_max     = 4.340e-02 m     @ x = 10.00 m\n  sigma_max = 1.562e+07 Pa    @ x = 10.00 m（采样点）\n\n导出文件：\n  CSV 列：x,M,V,w,sigma\n  - LC2.csv\n  - LC2_M.svg\n  - LC2_V.svg\n  - LC2_w.svg\n  - LC2_sigma.svg\n",
+        "files_use_only_case_id": true,
+        "any_file_contains_name": false,
+        "summary_contains_name": false
+      },
+      "display": {
+        "mainwindow": {
+          "id": "LC2",
+          "name": "跨中集中力",
+          "header": "LC2 · 跨中集中力",
+          "name_row": "跨中集中力",
+          "dropdown": "LC2 · 跨中集中力"
+        },
+        "case_map": {
+          "LC2": "跨中集中力"
+        },
+        "case_map_entries": [
+          {
+            "id": "LC2",
+            "name": "跨中集中力",
+            "display_name": "跨中集中力",
+            "kind": "point"
+          }
+        ],
+        "match": true,
+        "status_text_expected": "成功（analytic-stub-v0）"
+      },
+      "all_ok": true
+    },
+    {
+      "key": "N3_cantilever_point_LC3",
+      "title": "正常③ 悬臂梁 + 自由端集中力 P（LC3 · 自由端集中力，V-003）",
+      "short": "悬臂 + 自由端集中力 P",
+      "theory_name": "V-003",
+      "n_points": 101,
+      "input_form": {
+        "bridge": {
+          "type": "cantilever",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "3e10",
+          "nu": "0.2"
+        },
+        "cases": [
+          {
+            "id": "LC3",
+            "name": "自由端集中力",
+            "kind": "point",
+            "P": "50000",
+            "x": "20"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "form_path": "out/d3_mainwindow_cases/N3_cantilever_point_LC3/default101/ui_form.json",
+      "steps": [
+        {
+          "name": "req_cli --spec",
+          "command": "python ui_params/req_cli.py --spec out/d3_mainwindow_cases/N3_cantilever_point_LC3/default101/ui_form.json --out out/d3_mainwindow_cases/N3_cantilever_point_LC3/default101/req.json --report out/d3_mainwindow_cases/N3_cantilever_point_LC3/default101/req_report.json",
+          "exit_code": 0,
+          "stdout": "[OK] 已生成 <repo>\\out\\d3_mainwindow_cases\\N3_cantilever_point_LC3\\default101\\req.json\n     桥型：悬臂梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=101；method=analytic",
+          "stderr": ""
+        },
+        {
+          "name": "solve.py",
+          "command": "python model_solver/solve.py --in out/d3_mainwindow_cases/N3_cantilever_point_LC3/default101/req.json --out out/d3_mainwindow_cases/N3_cantilever_point_LC3/default101/res.json",
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "name": "post_export.py",
+          "command": "python post_export/post_export.py --res out/d3_mainwindow_cases/N3_cantilever_point_LC3/default101/res.json --outdir out/d3_mainwindow_cases/N3_cantilever_point_LC3/default101/post",
+          "exit_code": 0,
+          "stdout": "[完成] 工况 LC3：M_max=0.0000e+00 N·m @ x=20.00 m；w_max=3.4722e-01 m @ x=20.00 m；sigma_max=3.1250e+07 Pa @ x=0.00 m\n[输出] 工况 LC3：已生成 6 个文件 -> out\\d3_mainwindow_cases\\N3_cantilever_point_LC3\\default101\\post",
+          "stderr": ""
+        },
+        {
+          "name": "req_cli --case-map",
+          "command": "python ui_params/req_cli.py --case-map out/d3_mainwindow_cases/N3_cantilever_point_LC3/default101/req.json",
+          "exit_code": 0,
+          "stdout": "{\n  \"schema_version\": \"1.0\",\n  \"module\": \"ui_params\",\n  \"ok\": true,\n  \"source\": \"out\\\\d3_mainwindow_cases\\\\N3_cantilever_point_LC3\\\\default101\\\\req.json\",\n  \"cases\": [\n    {\n      \"id\": \"LC3\",\n      \"name\": \"自由端集中力\",\n      \"display_name\": \"自由端集中力\",\n      \"kind\": \"point\"\n    }\n  ],\n  \"case_map\": {\n    \"LC3\": \"自由端集中力\"\n  }\n}",
+          "stderr": ""
+        }
+      ],
+      "req": {
+        "schema_version": "1.0",
+        "project": "SPQ-2026-G08 梁桥受力分析",
+        "bridge": {
+          "type": "cantilever",
+          "L": 20.0,
+          "b": 0.3,
+          "h": 0.8,
+          "E": 30000000000.0,
+          "nu": 0.2
+        },
+        "cases": [
+          {
+            "id": "LC3",
+            "name": "自由端集中力",
+            "kind": "point",
+            "P": 50000.0,
+            "x": 20.0
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": 101
+        },
+        "normalized_ok": true
+      },
+      "report": {
+        "schema_version": "1.0",
+        "module": "ui_params",
+        "mode": "export",
+        "source": "out\\d3_mainwindow_cases\\N3_cantilever_point_LC3\\default101\\ui_form.json",
+        "ok": true,
+        "exit_code": 0,
+        "req_path": "<repo>\\out\\d3_mainwindow_cases\\N3_cantilever_point_LC3\\default101\\req.json",
+        "summary": "桥型：悬臂梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=101；method=analytic",
+        "issues": [],
+        "cases": [
+          {
+            "id": "LC3",
+            "name": "自由端集中力",
+            "display_name": "自由端集中力",
+            "kind": "point"
+          }
+        ],
+        "case_map": {
+          "LC3": "自由端集中力"
+        }
+      },
+      "res": {
+        "ok": true,
+        "case_id": "LC3",
+        "ok_case": true,
+        "solver": "analytic-stub-v0",
+        "n_points": 101,
+        "extrema": {
+          "M_max": 0.0,
+          "M_max_x": 20.0,
+          "M_min": -1000000.0,
+          "M_min_x": 0.0,
+          "V_max": 50000.0,
+          "V_min": 0.0,
+          "w_max": 0.347222222222,
+          "w_max_x": 20.0,
+          "sigma_max": 31249999.999999993
+        },
+        "extrema_keys_ok": true
+      },
+      "theory": {
+        "expected": {
+          "M_max": 0.0,
+          "M_max_x": 20.0,
+          "M_min": -1000000.0,
+          "M_min_x": 0.0,
+          "V_max": 50000.0,
+          "V_min": 0.0,
+          "w_max": 0.3472222222222221,
+          "w_max_x": 20.0,
+          "sigma_max": 31249999.999999993
+        },
+        "formulas": {
+          "M_min": "-PL",
+          "V_max": "P",
+          "w_max": "PL³/(3EI)",
+          "sigma_max": "|M_min|/W"
+        },
+        "check": {
+          "items": {
+            "M_max": {
+              "res": 0.0,
+              "theory": 0.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "M_max_x": {
+              "res": 20.0,
+              "theory": 20.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "M_min": {
+              "res": -1000000.0,
+              "theory": -1000000.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "M_min_x": {
+              "res": 0.0,
+              "theory": 0.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "V_max": {
+              "res": 50000.0,
+              "theory": 50000.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "V_min": {
+              "res": 0.0,
+              "theory": 0.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "w_max": {
+              "res": 0.347222222222,
+              "theory": 0.3472222222222221,
+              "abs_err": 2.2210011607626257e-13,
+              "rel_err": 6.396483342996364e-13,
+              "ok": true
+            },
+            "w_max_x": {
+              "res": 20.0,
+              "theory": 20.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "sigma_max": {
+              "res": 31249999.999999993,
+              "theory": 31249999.999999993,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            }
+          },
+          "ok": true
+        },
+        "max_rel_err": 6.396483342996364e-13
+      },
+      "fixture_check": null,
+      "post": {
+        "dir": "out/d3_mainwindow_cases/N3_cantilever_point_LC3/default101/post",
+        "files": [
+          "LC3.csv",
+          "LC3_M.svg",
+          "LC3_V.svg",
+          "LC3_sigma.svg",
+          "LC3_summary.txt",
+          "LC3_w.svg"
+        ],
+        "expected_present": {
+          "LC3.csv": true,
+          "LC3_M.svg": true,
+          "LC3_V.svg": true,
+          "LC3_w.svg": true,
+          "LC3_sigma.svg": true,
+          "LC3_summary.txt": true
+        },
+        "all_present": true,
+        "csv": {
+          "header": [
+            "x",
+            "M",
+            "V",
+            "w",
+            "sigma"
+          ],
+          "data_rows": 101,
+          "header_ok": true,
+          "rows_match_n_points": true
+        },
+        "svg": {
+          "M": {
+            "exists": true,
+            "valid_xml": true,
+            "size": "960x540",
+            "has_script": false,
+            "has_image": false,
+            "bytes": 8115
+          },
+          "V": {
+            "exists": true,
+            "valid_xml": true,
+            "size": "960x540",
+            "has_script": false,
+            "has_image": false,
+            "bytes": 7827
+          },
+          "w": {
+            "exists": true,
+            "valid_xml": true,
+            "size": "960x540",
+            "has_script": false,
+            "has_image": false,
+            "bytes": 7203
+          },
+          "sigma": {
+            "exists": true,
+            "valid_xml": true,
+            "size": "960x540",
+            "has_script": false,
+            "has_image": false,
+            "bytes": 7233
+          }
+        },
+        "summary_text": "工况 LC3 结果摘要\n====================================\n来源文件：out\\d3_mainwindow_cases\\N3_cantilever_point_LC3\\default101\\res.json\n梁型：悬臂梁（cantilever），L = 20.00 m，b = 0.30 m，h = 0.80 m\n采样点数：101\n\n极值（按 docs/data_contract.md v1.0，位置单位 m）：\n  M_max     = 0 N·m   @ x = 20.00 m\n  M_min     = -1.000e+06 N·m   @ x = 0.00 m\n  V_max     = 5.000e+04 N     @ x = 0.00 m（采样点）\n  V_min     = 0 N     @ x = 0.00 m（采样点）\n  w_max     = 3.472e-01 m     @ x = 20.00 m\n  sigma_max = 3.125e+07 Pa    @ x = 0.00 m（采样点）\n\n导出文件：\n  CSV 列：x,M,V,w,sigma\n  - LC3.csv\n  - LC3_M.svg\n  - LC3_V.svg\n  - LC3_w.svg\n  - LC3_sigma.svg\n",
+        "files_use_only_case_id": true,
+        "any_file_contains_name": false,
+        "summary_contains_name": false
+      },
+      "display": {
+        "mainwindow": {
+          "id": "LC3",
+          "name": "自由端集中力",
+          "header": "LC3 · 自由端集中力",
+          "name_row": "自由端集中力",
+          "dropdown": "LC3 · 自由端集中力"
+        },
+        "case_map": {
+          "LC3": "自由端集中力"
+        },
+        "case_map_entries": [
+          {
+            "id": "LC3",
+            "name": "自由端集中力",
+            "display_name": "自由端集中力",
+            "kind": "point"
+          }
+        ],
+        "match": true,
+        "status_text_expected": "成功（analytic-stub-v0）"
+      },
+      "all_ok": true
+    },
+    {
+      "key": "N4_cantilever_uniform_LC4",
+      "title": "正常④ 悬臂梁 + 全跨均布 q（LC4 · 悬臂全跨均布）",
+      "short": "悬臂 + 全跨均布 q",
+      "theory_name": "悬臂均布闭式解",
+      "n_points": 101,
+      "input_form": {
+        "bridge": {
+          "type": "cantilever",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "3e10",
+          "nu": "0.2"
+        },
+        "cases": [
+          {
+            "id": "LC4",
+            "name": "悬臂全跨均布",
+            "kind": "uniform",
+            "q": "10000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "form_path": "out/d3_mainwindow_cases/N4_cantilever_uniform_LC4/default101/ui_form.json",
+      "steps": [
+        {
+          "name": "req_cli --spec",
+          "command": "python ui_params/req_cli.py --spec out/d3_mainwindow_cases/N4_cantilever_uniform_LC4/default101/ui_form.json --out out/d3_mainwindow_cases/N4_cantilever_uniform_LC4/default101/req.json --report out/d3_mainwindow_cases/N4_cantilever_uniform_LC4/default101/req_report.json",
+          "exit_code": 0,
+          "stdout": "[OK] 已生成 <repo>\\out\\d3_mainwindow_cases\\N4_cantilever_uniform_LC4\\default101\\req.json\n     桥型：悬臂梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=101；method=analytic",
+          "stderr": ""
+        },
+        {
+          "name": "solve.py",
+          "command": "python model_solver/solve.py --in out/d3_mainwindow_cases/N4_cantilever_uniform_LC4/default101/req.json --out out/d3_mainwindow_cases/N4_cantilever_uniform_LC4/default101/res.json",
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "name": "post_export.py",
+          "command": "python post_export/post_export.py --res out/d3_mainwindow_cases/N4_cantilever_uniform_LC4/default101/res.json --outdir out/d3_mainwindow_cases/N4_cantilever_uniform_LC4/default101/post",
+          "exit_code": 0,
+          "stdout": "[完成] 工况 LC4：M_max=0.0000e+00 N·m @ x=20.00 m；w_max=5.2083e-01 m @ x=20.00 m；sigma_max=6.2500e+07 Pa @ x=0.00 m\n[输出] 工况 LC4：已生成 6 个文件 -> out\\d3_mainwindow_cases\\N4_cantilever_uniform_LC4\\default101\\post",
+          "stderr": ""
+        },
+        {
+          "name": "req_cli --case-map",
+          "command": "python ui_params/req_cli.py --case-map out/d3_mainwindow_cases/N4_cantilever_uniform_LC4/default101/req.json",
+          "exit_code": 0,
+          "stdout": "{\n  \"schema_version\": \"1.0\",\n  \"module\": \"ui_params\",\n  \"ok\": true,\n  \"source\": \"out\\\\d3_mainwindow_cases\\\\N4_cantilever_uniform_LC4\\\\default101\\\\req.json\",\n  \"cases\": [\n    {\n      \"id\": \"LC4\",\n      \"name\": \"悬臂全跨均布\",\n      \"display_name\": \"悬臂全跨均布\",\n      \"kind\": \"uniform\"\n    }\n  ],\n  \"case_map\": {\n    \"LC4\": \"悬臂全跨均布\"\n  }\n}",
+          "stderr": ""
+        }
+      ],
+      "req": {
+        "schema_version": "1.0",
+        "project": "SPQ-2026-G08 梁桥受力分析",
+        "bridge": {
+          "type": "cantilever",
+          "L": 20.0,
+          "b": 0.3,
+          "h": 0.8,
+          "E": 30000000000.0,
+          "nu": 0.2
+        },
+        "cases": [
+          {
+            "id": "LC4",
+            "name": "悬臂全跨均布",
+            "kind": "uniform",
+            "q": 10000.0
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": 101
+        },
+        "normalized_ok": true
+      },
+      "report": {
+        "schema_version": "1.0",
+        "module": "ui_params",
+        "mode": "export",
+        "source": "out\\d3_mainwindow_cases\\N4_cantilever_uniform_LC4\\default101\\ui_form.json",
+        "ok": true,
+        "exit_code": 0,
+        "req_path": "<repo>\\out\\d3_mainwindow_cases\\N4_cantilever_uniform_LC4\\default101\\req.json",
+        "summary": "桥型：悬臂梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=101；method=analytic",
+        "issues": [],
+        "cases": [
+          {
+            "id": "LC4",
+            "name": "悬臂全跨均布",
+            "display_name": "悬臂全跨均布",
+            "kind": "uniform"
+          }
+        ],
+        "case_map": {
+          "LC4": "悬臂全跨均布"
+        }
+      },
+      "res": {
+        "ok": true,
+        "case_id": "LC4",
+        "ok_case": true,
+        "solver": "analytic-stub-v0",
+        "n_points": 101,
+        "extrema": {
+          "M_max": 0.0,
+          "M_max_x": 20.0,
+          "M_min": -2000000.0,
+          "M_min_x": 0.0,
+          "V_max": 200000.0,
+          "V_min": 0.0,
+          "w_max": 0.520833333333,
+          "w_max_x": 20.0,
+          "sigma_max": 62499999.999999985
+        },
+        "extrema_keys_ok": true
+      },
+      "theory": {
+        "expected": {
+          "M_max": 0.0,
+          "M_max_x": 20.0,
+          "M_min": -2000000.0,
+          "M_min_x": 0.0,
+          "V_max": 200000.0,
+          "V_min": 0.0,
+          "w_max": 0.5208333333333331,
+          "w_max_x": 20.0,
+          "sigma_max": 62499999.999999985
+        },
+        "formulas": {
+          "M_min": "-qL²/2",
+          "V_max": "qL",
+          "w_max": "qL⁴/(8EI)",
+          "sigma_max": "|M_min|/W"
+        },
+        "check": {
+          "items": {
+            "M_max": {
+              "res": 0.0,
+              "theory": 0.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "M_max_x": {
+              "res": 20.0,
+              "theory": 20.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "M_min": {
+              "res": -2000000.0,
+              "theory": -2000000.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "M_min_x": {
+              "res": 0.0,
+              "theory": 0.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "V_max": {
+              "res": 200000.0,
+              "theory": 200000.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "V_min": {
+              "res": 0.0,
+              "theory": 0.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "w_max": {
+              "res": 0.520833333333,
+              "theory": 0.5208333333333331,
+              "abs_err": 3.331779296900095e-13,
+              "rel_err": 6.397016250048184e-13,
+              "ok": true
+            },
+            "w_max_x": {
+              "res": 20.0,
+              "theory": 20.0,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            },
+            "sigma_max": {
+              "res": 62499999.999999985,
+              "theory": 62499999.999999985,
+              "abs_err": 0.0,
+              "rel_err": 0.0,
+              "ok": true
+            }
+          },
+          "ok": true
+        },
+        "max_rel_err": 6.397016250048184e-13
+      },
+      "fixture_check": null,
+      "post": {
+        "dir": "out/d3_mainwindow_cases/N4_cantilever_uniform_LC4/default101/post",
+        "files": [
+          "LC4.csv",
+          "LC4_M.svg",
+          "LC4_V.svg",
+          "LC4_sigma.svg",
+          "LC4_summary.txt",
+          "LC4_w.svg"
+        ],
+        "expected_present": {
+          "LC4.csv": true,
+          "LC4_M.svg": true,
+          "LC4_V.svg": true,
+          "LC4_w.svg": true,
+          "LC4_sigma.svg": true,
+          "LC4_summary.txt": true
+        },
+        "all_present": true,
+        "csv": {
+          "header": [
+            "x",
+            "M",
+            "V",
+            "w",
+            "sigma"
+          ],
+          "data_rows": 101,
+          "header_ok": true,
+          "rows_match_n_points": true
+        },
+        "svg": {
+          "M": {
+            "exists": true,
+            "valid_xml": true,
+            "size": "960x540",
+            "has_script": false,
+            "has_image": false,
+            "bytes": 7942
+          },
+          "V": {
+            "exists": true,
+            "valid_xml": true,
+            "size": "960x540",
+            "has_script": false,
+            "has_image": false,
+            "bytes": 7928
+          },
+          "w": {
+            "exists": true,
+            "valid_xml": true,
+            "size": "960x540",
+            "has_script": false,
+            "has_image": false,
+            "bytes": 7035
+          },
+          "sigma": {
+            "exists": true,
+            "valid_xml": true,
+            "size": "960x540",
+            "has_script": false,
+            "has_image": false,
+            "bytes": 7233
+          }
+        },
+        "summary_text": "工况 LC4 结果摘要\n====================================\n来源文件：out\\d3_mainwindow_cases\\N4_cantilever_uniform_LC4\\default101\\res.json\n梁型：悬臂梁（cantilever），L = 20.00 m，b = 0.30 m，h = 0.80 m\n采样点数：101\n\n极值（按 docs/data_contract.md v1.0，位置单位 m）：\n  M_max     = 0 N·m   @ x = 20.00 m\n  M_min     = -2.000e+06 N·m   @ x = 0.00 m\n  V_max     = 2.000e+05 N     @ x = 0.00 m（采样点）\n  V_min     = 0 N     @ x = 20.00 m（采样点）\n  w_max     = 5.208e-01 m     @ x = 20.00 m\n  sigma_max = 6.250e+07 Pa    @ x = 0.00 m（采样点）\n\n导出文件：\n  CSV 列：x,M,V,w,sigma\n  - LC4.csv\n  - LC4_M.svg\n  - LC4_V.svg\n  - LC4_w.svg\n  - LC4_sigma.svg\n",
+        "files_use_only_case_id": true,
+        "any_file_contains_name": false,
+        "summary_contains_name": false
+      },
+      "display": {
+        "mainwindow": {
+          "id": "LC4",
+          "name": "悬臂全跨均布",
+          "header": "LC4 · 悬臂全跨均布",
+          "name_row": "悬臂全跨均布",
+          "dropdown": "LC4 · 悬臂全跨均布"
+        },
+        "case_map": {
+          "LC4": "悬臂全跨均布"
+        },
+        "case_map_entries": [
+          {
+            "id": "LC4",
+            "name": "悬臂全跨均布",
+            "display_name": "悬臂全跨均布",
+            "kind": "uniform"
+          }
+        ],
+        "match": true,
+        "status_text_expected": "成功（analytic-stub-v0）"
+      },
+      "all_ok": true
+    }
+  ],
+  "fixture_checks": [
+    {
+      "key": "N1_simply_uniform_LC1",
+      "fixture_res": "fixtures/res_simple_uniform.json",
+      "n_points_101_extrema_equal_fixture": true,
+      "n_points_11_res_diffs": [],
+      "n_points_11_res_equal_ignoring_elapsed_ms": true,
+      "n_points_11_req_diffs": [],
+      "n_points_11_req_equal_fields": true
+    },
+    {
+      "key": "N2_simply_point_LC2",
+      "fixture_res": "fixtures/res_simple_midpoint.json",
+      "n_points_101_extrema_equal_fixture": true,
+      "n_points_11_res_diffs": [],
+      "n_points_11_res_equal_ignoring_elapsed_ms": true,
+      "n_points_11_req_diffs": [],
+      "n_points_11_req_equal_fields": true
+    }
+  ],
+  "sampling_checks": [
+    {
+      "key": "N1_simply_uniform_LC1",
+      "extrema_equal_101_vs_11": true,
+      "fit_ok_101": true,
+      "fit_ok_11": true
+    },
+    {
+      "key": "N2_simply_point_LC2",
+      "extrema_equal_101_vs_11": true,
+      "fit_ok_101": true,
+      "fit_ok_11": true
+    },
+    {
+      "key": "N3_cantilever_point_LC3",
+      "extrema_equal_101_vs_11": true,
+      "fit_ok_101": true,
+      "fit_ok_11": true
+    },
+    {
+      "key": "N4_cantilever_uniform_LC4",
+      "extrema_equal_101_vs_11": true,
+      "fit_ok_101": true,
+      "fit_ok_11": true
+    }
+  ],
+  "abnormal_cases": [
+    {
+      "key": "E1_negative_q",
+      "title": "异常① 负数：简支梁均布 q = -5000 N/m（LC1）",
+      "input_form": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "3e10",
+          "nu": "0.2"
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "name": "负均布荷载",
+            "kind": "uniform",
+            "q": "-5000"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expect_field": "cases[0].q",
+      "expect_code": "E_INVALID_VALUE",
+      "step": {
+        "command": "python ui_params/req_cli.py --spec out/d3_mainwindow_cases/E1_negative_q/ui_form.json --out out/d3_mainwindow_cases/E1_negative_q/req.json --report out/d3_mainwindow_cases/E1_negative_q/req_report.json",
+        "exit_code": 2,
+        "stdout": "",
+        "stderr": "[校验失败] out\\d3_mainwindow_cases\\E1_negative_q\\ui_form.json 校验未通过（共 1 项问题）：\n  1. [E_INVALID_VALUE] cases[0].q：均布荷载 q 必须大于 0（N/m），当前为 -5000"
+      },
+      "req_written_fresh": false,
+      "report": {
+        "schema_version": "1.0",
+        "module": "ui_params",
+        "mode": "export",
+        "source": "out\\d3_mainwindow_cases\\E1_negative_q\\ui_form.json",
+        "ok": false,
+        "exit_code": 2,
+        "req_path": null,
+        "summary": null,
+        "issues": [
+          {
+            "field": "cases[0].q",
+            "code": "E_INVALID_VALUE",
+            "message": "均布荷载 q 必须大于 0（N/m），当前为 -5000"
+          }
+        ],
+        "cases": [],
+        "case_map": {}
+      },
+      "issue_match": true,
+      "stderr_header": "[校验失败] out\\d3_mainwindow_cases\\E1_negative_q\\ui_form.json 校验未通过（共 1 项问题）：",
+      "stderr_item": "1. [E_INVALID_VALUE] cases[0].q：均布荷载 q 必须大于 0（N/m），当前为 -5000",
+      "message_ok": true,
+      "sentinel_check": {
+        "command": "python ui_params/req_cli.py --spec out/d3_mainwindow_cases/E1_negative_q/ui_form.json --out out/d3_mainwindow_cases/E1_negative_q/req.json",
+        "exit_code": 2,
+        "stdout": "",
+        "stderr": "[校验失败] out\\d3_mainwindow_cases\\E1_negative_q\\ui_form.json 校验未通过（共 1 项问题）：\n  1. [E_INVALID_VALUE] cases[0].q：均布荷载 q 必须大于 0（N/m），当前为 -5000",
+        "sha256_before": "19dcc96317b923cc8949be42fb79c09c2dbd96269f67005235a00cc577ed6ab1",
+        "sha256_after": "19dcc96317b923cc8949be42fb79c09c2dbd96269f67005235a00cc577ed6ab1",
+        "unchanged": true
+      },
+      "mainwindow_expected": {
+        "log": "[校验失败] out\\d3_mainwindow_cases\\E1_negative_q\\ui_form.json 校验未通过（共 1 项问题）：\n  1. [E_INVALID_VALUE] cases[0].q：均布荷载 q 必须大于 0（N/m），当前为 -5000",
+        "status_bar": "输入校验失败（退出码 2），未生成 req.json",
+        "dialog_title": "输入校验失败",
+        "solves_or_posts": false
+      },
+      "all_ok": true
+    },
+    {
+      "key": "E2_x_gt_L",
+      "title": "异常② x > L：简支梁集中力 P=50 kN @ x=25 m > L=20 m（LC2）",
+      "input_form": {
+        "bridge": {
+          "type": "simply_supported",
+          "L": "20",
+          "b": "0.3",
+          "h": "0.8",
+          "E": "3e10",
+          "nu": "0.2"
+        },
+        "cases": [
+          {
+            "id": "LC2",
+            "name": "跨外集中力",
+            "kind": "point",
+            "P": "50000",
+            "x": "25"
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": "101"
+        }
+      },
+      "expect_field": "cases[0].x",
+      "expect_code": "E_INVALID_LOAD_X",
+      "step": {
+        "command": "python ui_params/req_cli.py --spec out/d3_mainwindow_cases/E2_x_gt_L/ui_form.json --out out/d3_mainwindow_cases/E2_x_gt_L/req.json --report out/d3_mainwindow_cases/E2_x_gt_L/req_report.json",
+        "exit_code": 2,
+        "stdout": "",
+        "stderr": "[校验失败] out\\d3_mainwindow_cases\\E2_x_gt_L\\ui_form.json 校验未通过（共 1 项问题）：\n  1. [E_INVALID_LOAD_X] cases[0].x：集中力位置 x=25 超出梁长范围 [0, 20]（m）"
+      },
+      "req_written_fresh": false,
+      "report": {
+        "schema_version": "1.0",
+        "module": "ui_params",
+        "mode": "export",
+        "source": "out\\d3_mainwindow_cases\\E2_x_gt_L\\ui_form.json",
+        "ok": false,
+        "exit_code": 2,
+        "req_path": null,
+        "summary": null,
+        "issues": [
+          {
+            "field": "cases[0].x",
+            "code": "E_INVALID_LOAD_X",
+            "message": "集中力位置 x=25 超出梁长范围 [0, 20]（m）"
+          }
+        ],
+        "cases": [],
+        "case_map": {}
+      },
+      "issue_match": true,
+      "stderr_header": "[校验失败] out\\d3_mainwindow_cases\\E2_x_gt_L\\ui_form.json 校验未通过（共 1 项问题）：",
+      "stderr_item": "1. [E_INVALID_LOAD_X] cases[0].x：集中力位置 x=25 超出梁长范围 [0, 20]（m）",
+      "message_ok": true,
+      "sentinel_check": {
+        "command": "python ui_params/req_cli.py --spec out/d3_mainwindow_cases/E2_x_gt_L/ui_form.json --out out/d3_mainwindow_cases/E2_x_gt_L/req.json",
+        "exit_code": 2,
+        "stdout": "",
+        "stderr": "[校验失败] out\\d3_mainwindow_cases\\E2_x_gt_L\\ui_form.json 校验未通过（共 1 项问题）：\n  1. [E_INVALID_LOAD_X] cases[0].x：集中力位置 x=25 超出梁长范围 [0, 20]（m）",
+        "sha256_before": "19dcc96317b923cc8949be42fb79c09c2dbd96269f67005235a00cc577ed6ab1",
+        "sha256_after": "19dcc96317b923cc8949be42fb79c09c2dbd96269f67005235a00cc577ed6ab1",
+        "unchanged": true
+      },
+      "mainwindow_expected": {
+        "log": "[校验失败] out\\d3_mainwindow_cases\\E2_x_gt_L\\ui_form.json 校验未通过（共 1 项问题）：\n  1. [E_INVALID_LOAD_X] cases[0].x：集中力位置 x=25 超出梁长范围 [0, 20]（m）",
+        "status_bar": "输入校验失败（退出码 2），未生成 req.json",
+        "dialog_title": "输入校验失败",
+        "solves_or_posts": false
+      },
+      "all_ok": true
+    }
+  ],
+  "r003_mapping": {
+    "checks": [
+      {
+        "key": "M1",
+        "desc": "名称首尾空格：--spec 规范化 strip 后主窗口与 --case-map 一致",
+        "input_name": "  跨中集中力  ",
+        "req_case": {
+          "id": "LC9",
+          "name": "跨中集中力",
+          "kind": "uniform",
+          "q": 10000.0
+        },
+        "req_has_name": true,
+        "req_name": "跨中集中力",
+        "mainwindow_header": "LC9 · 跨中集中力",
+        "mainwindow_name_row": "跨中集中力",
+        "case_map_display_name": "跨中集中力",
+        "spec_exit": 0,
+        "match": true
+      },
+      {
+        "key": "M2",
+        "desc": "名称全空白：--spec 省略 name，主窗口回退 id 与 --case-map 一致",
+        "input_name": "   ",
+        "req_case": {
+          "id": "LC9",
+          "kind": "uniform",
+          "q": 10000.0
+        },
+        "req_has_name": false,
+        "req_name": null,
+        "mainwindow_header": "LC9",
+        "mainwindow_name_row": "LC9",
+        "case_map_display_name": "LC9",
+        "spec_exit": 0,
+        "match": true
+      },
+      {
+        "key": "M3",
+        "desc": "name 字段缺省：主窗口回退 id 与 --case-map 一致",
+        "input_name": "（字段缺省）",
+        "req_case": {
+          "id": "LC9",
+          "kind": "uniform",
+          "q": 10000.0
+        },
+        "req_has_name": false,
+        "req_name": null,
+        "mainwindow_header": "LC9",
+        "mainwindow_name_row": "LC9",
+        "case_map_display_name": "LC9",
+        "spec_exit": 0,
+        "match": true
+      }
+    ],
+    "manual_untrimmed_observation": {
+      "key": "M4_manual_untrimmed_req",
+      "desc": "观察项（非 --spec 链路）：手工 req.json 的 name 带首尾空格",
+      "req_name": " 跨中集中力 ",
+      "mainwindow_header": "LC9 ·  跨中集中力 ",
+      "mainwindow_name_row": " 跨中集中力 ",
+      "case_map_exit": 0,
+      "case_map_display_name": "跨中集中力",
+      "match": false,
+      "scope": "主窗口自产 req.json 均经 --spec 规范化，name 已 strip/空白省略，此差异仅出现在手工改写 req.json 的场景；记为可选加固（C++ caseName 可加 trimmed()），不阻塞 R-003。"
+    },
+    "all_ok": true
+  },
+  "summary": {
+    "normal_count": 4,
+    "abnormal_count": 2,
+    "normal_all_ok": true,
+    "abnormal_all_ok": true,
+    "fixture_checks_ok": true,
+    "sampling_checks_ok": true,
+    "r003_mapping_ok": true,
+    "all_ok": true
+  }
+}
