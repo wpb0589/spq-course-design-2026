@@ -1,0 +1,10 @@
+# CT-007 边界值 n_points=4/10002
+执行时间: 2026-12-22 14:43:31
+命令与输出:
+$ python model_solver/solve.py --in out/ct007_4.json --out out/ct007_4_res.json
+[exit 2] {"scope": "top", "ok": false, "code": "E_INVALID_VALUE", "message": "solver.n_points 必须是 5~10001 的整数，当前为 4"}
+$ python model_solver/solve.py --in out/ct007_10002.json --out out/ct007_10002_res.json
+[exit 2] {"scope": "top", "ok": false, "code": "E_INVALID_VALUE", "message": "solver.n_points 必须是 5~10001 的整数，当前为 10002"}
+
+关键结果: {"4": {"rc": 2, "scope": "top", "ok": false, "code": "E_INVALID_VALUE", "message": "solver.n_points 必须是 5~10001 的整数，当前为 4"}, "10002": {"rc": 2, "scope": "top", "ok": false, "code": "E_INVALID_VALUE", "message": "solver.n_points 必须是 5~10001 的整数，当前为 10002"}}
+结论: P

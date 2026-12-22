@@ -69,3 +69,18 @@
 
 - V1.0 基线（用于 D3/D4 报告与 `v1.0` tag 验收）：`tests` 53 / `ui_params` 60 / `post_export` 31 = 144，见 `tests/evidence/test_report.{md,json}` 与 `v1.0_baseline.md`；D5 复核确认未被破坏、数据与 D3 证据一致。
 - D5 主线基线（用于 D5 集中测试与 D6 对比起点）：`tests` 60 / `ui_params` 66 / `post_export` 38 = 164，见 `d5_main_report.{md,json}`；后续 V2.0 回归以此对比（配合 D6 的 `v2.0` tag 重跑）。
+
+## 6. D5 模拟外组测试期间同步复核（2026-12-22 14:42~14:45）
+
+> 在组内模拟外组测试执行前，按 D5 任务②再次同步执行全量自动化测试与理论算例，确认 V1.0 基线数据与 D3 的 V1.0 证据一致；`tests/evidence/test_report.{md,json}` 保持 D3/D4 归档内容未覆盖。
+
+| 项 | 命令 | 本次实测 | 与基线对照 |
+|---|---|---|---|
+| 当前 `main`（`448e079`）全量 | `python tests/report_export.py --repeat 3 --all-suites --out out/_d5sim/main_report.json --md out/_d5sim/main_report.md` | `tests` 60/60（14.65 s）、`ui_params` 66/66、`post_export` 38/38 = **164/164**（100.0%），无重试；批量 4/4 通过，平均 160.748 ms | 与 `d5_main_report.{md,json}` 的 164/164 一致（耗时随负载波动） |
+| `v1.0` tag（`3eaffff`）全量 | 在 `v1.0` worktree 上用同版 `report_export.py`：`python tests/report_export.py --label V1.0 --repeat 3 --all-suites --out out/v10_report.json --md out/v10_report.md` | `tests` 53/53（12.21 s）、`ui_params` 60/60、`post_export` 31/31 = **144/144**（100.0%）；批量 4/4 通过，平均 135.944 ms（123.215~164.447） | 与 `test_report.json` 的 53/60/31 一致；批量 124.492 ms → 135.944 ms（负载波动，均 4/4） |
+| V-001~V-003 理论误差 | 上述 `v1.0` 复跑 JSON 与 `tests/evidence/test_report.json` 逐字段比对 | `theory[*].rel_err`、`fem_error`、`convergence` **0 差异**（analytic ≤6.40e-13、beam_fem ≤4.55e-11，p=4.00） | 与 D3 V1.0 证据完全一致 |
+| 收敛报告 | `python model_solver/verify_convergence.py --out out/_d5sim/verify.json` | 与 `model_solver/verification_report.json` **逐字段一致** | 一致 |
+| 驱动调用 | `python model_solver/verify_driver_call.py` | **12/12 PASS** | 一致 |
+| 模拟外组环境自检 | 全新浅克隆 `v1.0`：`python -m unittest discover -s tests`、冒烟 `solve.py --in fixtures/req_simple_uniform.json --out out/res.json` | `Ran 53 tests in 13.998s OK`；冒烟退出码 0、`ok=true`、`M_max=500000.0` | 与 V1.0 基线一致（见 `cross_test_2026-12-22_sim/ENV.txt`） |
+
+- 结论：V1.0 基线数据（53 / 60 / 31、V-001~V-003 误差、收敛阶 p=4.00）与 D3 的 V1.0 证据一致；D5 主线基线 164/164 保持通过。本次复核原始输出在工作区 `out/_d5sim/`（不入库），关键数据已汇总于本表。

@@ -1,0 +1,36 @@
+# CT-026 功能 表单 raw JSON→req.json + 结构化 report + 显示名映射
+执行时间: 2026-12-22 14:43:39
+命令与输出:
+$ python ui_params/req_cli.py --spec ui_params/examples/d3_form_strings.json --out out/ct026_req.json --report out/ct026_report.json
+[exit 0]
+[OK] 已生成 C:\Users\Legion\WorkBuddy\2026-12-21-16-51-24\out\sim_ext\spq-course-design-2026\out\ct026_req.json
+     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 2 个；n_points=21；method=beam_fem
+$ python ui_params/req_cli.py --case-map out/ct026_req.json
+[exit 0]
+ema_version": "1.0",
+  "module": "ui_params",
+  "ok": true,
+  "source": "out\\ct026_req.json",
+  "cases": [
+    {
+      "id": "LC1",
+      "name": "全跨均布",
+      "display_name": "全跨均布",
+      "kind": "uniform"
+    },
+    {
+      "id": "LC2",
+      "name": "",
+      "display_name": "LC2",
+      "kind": "point"
+    }
+  ],
+  "case_map": {
+    "LC1": "全跨均布",
+    "LC2": "LC2"
+  }
+}
+report keys=["case_map", "cases", "exit_code", "issues", "mode", "module", "ok", "req_path", "schema_version", "source", "summary"]
+
+关键结果: {"rc": [0, 0], "report_ok": true, "issues": [], "case_map": {"LC1": "全跨均布", "LC2": "LC2"}, "report_keys": ["case_map", "cases", "exit_code", "issues", "mode", "module", "ok", "req_path", "schema_version", "source", "summary"], "req_cases": ["LC1", "LC2"]}
+结论: P

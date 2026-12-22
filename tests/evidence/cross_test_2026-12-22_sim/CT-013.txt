@@ -1,0 +1,9 @@
+# CT-013 接口/集成 req→solve→res 链路贯通
+执行时间: 2026-12-22 14:43:32
+命令与输出:
+$ 读取 out/ct001.json（CT-001 产物）
+keys=['M', 'V', 'case_id', 'extrema', 'meta', 'ok', 'sigma', 'w', 'x']
+数组长度={'x': 11, 'M': 11, 'V': 11, 'w': 11, 'sigma': 11} x[0]=0.0 x[-1]=20.0
+
+关键结果: {"ok": true, "keys": ["M", "V", "case_id", "extrema", "meta", "ok", "sigma", "w", "x"], "lens": {"x": 11, "M": 11, "V": 11, "w": 11, "sigma": 11}, "x0": 0.0, "x_last": 20.0}
+结论: P

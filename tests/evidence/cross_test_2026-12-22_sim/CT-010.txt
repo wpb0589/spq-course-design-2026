@@ -1,0 +1,12 @@
+# CT-010 异常 缺 bridge/缺 E/schema 错
+执行时间: 2026-12-22 14:43:32
+命令与输出:
+$ python model_solver/solve.py --in out/ct010_nobridge.json --out out/ct010_nobridge_res.json
+[exit 2] {"scope": "top", "ok": false, "code": "E_MISSING_FIELD", "message": "缺少 bridge 对象"}
+$ python model_solver/solve.py --in out/ct010_noE.json --out out/ct010_noE_res.json
+[exit 2] {"scope": "top", "ok": false, "code": "E_MISSING_FIELD", "message": "bridge 缺少必填字段 E"}
+$ python model_solver/solve.py --in out/ct010_schema.json --out out/ct010_schema_res.json
+[exit 2] {"scope": "top", "ok": false, "code": "E_INVALID_VALUE", "message": "schema_version 必须为 \"1.0\""}
+
+关键结果: {"nobridge": {"rc": 2, "scope": "top", "ok": false, "code": "E_MISSING_FIELD", "message": "缺少 bridge 对象"}, "noE": {"rc": 2, "scope": "top", "ok": false, "code": "E_MISSING_FIELD", "message": "bridge 缺少必填字段 E"}, "schema": {"rc": 2, "scope": "top", "ok": false, "code": "E_INVALID_VALUE", "message": "schema_version 必须为 \"1.0\""}}
+结论: P

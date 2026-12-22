@@ -1,0 +1,9 @@
+# CT-001 V-001 简支均布解析解
+执行时间: 2026-12-22 14:43:28
+命令与输出:
+$ python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/ct001.json
+[exit 0]
+ok=True M_max=500000.000000 w_max=0.054253472 w_max_x=10.0
+
+关键结果: {"rc": 0, "ok": true, "M_max": 500000.0, "w_max": 0.054253472222, "w_ref": 0.0542534722222222, "M_ref": 500000.0}
+结论: P
