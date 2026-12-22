@@ -9,18 +9,19 @@
 | 文件 | 作用 |
 |---|---|
 | `test_contract.py` | 自动化用例主文件：53 条用例，覆盖接口与集成、边界值、异常、数值正确性（analytic + beam_fem） |
+| `test_report_export.py` | `report_export.py` 的纯函数单测（5 条）：版本标签 `default_label`、环境行 tag 优先、`--all-suites` 全量口径、通过率口径 `passed/total`（T4-03）、执行命令行与标签来源渲染（T4-04） |
 | `oracle.py` | 独立理论解 oracle：只按材料力学闭式公式计算期望极值，不依赖求解器 |
 | `batch_runner.py` | 批量工况运行与耗时统计脚本（墙钟耗时、退出码、通过率，可导出 JSON） |
-| `report_export.py` | 测试执行汇总与质量指标导出脚本：跑全部用例 + V-001~V-003 误差表 + FEM 收敛 + 批量耗时，写 JSON/Markdown |
-| `evidence/test_report.md` / `.json` | `report_export.py` 生成的执行记录（03 测试报告 / 04 质量改进报告取数来源，可随时重跑刷新）；当前为 **V1.0** 基线（`v1.0` tag @ `3eaffff`） |
+| `report_export.py` | 测试执行汇总与质量指标导出脚本：跑全部用例 + V-001~V-003 误差表 + FEM 收敛 + 批量耗时，写 JSON/Markdown；环境行在精确 tag 匹配时写 `git <tag> @ <commit>`，`--all-suites` 可另实跑 `ui_params`/`post_export` 给出全量口径 |
+| `evidence/test_report.md` / `.json` | `report_export.py` 生成的执行记录（03 测试报告 / 04 质量改进报告取数来源，可随时重跑刷新）；当前为 **V1.0** 基线（`v1.0` tag @ `3eaffff`，环境行 `git v1.0 @ 3eaffff`，第 1 节附 `--all-suites` 全量 144 条口径） |
 | `evidence/v1.0_baseline.md` | V1.0 测试基线记录：全量测试数（tests 53 / ui_params 60 / post_export 31）、批量耗时、V-001~V-003 误差与缺陷状态 |
-| `cross_test_checklist.md` | 组间交叉测试清单（v3，D5 用）：对接口令、环境要求、执行步骤、CT-001~CT-027 记录表（含功能用例 CT-020~CT-024 与 D3 接口约定用例 CT-025~CT-027）、BUG-xxx 登记表、结论表与沟通记录表 |
+| `cross_test_checklist.md` | 组间交叉测试清单（v6，D5 用）：对接口令、环境要求（含编码/`-X utf8`）、执行步骤（含 `mkdir out`）、CT-001~CT-027 记录表（含功能用例 CT-020~CT-024 与 D3 接口约定用例 CT-025~CT-027）、BUG-xxx 登记表、结论表与沟通记录表 |
 | `README.md` | 本文件：运行方法、测试设计说明、用例清单、缺陷记录 |
 
 ## 2. 运行方法与报告生成
 
 ```bat
-:: 全量自动化用例（基线 53 条，应显示 OK）
+:: 全量自动化用例（基线 58 条，应显示 OK）
 python -m unittest discover -s tests -v
 
 :: 批量工况运行与耗时统计（默认内置 4 个批次）
@@ -43,7 +44,11 @@ python tests/report_export.py
   仓库尚无 tag 时，回退为 `分支名@短提交号`（如 `fix/tests-report-version@dee27a1`）；工作区有已跟踪文件改动时追加 `-dirty`。
   仅在需要对比历史版本时才手工指定，例如 `python tests/report_export.py --label V1.0`。
 - **可选参数**：`--repeat N` 让批量耗时每批重复 N 次取平均（默认 1）；`--no-batch` 跳过批量耗时；
+  `--all-suites` 另实跑 `ui_params` / `post_export` 模块套件并在第 1 节给出全量回归表（`tests` + 两套件 + 合计）；
   `--out <path>` / `--md <path>` 改写输出路径。
+- **环境行**：`git_info()` 取当前分支/提交/精确 tag；`render_md()` 在精确 tag 匹配时环境行写 `git <tag> @ <commit>`（分支仍保留在 JSON 的 `environment.git.branch`），无 tag 时写 `git <branch> @ <commit>`，工作区有未提交改动时追加说明。
+- **通过率口径**（T4-03）：`passed_rate = passed / total`，跳过（skipped）与预期失败（expected_failure）**不计为通过**，JSON 中附 `passed_rate_basis` 说明；套件是否 OK 由 `tests.ok`（无 failed/error/unexpected_success）判定，不受跳过影响。
+- **执行命令留痕**（T4-04）：报告 JSON 记录本次实际参数 `args`（`sys.argv[1:]`）与 `label_source`（`manual`/`auto`），Markdown 首部按实际参数渲染「执行命令」行并标注版本标签来源（手工 `--label` 或自动取 git）。
 - **刷新流程**：代码或用例变更后重新运行默认命令，检查报告首部「生成时间 / 版本标签 / git 分支@提交」与本次提交一致，
   再将 `tests/evidence/test_report.{md,json}` 一并提交。报告只反映实际运行结果，未打 v1.0 tag 前不应手工标注为 V1.0/V2.0。
 
@@ -59,12 +64,12 @@ python tests/report_export.py
 | 部分失败语义 | 多工况中单条失败：失败工况写 `ok=false` + `error`，其余工况继续计算，整体退出码 2 |
 | 收敛性 | 校验 `beam_fem` 的 `meta.convergence`：2/4/8/16/32/64 单元挠度误差单调下降，相邻加密误差阶 p=4±0.15（三次 Hermite，O(h⁴)） |
 
-## 4. 用例清单（53 条）
+## 4. 用例清单（58 条）
 
-> 类型对照任务书硬指标：接口与集成 5 条（≥2）、边界值 16 条（≥2）、异常 10 条（≥3）、数值正确性 22 条（≥3），合计 53 条（≥15）。
+> 类型对照任务书硬指标：接口与集成 10 条（≥2，含 `test_report_export.py` 5 条）、边界值 16 条（≥2）、异常 10 条（≥3）、数值正确性 22 条（≥3），合计 58 条（≥15）。
 > 功能测试（参数界面、后处理导出）由马法镇 `ui_params/tests/`、王嘉程 `post_export/` 用例及 D5 组间交叉测试承担。
 
-### 4.1 接口与集成（TestFixtures / TestCli，5 条）
+### 4.1 接口与集成（TestFixtures / TestCli / TestReportExport，10 条）
 
 | 编号 | 用例方法 | 设计要点与期望 |
 |---|---|---|
@@ -73,6 +78,11 @@ python tests/report_export.py
 | TC-003 | `test_success_exit_code_zero` | 全部工况成功时顶层 ok=true、退出码 0。 |
 | TC-004 | `test_unwritable_output_returns_3` | 无法写出结果文件（输出目录不存在）：退出码 3，进程不崩溃。 |
 | TC-005 | `test_vtk_output` | --vtk 输出可选的线网格 VTK，含 w 标量场。 |
+| TC-054 | `test_default_label_prefers_exact_tag` | `default_label`：有精确 tag 用 tag（`v1.0`）、dirty 追加 `-dirty`、无 tag 回退 `分支@提交`、detached 用 `detached@提交`。 |
+| TC-055 | `test_render_md_env_line_uses_tag_when_exact_match` | `render_md` 环境行：精确 tag 匹配时写 `git v1.0 @ 3eaffff`（不显示特性分支名），无 tag 时写 `git 分支 @ 提交`，dirty 追加说明。 |
+| TC-056 | `test_render_md_other_suites_counts_and_footnote` | 第 1 节口径：未传 `--all-suites` 时脚注说明只统计 `tests/` 套件；传入时列另两套件实跑计数与全量合计。 |
+| TC-057 | `test_passed_rate_excludes_skipped_and_expected_failure` | 通过率口径（T4-03）：`passed / total`，跳过与预期失败不计为通过；`tests_ok` 只看失败/错误/意外通过；渲染口径说明。 |
+| TC-058 | `test_render_md_command_line_and_label_source` | 执行命令行与标签来源（T4-04）：按实际 `args` 渲染命令行、标注手工/自动标签；含空格参数加引号；旧报告无字段时向后兼容。 |
 
 ### 4.2 边界值（TestBoundaryValues，16 条）
 
@@ -81,7 +91,7 @@ python tests/report_export.py
 | TC-006 | `test_bridge_dimensions_non_positive` | L / b / h / E ≤ 0 均为全局 E_INVALID_VALUE，退出码 2。 |
 | TC-007 | `test_cases_empty` | cases 为空数组：全局 E_MISSING_FIELD，退出码 2。 |
 | TC-008 | `test_cases_key_missing` | 缺少 cases 键：E_MISSING_FIELD，退出码 2。 |
-| TC-009 | `test_duplicate_case_id` | 工况 id 重复：第二个工况 E_INVALID_VALUE，退出码 2，第一个仍成功。 |
+| TC-009 | `test_duplicate_case_id` | 工况 id 重复：第二个工况 E_INVALID_VALUE，退出码 2，第一个仍成功；子用例覆盖「首个工况自身校验失败时其 id 仍计入已用 id」（T4-02，Issue #8 回归场景）。 |
 | TC-010 | `test_invalid_case_id_format` | 工况 id 非法（超长/含空格）应报 E_INVALID_VALUE。 |
 | TC-011 | `test_missing_load_fields` | 缺荷载字段：uniform 缺 q、point 缺 P 为 E_INVALID_VALUE；point 缺 x 为 E_INVALID_LOAD_X。 |
 | TC-012 | `test_n_points_out_of_range` | n_points 越界（4 / 10002）：全局 E_INVALID_VALUE，退出码 2。 |
@@ -135,7 +145,7 @@ python tests/report_export.py
 | TC-045 | `test_fem_convergence_fields_and_order` | FEM：meta.convergence 含 2/4/8/16/32/64 单元，V-001 挠度误差随加密单调下降且阶数≈4。 |
 | TC-046 | `test_fem_error_handling_matches_analytic` | FEM 下输入校验语义不变：continuous → E_UNSUPPORTED_TYPE；越界 x → E_INVALID_LOAD_X；退出码 2。 |
 | TC-047 | `test_fem_error_meta` | FEM：meta.error 字段齐全且相对解析参考解的误差在合理量级。 |
-| TC-048 | `test_fem_load_near_node_fallback` | FEM：集中力距节点极近（10.01 m，<5% 单元长）走一致等效节点力分支，仍应满足精度。 |
+| TC-048 | `test_fem_load_near_node_fallback` | FEM：集中力距节点极近（10.01 m，<5% 单元长）走一致等效节点力分支，仍应满足 FEM 极值 ≤1e-6 的统一容差（T4-05 由 1e-4 收紧至 1e-6，实测最大 5.34e-7）。 |
 | TC-049 | `test_fem_n_points_boundaries` | FEM：n_points=5 与 10001 两个边界都应成功且数组长度一致。 |
 | TC-050 | `test_fem_offcenter_point_matches_oracle` | FEM：偏心集中力（a=4 m，节点不在默认网格上需插点）极值应与 oracle 一致。 |
 | TC-051 | `test_fem_v001_uniform_matches_oracle` | FEM：简支全跨均布（V-001）极值应与 oracle 一致。 |
@@ -148,17 +158,47 @@ python tests/report_export.py
 |---|---|---|---|---|---|---|
 | BUG-001 | TC-022 `test_bad_json` | 坏 JSON 时 solve.py 退出码 3 且不写 res.json，契约要求退出码 2 + E_INVALID_JSON + res.json | 中 | 桩实现里 `json.JSONDecodeError` 分支 `raise RequestError` 位于内层 try 之外，异常冒泡到顶层兜底 | 黄训涛在 `feat/beam-solver` 用 `_write_input_error()` 统一写顶层错误并返回 2，PR #5 合入 main | 已修复 / 已回归关闭 |
 | BUG-002 | D3 基线探针（`ui_params --check` vs `solve.py`） | `req_cli.py --check` 严格口径接受 L/b/h/E/nu/q/P/x 的数字字符串（`"10000"`、`"20"`、`"1e4"` 等）并退出码 0，`solve.py` 对同一输入退出码 2 / E_INVALID_VALUE | 中 | `validator._check` 的 strict 分支只覆盖 `schema_version` 与 `solver.n_points`，数值字段统一走宽松的 `parse_number()`（字符串数值被转换） | 马法镇 `fix/ui-check-numeric-strict`（PR #35）新增 `parse_strict_number()`，严格口径拒绝数字字符串、表单 `--spec` 路径保留解析，已合入 main（Issue #26 已关闭） | 已修复 / 已回归关闭（v1.0 @ 3eaffff 复测 `--check` 对 L/q/P/x 数字字符串均返回 2，与 solve.py 一致） |
-| BUG-003 | D3 基线探针 | `solve.py` 的 `cases[].id` 判据用 `str.isalnum()`，接受 `"梁1"`、`"工况一"` 等非 ASCII 字符并正常计算；`ui_params --check` 按契约“字母/数字/下划线/短横线”拒绝 | 低 | 契约“字母/数字”按 ASCII 理解，`str.isalnum()` 对 Unicode 字母/数字也返回 True，两边判据不一致 | 待黄训涛修复（Issue #27，转入 D4/D5） | 新建（v1.0 @ 3eaffff 复测仍可复现） |
-| BUG-004 | D3 基线探针 | 契约规定 `meta` 为 object；`solve.py` 对非对象 `meta`（`"x"`、`[1,2]`）不校验并正常计算，`ui_params --check` 返回 E_INVALID_VALUE | 低 | `solve.py` 入口校验未覆盖 `meta` 类型，与契约/`ui_params` 不一致 | 待黄训涛修复（Issue #28，转入 D4/D5） | 新建（v1.0 @ 3eaffff 复测仍可复现） |
+| BUG-003 | D3 基线探针 | `solve.py` 的 `cases[].id` 判据用 `str.isalnum()`，接受 `"梁1"`、`"工况一"` 等非 ASCII 字符并正常计算；`ui_params --check` 按契约“字母/数字/下划线/短横线”拒绝 | 低 | 契约“字母/数字”按 ASCII 理解，`str.isalnum()` 对 Unicode 字母/数字也返回 True，两边判据不一致 | 待黄训涛修复（Issue #27，D4 复测仍可复现，D5 前） | 新建（v1.0 与 D4 main@232025c 复测仍可复现） |
+| BUG-004 | D3 基线探针 | 契约规定 `meta` 为 object；`solve.py` 对非对象 `meta`（`"x"`、`[1,2]`）不校验并正常计算，`ui_params --check` 返回 E_INVALID_VALUE | 低 | `solve.py` 入口校验未覆盖 `meta` 类型，与契约/`ui_params` 不一致 | 待黄训涛修复（Issue #28，曾被无关评论误关闭，D4 已重开 R-015，D5 前） | 新建（v1.0 与 D4 main@232025c 复测仍可复现） |
 
 - 回归方式：`test_bad_json` 原先标记 `@unittest.expectedFailure` 记录缺陷，main 修复后已移除标记并正常通过（见 `test_contract.py` 中该用例的 docstring）。
 - 新增缺陷一律先在本表与 `cross_test_checklist.md` 的缺陷登记表登记 BUG-xxx，修复后保留回归用例。
+
+### 5.1 D4 代码评审②登记缺陷（跨模块，Issue 留痕；tests/ 侧整改见 BUG-011）
+
+| 编号 | 模块 | 摘要 | 严重程度 | 责任人 | Issue | 状态 |
+|---|---|---|---|---|---|---|
+| BUG-005（R-006） | model_solver | `solve.py` 对 `solver: []/""/0/false` 静默按缺省接受，与 `--check` 口径分叉 | 中 | 黄训涛 | #43 | 新建（D4 交叉评审独立复测确认） |
+| BUG-006（R-007） | ui_params | 严格口径把空白串判为 missing（`nu:""` 被 `--check` 接受） | 中 | 马法镇 | #44 | 新建 |
+| BUG-007（R-008） | post_export | `case_id` 未校验，含 `../` 时写出到 `--outdir` 之外 | 中 | 王嘉程 | #45 | 新建 |
+| BUG-008（R-009） | ui_params | `--report` 写出失败在失败分支被忽略，退出码 2 而非 3 | 低 | 马法镇 | #46 | 新建 |
+| BUG-009（R-010） | plugin_core | 后处理失败时状态栏仍显示“运行成功”，`-uismoke` 未纳入后处理退出码 | 低 | 王鹏博 | #47 | 新建 |
+| BUG-010（R-011） | plugin_core | 主窗口硬编码预设与 `ui_params/presets.py` 重复 | 低 | 王鹏博 | #48 | 新建 |
+| BUG-011（R-012） | tests | V1.0 报告环境行只显示特性分支未显示 tag；汇总仅 53 条未说明全量 144 条口径 | 低 | 杨喆 | #49 | 已整改待验证（PR #59：环境行 `git v1.0 @ 3eaffff`、`--all-suites` 全量 144 条、新增 TC-054~058；含 T4-03 通过率口径 / T4-04 命令行留痕） |
+| BUG-012（R-013） | 提交规范 | 马法镇 4 个 D1 提交邮箱未绑定 GitHub 账号 | 低 | 马法镇 | #50 | 新建 |
+| BUG-013（R-014） | 流程 | v1.0 相关 PR 未完整套用 PR 模板；PR #40 合并提交悬空 | 低 | 王鹏博 | #51 | 新建 |
+| BUG-014（R-015） | Issue 管理 | Issue #28 被无关评论误关闭（已重开） | 低 | 王鹏博 | #52 | 已立即纠正 |
+| BUG-015（R-016） | model_solver | README 第 5 节 V-001~V-003 误差上界（≤4e-12/≤3e-12/≤3e-11）与 `verification_report.json` 实测不符（4.184e-12/6.534e-12/4.545e-11） | 低 | 黄训涛 | #56 | 新建（D4 交叉评审 杨喆→黄训涛） |
+| BUG-016（R-017） | model_solver | 集中力 `x` 在支座容差区间（`0<x≤2e-11` 或 `L-2e-11≤x<L`）解析与 FEM 口径不一致，`meta.error` 报 100% | 低 | 黄训涛 | #57 | 新建（D4 交叉评审 杨喆→黄训涛） |
+
+### 5.2 交叉评审意见整改（黄训涛 → tests/，PR #41 review）
+
+> 黄训涛对 `tests/` 的 6 条意见（T4-01~T4-06）已逐条复现核实**全部属实**，在 `fix/d4-tests-review`（PR #59）整改并补用例；属评审意见而非独立缺陷，暂以 T4 编号留痕（R 编号续编待组长确认）。
+
+| 意见 | 严重程度 | 位置 | 问题 | 整改 | 状态 |
+|---|---|---|---|---|---|
+| T4-01 | 中 | `cross_test_checklist.md` CT-025、第 3 节编码行 | 默认中文 Windows 下 `python ui_params/req_cli.py --form-spec > out/ct025_form_spec.json` 重定向为 GBK，输出非合法 UTF-8（实测 8710 字节，`json.load` 失败）；`-X utf8` 后 9188 字节合法 UTF-8 | CT-025 命令改 `python -X utf8 ...`，备注加 UTF-8 校验命令；第 3 节「编码」行注明重定向须 `-X utf8`（或 `set PYTHONUTF8=1`） | 已整改（清单 v6） |
+| T4-02 | 低 | `test_contract.py` TC-009 | 只覆盖「首条成功、第二条重复」，未覆盖 Issue #8 的「首条失败工况 id 仍占用已用 id」 | `test_duplicate_case_id` 增加 `subTest("首个工况失败仍占用 id")`：`q=-5` + 同 id `q=10000`，断言两条均失败且第二条 message 含「重复」 | 已整改 |
+| T4-03 | 低 | `report_export.py` `passed_rate` | `(total-bad)/total` 把 skipped/expected_failure 计入通过 | 改为 `pass_rate(counts,total) = passed/total`，JSON 附 `passed_rate_basis` 与 `ok` 字段；MD 注明口径；新增 TC-057 | 已整改 |
+| T4-04 | 低 | `report_export.py` MD 执行命令 | 硬编码 `python tests/report_export.py`，未记录实际参数 | JSON 增 `args`（`sys.argv[1:]`）与 `label_source`（manual/auto）；MD 按实际参数渲染命令行并标注标签来源；新增 TC-058 | 已整改 |
+| T4-05 | 低 | `test_contract.py` TC-048 | 用 `rel=1e-4` 与 README「FEM 极值 ≤1e-6」不一致，实测均 ≤1e-6（最大 5.34e-7） | `rel` 收紧为 `1e-6`，注释注明实测值 | 已整改 |
+| T4-06 | 低 | `cross_test_checklist.md` 第 5 节、版本号 | 类型配比 12+6+4+3+1+8=34≠27；文件头/README 版本不一致 | 配比改为逐行统计 5/5/4/6/6/1=27；清单统一 v6，README 同步 | 已整改（清单 v6） |
 
 ## 6. 质量度量口径（供 04 质量改进报告取数）
 
 | 指标 | 取数方式 |
 |---|---|
-| 测试通过率 | `report_export.py` → `tests.counts` / `passed_rate` |
+| 测试通过率 | `report_export.py` → `tests.counts` / `passed_rate`（口径 `passed / total`，跳过与预期失败不计为通过） |
 | 缺陷数量 / 修复率 | `cross_test_checklist.md` 缺陷登记表（BUG-xxx 计数与状态） |
 | 数值计算误差 | `report_export.py` → `theory[*].rel_err`（V-001~V-003 对 oracle 的相对误差，analytic 与 beam_fem 分列） |
 | 收敛阶 | `res.json` → `meta.convergence`（`report_export.py` 自动算相邻加密误差阶 p） |
@@ -167,14 +207,54 @@ python tests/report_export.py
 
 ## 7. D5 组间交叉测试准备（2026-12-22）
 
-- 清单已升级为 v3（`tests/cross_test_checklist.md`）：对接口令（第 2 节）、环境要求（第 3 节）、执行步骤（第 4 节）、CT-001~CT-027（功能用例 CT-020~CT-024 + D3 接口约定用例 CT-025~CT-027）、BUG 登记表（BUG-002 起）、沟通与执行记录表（第 8 节）。对接小组与时间由组长在群里给出后回填第 1、8 节，**只记录真实沟通结果**。
+- 清单已升级为 v6（`tests/cross_test_checklist.md`）：对接口令（第 2 节）、环境要求（第 3 节，v6 注明重定向编码须 `-X utf8`）、执行步骤（第 4 节，v5 补 `mkdir out`）、CT-001~CT-027（功能用例 CT-020~CT-024 + D3 接口约定用例 CT-025~CT-027，CT-025 命令带 `-X utf8`）、BUG 登记表（BUG-002 起；D4 已用 BUG-005~016，D5 从 BUG-017 续编）、沟通与执行记录表（第 8 节）。对接小组与时间由组长在群里给出后回填第 1、8 节，**只记录真实沟通结果**。
 - v3 对齐 `docs/d3_interface_conventions.md` v1.0（main `21107f2`）：CT-025 校验 `req_cli.py --form-spec` 元数据 JSON，CT-026 校验 `--spec/--out/--report` 与 `--case-map` 显示名回退，CT-027 校验 `post_export.py --case` 只生成 `<case_id>.*`（6 个文件）；三条命令均已在 `21107f2` 实测可跑，期望值取自约定文档与实测输出口径，实测列仍为 `【待填】` 等交叉方执行后回填。
 - 同步基线（`main` @ `21107f2`，含 PR #24/#25/#29/#30）复跑：`tests` 53/53、`ui_params` 53/53、`post_export` 29/29 全过；BUG-002~004 在 `21107f2` 仍可复现（未修复，状态仍为「新建」）。
 - D3 基线探针新登记 3 个缺陷：BUG-002（中，`--check` 接受数字字符串，马法镇）、BUG-003（低，`solve.py` 接受非 ASCII 工况 id，黄训涛）、BUG-004（低，`solve.py` 未校验 `meta` 非对象，黄训涛），均已按 bug 模板登记 Issue 并在清单与上表留痕。
 
 ## 8. V1.0 基线（2026-12-22，`v1.0` tag @ `3eaffff`）
 
-- 测试报告已在 `v1.0` 提交上用 `python tests/report_export.py --label V1.0 --repeat 3` 重生成：`tests/evidence/test_report.{md,json}` 版本标签 **V1.0**，`git.tag=v1.0`、`git.commit=3eaffff`、`dirty=false`（关闭 R-004 的证据；`main` 在打 tag 后仅多 1 个文档提交 PR #39，为让报告提交号与 `v1.0` 一致，证据分支从 `v1.0` 提交切出）。
+- 测试报告已在 `v1.0` 提交上用 `python tests/report_export.py --label V1.0 --repeat 3 --all-suites` 重生成（D4 整改 R-012/BUG-011 与 T4-03/T4-04 后再次重生成，采集时间 11:01:56）：`tests/evidence/test_report.{md,json}` 版本标签 **V1.0**（`label_source=manual`，`args=["--label","V1.0","--repeat","3","--all-suites"]`），环境行 `git v1.0 @ 3eaffff`（`git.tag=v1.0`、`git.commit=3eaffff`、`dirty=false`），第 1 节后附 `--all-suites` 全量回归表（53+60+31=144 条）；`main` 在打 tag 后仅多文档/证据提交，为让报告提交号与 `v1.0` 一致，报告在 `v1.0` 提交上生成。
 - 全量测试数（V1.0 实测）：`tests` **53/53**、`ui_params` **60/60**、`post_export` **31/31**，合计 **144/144** 全过。任务卡原写的 ui_params 49 / post_export 29 为 D2 时点数，V1.0 实际以实测为准（ui_params 经 PR #24 与 PR #37 增至 60，post_export 经 D3 收尾增至 31）。
-- 批量耗时（V1.0 基线，每批重复 3 次取平均）：4/4 批次通过，单批平均 **223.594 ms**，范围 164.299~266.491 ms。
-- 明细、V-001~V-003 误差表与缺陷状态见 `tests/evidence/v1.0_baseline.md`；BUG-002 已修复关闭（PR #35），BUG-003/004 转入 D4/D5。
+- 批量耗时（V1.0 基线，每批重复 3 次取平均）：4/4 批次通过；当前 `test_report.json`（T4 整改后重生成，11:01:56）单批平均 **124.492 ms**（117.163~133.278 ms），首次采集（10:28:22）为 223.594 ms、第一次重生成（10:56:03）为 128.175 ms，差异为机器负载波动，三次数值均记入 `v1.0_baseline.md` 第 2 节。
+- 明细、V-001~V-003 误差表与缺陷状态见 `tests/evidence/v1.0_baseline.md`；BUG-002 已修复关闭（PR #35），BUG-003/004 转入 D4/D5；R-012/BUG-011（#49）已在本分支整改（报告环境行 + `--all-suites` 全量口径 + TC-054~058）。
+
+## 9. D4 代码评审②复核记录（2026-12-22，`main` @ `232025c`）
+
+### 9.1 v1.0 基线与 evidence 复核
+
+| 项目 | 任务卡/旧口径 | evidence（V1.0） | D4 实测复核 | 结论 |
+|---|---|---|---|---|
+| tests | 53 | 53/53（`test_report.{md,json}`） | 53/53 OK | 一致 |
+| ui_params | 49（D2 旧数） | 60/60（`v1.0_baseline.md`、`test_report.md` 全量表） | 60/60 OK | evidence 与实测一致；49 为 D2 旧数 |
+| post_export | 29（D2 旧数） | 31/31 | 31/31 OK | evidence 与实测一致；29 为 D2 旧数 |
+| 合计 | — | 144/144 | 144/144 | 一致 |
+| 报告标签/提交 | 与 `v1.0` 一致 | 标签 `V1.0`、`git.tag=v1.0`、`git.commit=3eaffff` | `git describe --tags --exact-match v1.0` = `3eaffff` | 一致 |
+| V-001~V-003 误差 | ≤1e-6（用例容差） | analytic ≤6.40e-13、beam_fem ≤4.55e-11（`test_report.md` 第 3 节） | `report_export.py` 重跑到临时路径与 evidence 理论误差逐项一致；`verify_convergence.py` 重跑与 `verification_report.json` 逐字段一致；收敛阶 p=4.00 | 一致 |
+| 批量耗时 | 4 批 | 首采 223.594 ms（164.299~266.491） | `report_export --repeat 3` 133.530 ms、`batch_runner --repeat 3` 126.571 ms；D4 重生成 V1.0 报告为 128.175 ms（124.797~136.158），T4 整改后重生成 124.492 ms（117.163~133.278） | 均 4/4 通过，随机器负载波动，已更新 `v1.0_baseline.md` 第 2 节 |
+
+### 9.2 D5 交叉测试清单可执行性核对（实际环境）
+
+- 按清单第 4 节在**全新浅克隆**（`git clone --branch v1.0 --depth 1`，HEAD `3eaffff`，Python 3.13.14）实跑：`python -m unittest discover -s tests` → 53/53 OK。
+- 逐条执行 CT-001~CT-027 的命令：**27 条命令均可执行且关键输出与清单期望一致**（CT-001~CT-019 退出码/错误码/极值、CT-020 combo 4 工况、CT-021/022 CSV+SVG+11 行、CT-023 全部通过、CT-024 拦截且不写文件、CT-025 16 键元数据、CT-026 report/case_map 回退、CT-027 仅 6 个 `LC1.*` 文件）。
+- **发现并修正一处清单缺陷（v5）**：全新克隆中 `out/` 不存在（被 `.gitignore` 忽略），`solve.py` 不自动创建输出目录，导致第 4 节步骤 3 冒烟与 CT-001 等写 `out/` 的命令按契约退出码 3 失败（`ui_params --out`、`post_export --outdir` 会自动建目录）。已在步骤 1 补 `mkdir out` 并在第 3 节环境要求注明；补 `mkdir out` 后冒烟退出码 0、`ok=true`、`M_max=500000`。
+- 对接口令（第 2 节）为群聊话术模板，其中命令/提交号 `v1.0 @ 3eaffff` 已核对；实际群内发送与回执仍待 D5 对接人确定后记录（第 8 节保持 `【待填】`）。
+
+### 9.3 D4 交叉评审（model_solver/，杨喆 → 黄训涛）
+
+- 评审 Review 留痕：PR #5 https://github.com/wpb0589/spq-course-design-2026/pull/5#pullrequestreview-6452263137 （REQUEST_CHANGES，结论“有条件通过”）。
+- 复现与核对：`verify_convergence.py` 重跑与 `verification_report.json` 逐字段一致；`verify_driver_call.py` 12/12 PASS；FEM 公式/边界/错误码/退出码/n_points 与集中力位置边界/重复 id 判重/数值误差与收敛统计均实测正确。
+- 新登记：BUG-015（R-016，#56，README 误差上界与实测不符，低）、BUG-016（R-017，#57，集中力支座容差区间解析/FEM 口径不一致致 `meta.error` 报 100%，低）；在案复测确认：BUG-005（R-006，#43，中）、BUG-003（#27，低）、BUG-004（#28，低）。
+- 可维护性建议（不单独编号）：`_section_props`/网格生成重复；`solve.py` 与 `ui_params/validator.py` 校验规则双份维护（建议单一来源或保留差分用例）；`error_metrics` 中 `scale_sigma` 变量复用可读性。
+
+### 9.4 tests/ 侧整改（R-012 / BUG-011，Issue #49）
+
+- `report_export.py`：`git_env_text()` 在精确 tag 匹配时环境行写 `git <tag> @ <commit>`；新增 `--all-suites` 实跑 `ui_params`/`post_export` 并在第 1 节给出全量回归表与合计；未传时脚注说明只统计 `tests/` 套件。
+- 新增 `test_report_export.py`（TC-054~TC-056）锁定 `default_label`、环境行 tag 优先、`--all-suites` 口径；`tests` 53→56。提交 `168c394`，PR **#59**（已请求 @thanatoswebkit、@688688wang 评审）。
+- 在 `v1.0` 提交（`3eaffff`）上用更新后的 `report_export.py --label V1.0 --repeat 3 --all-suites` 重生成 `tests/evidence/test_report.{md,json}`（被测代码/用例与 v1.0 一致，仍 53 条；全量 53+60+31=144）；`v1.0_baseline.md` 同步环境行与耗时说明。
+
+### 9.5 黄训涛交叉评审意见整改（T4-01~T4-06，PR #59）
+
+- 黄训涛在 PR #41 review（id 6452277659，结论「通过」）对 `tests/` 提出 6 条意见：T4-01（中，CT-025 重定向 GBK 非 UTF-8）、T4-02（低，TC-009 未覆盖「失败工况 id 仍占用」）、T4-03（低，通过率口径把 skipped/expected_failure 计入通过）、T4-04（低，MD 执行命令硬编码未记实际参数）、T4-05（低，TC-048 `rel=1e-4` 与 README ≤1e-6 不一致）、T4-06（低，清单类型配比文字 34≠27、版本号不一致）。逐条复现核实**全部属实**，详见第 5.2 节。
+- 整改落点：`test_contract.py`（TC-009 增 subTest、TC-048 `rel=1e-6`）、`report_export.py`（`pass_rate=passed/total`、`tests.ok`、`args`/`label_source`、实际命令行与标签来源渲染）、`test_report_export.py`（新增 TC-057/TC-058，5 条）、`cross_test_checklist.md`（v6：CT-025 `-X utf8`、编码行、类型配比逐行统计）、本 README（v6/58 条同步）。
+- `tests` 由 56 增至 **58 条**（TC-054~TC-058 共 5 条 `TestReportExport`）；`v1.0` 证据报告（在 `3eaffff` 上生成）中 `tests` 仍为 53 条（v1.0 时点的用例集），但报告已带 `args`/`label_source`/通过率口径与 `--all-suites` 全量 144 条口径。
