@@ -1,0 +1,34 @@
+$ python ui_params/req_cli.py --preset cantilever_tip --out out/d6/req_chain.json
+[OK] 已生成 C:\Temp\wt_main_pe\out\d6\req_chain.json
+     桥型：悬臂梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=11；method=analytic
+$ python model_solver/solve.py --in out/d6/req_chain.json --out out/d6/res_chain.json
+(solve rc=0, 静默)
+$ python post_export/post_export.py --res out/d6/res_chain.json --outdir out/d6/before_chain
+[完成] 工况 LC3：M_max=0.0000e+00 N·m @ x=20.00 m；w_max=3.4722e-01 m @ x=20.00 m；sigma_max=3.1250e+07 Pa @ x=0.00 m
+[输出] 工况 LC3：已生成 6 个文件 -> out\d6\before_chain
+--- LC3_summary.txt ---
+工况 LC3 结果摘要
+====================================
+来源文件：out\d6\res_chain.json
+梁型：悬臂梁（cantilever），L = 20.00 m，b = 0.30 m，h = 0.80 m
+采样点数：11
+
+极值（按 docs/data_contract.md v1.0，位置单位 m）：
+  M_max     = 0 N·m   @ x = 20.00 m
+  M_min     = -1.000e+06 N·m   @ x = 0.00 m
+  V_max     = 5.000e+04 N     @ x = 0.00 m（采样点）
+  V_min     = 0 N     @ x = 0.00 m（采样点）
+  w_max     = 3.472e-01 m     @ x = 20.00 m
+  sigma_max = 3.125e+07 Pa    @ x = 0.00 m（采样点）
+
+导出文件：
+  CSV 列：x,M,V,w,sigma
+  - LC3.csv
+  - LC3_M.svg
+  - LC3_V.svg
+  - LC3_w.svg
+  - LC3_sigma.svg
+--- LC3_V.svg 标注/纵轴刻度 ---
+V_max = 5.000e+04 N  @ x = 0.00 m
+V_min = 0 N  @ x = 0.00 m
+4.60e+4 4.80e+4 5.00e+4 5.20e+4 5.40e+4 

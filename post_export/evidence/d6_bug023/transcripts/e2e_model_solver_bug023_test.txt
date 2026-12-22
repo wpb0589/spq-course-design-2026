@@ -1,0 +1,5 @@
+$ python model_solver/test_bug023_cantilever_tip.py
+----------------------------------------------------------------------
+Ran 3 tests in 0.667s
+
+OK
