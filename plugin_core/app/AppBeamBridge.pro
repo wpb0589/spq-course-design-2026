@@ -2,7 +2,7 @@ TEMPLATE    =  app
 CONFIG     +=  c++11
 CONFIG     +=  qt
 TARGET      =  AppBeamBridge
-QT         +=  core widgets gui
+QT         +=  core widgets gui svg
 
 include(./AppBeamBridge.pri)
 
