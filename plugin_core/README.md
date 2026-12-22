@@ -114,7 +114,7 @@ D:\FastCAE\build_AppBeamBridge\output\bin\AppBeamBridge.exe -uismoke out/ui_smok
 
 直接运行 `AppBeamBridge.exe`（可加 `-workdir <仓库根目录>`），默认载入简支均布示例，可修改参数/工况后点“校验并生成 req.json”或“运行主流程（校验 → 求解 → 展示）”，在“② 结果展示”页查看极值表与 M/V/w/sigma 曲线并导出 CSV。
 
-## 5. 已验证记录（2026-12-21，D3，分支 `feat/d3-integration`）
+## 5. 已验证记录（2026-12-21 首验；2026-12-22 主线 `main` @ `3eaffff` 复验）
 
 - 构建：`FITKCore`、`FITKAppFramework`、`AppBeamBridge` 编译链接通过（MSBuild Release|x64，PlatformToolset=v143，Qt 5.14.2 msvc2017_64）；`windeployqt` 已部署 `Qt5Svg.dll`、`Qt5Widgets.dll` 等。
 - `-nogui` 对 `fixtures/req_simple_uniform.json`、`fixtures/req_simple_midpoint.json`：退出码 0，结果与 `fixtures/res_*.json` 逐字段一致（忽略 `meta.elapsed_ms`），D1 异常路径（坏 JSON/`continuous`/单工况越界/文件缺失）行为不变。
@@ -122,8 +122,8 @@ D:\FastCAE\build_AppBeamBridge\output\bin\AppBeamBridge.exe -uismoke out/ui_smok
   - `simply_uniform`：`LC1`，`M_max=500000 N·m`、`w_max=0.054253472222 m`、`sigma_max=15625000 Pa`，CSV + 4 张 SVG 齐全，`files_ok=true`；
   - `cantilever_tip`：`LC3`，`M_min=-1000000 N·m`、`w_max=0.347222222222 m`、`sigma_max=31250000 Pa`，CSV + 4 张 SVG 齐全，`files_ok=true`；
   - `invalid_input`：`L=-5`、`nu=0.6` 被拒绝，未写出 `req.json`，stderr 给出 `[E_INVALID_VALUE] bridge.L`、`[E_INVALID_VALUE] bridge.nu` 两条中文问题；
-  - 截图 `out/ui_smoke/gui_simply_uniform.png`、`gui_cantilever_tip.png`、`gui_invalid_input.png` 已人工查看：极值表、M(x) SVG 曲线与极值标注、日志、状态栏显示正常。
-- 模块测试：`tests` 53/53、`ui_params` 53/53、`post_export` 31/31 全部通过（界面接入未改动三个 Python 模块；合入后主线 `main` @ `21107f2` 上复跑三套测试与 `-uismoke` 仍全部通过）。
+  - 截图 `out/ui_smoke/gui_simply_uniform.png`、`gui_cantilever_tip.png`、`gui_invalid_input.png` 已人工查看：极值表、M(x) SVG 曲线与极值标注、日志、状态栏显示正常；工况下拉/名称行分别显示 `LC1 · 全跨均布` / `全跨均布`、`LC3 · 自由端集中力` / `自由端集中力`（R-003 目视项已确认）。
+- 模块测试：`tests` 53/53、`ui_params` 60/60、`post_export` 31/31 全部通过（界面接入未改动三个 Python 模块；合入后主线 `main` @ `3eaffff` 上复跑三套测试与 `-uismoke` 仍全部通过）。
 
 ## 6. R-001 路线判定与已知限制（2026-12-21）
 
