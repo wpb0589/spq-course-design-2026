@@ -8,7 +8,7 @@
 
 | 文件 | 作用 |
 |---|---|
-| `test_contract.py` | 自动化用例主文件：53 条用例，覆盖接口与集成、边界值、异常、数值正确性（analytic + beam_fem） |
+| `test_contract.py` | 自动化用例主文件：54 条用例（TC-001~TC-053、TC-061），覆盖接口与集成、边界值、异常、数值正确性（analytic + beam_fem）；TC-061 为 BUG-023 极值位置一致性回归（D6） |
 | `test_report_export.py` | `report_export.py` 的纯函数单测（7 条，TC-054~TC-060）：版本标签 `default_label`、环境行 tag 优先、`--all-suites` 全量口径、通过率口径 `passed/total`（T4-03）、执行命令行与标签来源渲染（T4-04）、子套件失败重试与输出尾部保留（R-033，TC-059/TC-060） |
 | `oracle.py` | 独立理论解 oracle：只按材料力学闭式公式计算期望极值，不依赖求解器 |
 | `batch_runner.py` | 批量工况运行与耗时统计脚本（墙钟耗时、退出码、通过率）；**默认落盘 `out/batch_stats.json`**（未指定 `--out` 也写出，含 `generated_at`/`args`/`summary`/`details`；仅打印加 `--no-out`）——O-02 整改 |
@@ -19,13 +19,15 @@
 | `evidence/d5_baseline.md` | D5 基线记录：V1.0 复核（与 D3 证据逐项一致）+ main 全量回归 + 理论算例结果 + 与 D4 差异说明 |
 | `evidence/d5_dispatch.md` | D5 组内模拟外组测试组织与对接包（v9）：按 Issue #78 主口径 CT-001~CT-020 的分工、时间表、发全员消息（可直接复制）、补充表 v8 说明与过程合规声明 |
 | `evidence/cross_test_2026-12-22_sim/` | D5 **组内模拟外组测试（非真实第三方）**证据：`README.md`、`ENV.txt`、`CT-001.txt`~`CT-027.txt`（**补充表 v8-CT**，杨喆统一脚本化执行留痕、各成员复核确认）、`summary.json`、`spotcheck.txt/json`（补充表 v8 抽查 4/4 一致）、`main_spotcheck/`（**主口径抽查复核 CT-001/006/011/016 4/4 一致**）、`known_v10_defects.txt`、`issue_draft.md`（问题清单初稿：主口径 BUG-023 + 补充表 0 新缺陷 + 观察项 O-01/O-02） |
+| `evidence/d6_reproduce.md` | D6 / V2.0 可复现命令清单（环境与同步、三套件、V2.0 报告、批量统计、理论算例、BUG/O 项复验、数据→报告章节映射） |
+| `evidence/d6_bug023_verify.txt` | D6 首日 BUG-023 与 O-01 独立复验原始输出（`main @ d754b63`，2026-12-22 17:11：复现链、`extrema` 位置字段、摘要/SVG 标注、`LC3.csv` sha256、O-01 中文提示、TC-061） |
 | `cross_test_checklist.md` | 组间交叉测试清单（**v9**，D5 用）：5.1 主口径 CT-001~CT-020（Issue #78 §2，各成员本人执行，当前 P 17 / F 1 / 阻塞 2，BUG-023）；5.2 补充表 v8-CT-001~CT-027（杨喆脚本化留痕、各成员复核确认，不并列为主表）；模拟外组规则、角色表与 CT 编号段、对接口令、环境要求（含编码/`-X utf8`）、证据要求（3.1）、执行步骤（含 `mkdir out`）、BUG-xxx 登记表（D5 从 BUG-023 续编，已登记 BUG-023 #86）、结论表与沟通记录表 |
 | `README.md` | 本文件：运行方法、测试设计说明、用例清单、缺陷记录 |
 
 ## 2. 运行方法与报告生成
 
 ```bat
-:: 全量自动化用例（main / D5 基线 60 条，应显示 OK；v1.0 tag 上为 53 条）
+:: 全量自动化用例（main / D6 初稿 61 条，应显示 OK；D5 基线 60 条；v1.0 tag 上为 53 条）
 python -m unittest discover -s tests -v
 
 :: 批量工况运行与耗时统计（默认内置 4 个批次；取数统一带 --out）
@@ -73,9 +75,9 @@ python tests/report_export.py
 | 部分失败语义 | 多工况中单条失败：失败工况写 `ok=false` + `error`，其余工况继续计算，整体退出码 2 |
 | 收敛性 | 校验 `beam_fem` 的 `meta.convergence`：2/4/8/16/32/64 单元挠度误差单调下降，相邻加密误差阶 p=4±0.15（三次 Hermite，O(h⁴)） |
 
-## 4. 用例清单（60 条）
+## 4. 用例清单（61 条）
 
-> 类型对照任务书硬指标：接口与集成 12 条（≥2，含 `test_report_export.py` 7 条）、边界值 16 条（≥2）、异常 10 条（≥3）、数值正确性 22 条（≥3），合计 60 条（≥15）。
+> 类型对照任务书硬指标：接口与集成 12 条（≥2，含 `test_report_export.py` 7 条）、边界值 16 条（≥2）、异常 10 条（≥3）、数值正确性 23 条（≥3，含 D6 TC-061），合计 61 条（≥15）。
 > 功能测试（参数界面、后处理导出）由马法镇 `ui_params/tests/`、王嘉程 `post_export/` 用例及 D5 组间交叉测试承担。
 
 ### 4.1 接口与集成（TestFixtures / TestCli / TestReportExport，12 条）
@@ -131,7 +133,7 @@ python tests/report_export.py
 | TC-030 | `test_top_level_not_object` | 顶层是 JSON 数组而非对象：E_INVALID_JSON，退出码 2。 |
 | TC-031 | `test_wrong_schema_version` | schema_version 非 1.0：E_INVALID_VALUE，退出码 2。 |
 
-### 4.4 数值正确性 — 解析解（TestTheory，10 条）
+### 4.4 数值正确性 — 解析解（TestTheory，11 条）
 
 | 编号 | 用例方法 | 设计要点与期望 |
 |---|---|---|
@@ -145,6 +147,7 @@ python tests/report_export.py
 | TC-039 | `test_v002_via_independent_oracle` | 独立 oracle 校验简支跨中集中力。 |
 | TC-040 | `test_v003_and_cantilever_uniform_via_oracle` | V-003 与悬臂均布两种工况都用独立 oracle 校验。 |
 | TC-041 | `test_v003_cantilever_tip` | V-003 悬臂梁自由端集中力：M_fixed=-PL、w_free=PL³/(3EI)、σ=abs(M)/W。 |
+| TC-061 | `test_v003_v_extrema_position_consistent` | **BUG-023 回归（D6）**：悬臂自由端集中力 V 序列恒 +P、`extrema.V_min=0` 时，位置字段 `V_max_x=0.0`、`V_min_x=L=20.0`（突变另一侧，不得取采样点 `x[argmin(V)]=0`）；analytic 与 `beam_fem` 均自洽；其余工况（简支均布）不输出可选位置字段，fixtures 逐字段不变。 |
 
 ### 4.5 数值正确性 — 有限元（TestBeamFem，12 条，method=beam_fem）
 
@@ -197,7 +200,7 @@ python tests/report_export.py
 | BUG-020（R-021） | post_export | 主窗口对接核验表行号与源码不一致 | 低 | 王嘉程 | #66 | 已关闭（PR #60 整改复验） |
 | BUG-021（R-022） | post_export | README/证据中“待王鹏博确认”表述过时 | 低 | 王嘉程 | #67 | 已关闭（PR #60 整改复验） |
 | BUG-022（R-033） | tests | `--all-suites` 子套件失败时不保留输出、偶发 `ui_params` rc=1 无法定位 | 低 | 杨喆 | #71 | 已关闭（PR #73 整改复验：失败自动重跑 1 次并标注 `retried`/`first_returncode`，保留输出尾部 `output_tail`，新增 TC-059/TC-060） |
-| BUG-023 | model_solver（协同 post_export） | 悬臂自由端集中力（主口径 CT-002，`cantilever_tip`）：`res.json` 的 `V` 序列恒 50000，但 `extrema.V_min=0`，`LC3_summary.txt`/`LC3_V.svg` 标 `V_min=0 @ x=0.00 m（采样点）`，主窗口极值表 `V_min=0` 与 V 曲线不一致 | 低 | 黄训涛（主责）/王嘉程（协同） | #86 | 新建 / 已分派（D5 模拟外组主口径 CT-002 发现；期限 2026-12-23 提交整改 PR 并复验关闭；`tests/` 回归用例由杨喆合入） |
+| BUG-023 | model_solver（协同 post_export） | 悬臂自由端集中力（主口径 CT-002，`cantilever_tip`）：`res.json` 的 `V` 序列恒 50000，但 `extrema.V_min=0`，`LC3_summary.txt`/`LC3_V.svg` 标 `V_min=0 @ x=0.00 m（采样点）`，主窗口极值表 `V_min=0` 与 V 曲线不一致 | 低 | 黄训涛（主责）/王嘉程（协同） | #86 | 已修复 / 已回归关闭（PR #90 `f9f1dbf` + PR #91 `ef72709`，2026-12-22；`tests` 新增回归用例 TC-061，`tests` 60→61；杨喆独立复验见 `tests/evidence/d6_bug023_verify.txt`） |
 
 ### 5.2 交叉评审意见整改（黄训涛 → tests/，PR #41 review）
 
@@ -307,3 +310,11 @@ python tests/report_export.py
 | 文档同步 | `tests/cross_test_checklist.md` **v10**（补充表 v8-CT-015 命令补 `--out out/batch_stats.json` 并标注 O-02 已闭环）、`docs/03_软件测试报告.md` v0.3、`docs/04_软件质量改进报告.md` v0.3（O-02 标记已闭环） |
 | 状态 | **已闭环**（不改动用例数，`tests` 仍 60 条） |
 - **GitHub 留痕**：汇总 Issue **#80**（交王鹏博）https://github.com/wpb0589/spq-course-design-2026/issues/80 ；PR **#81**（`test/d5-sim-cross` → `main`）https://github.com/wpb0589/spq-course-design-2026/pull/81 ；BUG-023 **#86**；组织与分派 **#78**。
+
+## 13. D6 / V2.0 测试与报告（2026-12-22 起）
+
+- **同步基线**：`main` 已同步至 `d754b63`（含 PR #89/#90/#91/#92：O-02 与 BUG-023 整改、O-01/O-MS-02/O-MS-03 闭环、D5 收尾同步）。D6 分支 `docs/d6-v2-report` 仅改 `tests/`、`docs/03`、`docs/04`。
+- **BUG-023（#86）独立复验（D6 首日，`main @ d754b63`）**：按 `req_cli --preset cantilever_tip` → `solve.py` → `post_export.py` 实跑：`extrema` 含 `V_max=50000.0, V_max_x=0.0, V_min=0.0, V_min_x=20.0`；`V` 序列 11 点恒 50000；`LC3_summary.txt`/`LC3_V.svg` 标 `V_min = 0 N @ x = 20.00 m（突变另一侧约定值，README DC-03）`；`LC3.csv` sha256 `741337b9…` 与修复前一致；原始输出见 `tests/evidence/d6_bug023_verify.txt`。O-01 复验：输出目录不存在时 stderr 中文提示并保留 `errno=2`、退出码 3；O-MS-02/O-MS-03 文档句已对齐（`docs/data_contract.md` 第 111 行、`model_solver/README.md` DC-06）。已在 Issue #86 回帖验证证据。
+- **新增回归用例 TC-061**（`test_contract.py::TestTheory::test_v003_v_extrema_position_consistent`）：断言悬臂自由端集中力 `V_max_x=0.0`、`V_min_x=L=20.0`（不得取采样点 `x[argmin(V)]=0`）、analytic 与 `beam_fem` 均自洽、其余工况不输出可选位置字段。`tests` 60→**61** 条（接口与集成 12 / 边界值 16 / 异常 10 / 数值正确性 23），全量 `61/66/42 = 169`。
+- **D6 骨架与命令清单**：`docs/03` v0.5 新增 §10（V2.0 测试汇总表模板）、`docs/04` v0.5 新增 §8（V1.0→V2.0 六项指标对比模板）；可复现命令与数据映射见 `tests/evidence/d6_reproduce.md`。
+- **待 `v2.0` tag 后执行**：`python tests/report_export.py --label V2.0 --repeat 3 --all-suites`（生成 V2.0 报告）→ `python tests/batch_runner.py --repeat 3 --out out/batch_stats.json` → 回填 `docs/03` §10、`docs/04` §8 并另存证据 `tests/evidence/v2.0_report.*`。当前仓库 tag 仅有 `v1.0`，V2.0 数据不预填。
