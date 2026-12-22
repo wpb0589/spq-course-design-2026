@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "ok": false,
+  "error": {
+    "code": "E_INVALID_JSON",
+    "message": "无法读取请求文件: [Errno 2] No such file or directory: 'post_export/evidence/d5_sim_external_model_solver/inputs/not_exists_req.json'"
+  },
+  "results": [],
+  "meta": {
+    "generated_by": "model_solver/solve.py",
+    "contract_version": "1.0"
+  }
+}

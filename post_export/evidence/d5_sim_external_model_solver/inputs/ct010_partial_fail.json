@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "project": "SPQ-2026-G08 梁桥受力分析",
+  "bridge": {
+    "type": "simply_supported",
+    "L": 20.0,
+    "b": 0.3,
+    "h": 0.8,
+    "E": 30000000000.0,
+    "nu": 0.2
+  },
+  "cases": [
+    {
+      "id": "LC1",
+      "kind": "uniform",
+      "q": 10000.0
+    },
+    {
+      "id": "LC2",
+      "kind": "point",
+      "P": 100000.0,
+      "x": 25.0
+    }
+  ],
+  "solver": {
+    "method": "analytic",
+    "n_points": 11
+  }
+}

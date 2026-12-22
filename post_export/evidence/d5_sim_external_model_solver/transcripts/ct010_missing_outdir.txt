@@ -1,0 +1,5 @@
+$ python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/d5_sim_ms/no_such_dir/res.json
+[exit code] 3
+----- stdout -----
+----- stderr -----
+[solve.py] 运行异常: [Errno 2] No such file or directory: 'out/d5_sim_ms/no_such_dir/res.json'

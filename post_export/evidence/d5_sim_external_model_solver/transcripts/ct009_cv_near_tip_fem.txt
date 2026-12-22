@@ -1,0 +1,4 @@
+$ python model_solver/solve.py --in post_export/evidence/d5_sim_external_model_solver/inputs/ct009_cv_near_tip_fem.json --out out/d5_sim_ms/out/ct009_cv_near_tip_fem.json
+[exit code] 0
+[elapsed] 0.15s
+----- stdout -----

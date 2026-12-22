@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "ok": false,
+  "error": {
+    "code": "E_INVALID_VALUE",
+    "message": "bridge.E 必须是大于 0 的有限数值，当前为 '3e10'"
+  },
+  "results": [],
+  "meta": {
+    "generated_by": "model_solver/solve.py",
+    "contract_version": "1.0"
+  }
+}

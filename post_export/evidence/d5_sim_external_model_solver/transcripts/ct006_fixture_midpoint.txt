@@ -1,0 +1,4 @@
+$ python model_solver/solve.py --in fixtures/req_simple_midpoint.json --out out/d5_sim_ms/out/ct006_fixture_midpoint.json
+[exit code] 0
+[elapsed] 0.15s
+----- stdout -----
