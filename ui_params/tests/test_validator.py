@@ -844,6 +844,118 @@ class TestStrictCheckMatchesSolver(unittest.TestCase):
                 self.assertEqual(built["solver"]["n_points"], 11)
                 self.assertIsInstance(built["solver"]["n_points"], int)
 
+    def test_numeric_strings_rejected_strict_and_match_solver(self):
+        """issue #26（BUG-002）：严格口径只接受 JSON 数值，数字字符串与 solve.py 一致拒绝。"""
+        def with_field(field, value):
+            raw = point_raw() if field in ("cases[0].P", "cases[0].x") else base_raw()
+            if field.startswith("bridge."):
+                raw["bridge"][field.split(".")[1]] = value
+            elif field == "cases[0].q":
+                raw["cases"][0]["q"] = value
+            elif field == "cases[0].P":
+                raw["cases"][0]["P"] = value
+            else:
+                raw["cases"][0]["x"] = value
+            return raw
+
+        cases = [
+            ("bridge.L", "20"),
+            ("bridge.b", "0.3"),
+            ("bridge.h", "0.8"),
+            ("bridge.E", "3e10"),
+            ("bridge.nu", "0.2"),
+            ("cases[0].q", "10000"),
+            ("cases[0].q", " 10000 "),
+            ("cases[0].q", "1e4"),
+            ("cases[0].P", "100000"),
+            ("cases[0].x", "10"),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            for idx, (field, text) in enumerate(cases):
+                with self.subTest(field=field, value=text):
+                    raw = with_field(field, text)
+                    # 严格口径：只报该字段 E_INVALID_VALUE；build_request(strict=True) 拒绝
+                    found = validate(raw)
+                    self.assertEqual([(i.field, i.code) for i in found], [(field, E_INVALID_VALUE)])
+                    self.assertIn("必须是数值", found[0].message)
+                    with self.assertRaises(ValidationError):
+                        build_request(raw, strict=True)
+
+                    # 严格口径 --check 与 solve.py 对同一请求行为一致（退出码 2 + E_INVALID_VALUE）
+                    req_path = tmp / f"str_{idx}.json"
+                    req_path.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+                    proc = run_cmd(["ui_params/req_cli.py", "--check", str(req_path)])
+                    self.assertEqual(proc.returncode, 2, proc.stdout)
+                    self.assertIn(field, proc.stderr)
+                    self.assertIn(E_INVALID_VALUE, proc.stderr)
+
+                    res_path = tmp / f"res_{idx}.json"
+                    solved = run_cmd([
+                        "model_solver/solve.py", "--in", str(req_path), "--out", str(res_path),
+                    ])
+                    self.assertEqual(solved.returncode, 2)
+                    payload = json.loads(res_path.read_text(encoding="utf-8"))
+                    err = payload.get("error") or next(
+                        r.get("error") for r in payload.get("results", []) if not r.get("ok")
+                    )
+                    # x 为非数值时 solve.py 沿用 E_INVALID_LOAD_X（契约 U-17 中 ui_params 报 E_INVALID_VALUE）
+                    expected = (E_INVALID_LOAD_X,) if field == "cases[0].x" else (E_INVALID_VALUE,)
+                    self.assertIn(err["code"], expected)
+
+                    # 界面/表单路径仍宽松：数字字符串解析为数值并规范化，不改变交互
+                    self.assertEqual(validate_form(raw), [])
+                    built = build_request(raw)
+                    self.assertIsInstance(built["bridge"]["L"], float)
+                    if field in ("cases[0].P", "cases[0].x"):
+                        self.assertIsInstance(built["cases"][0]["P"], float)
+                        self.assertIsInstance(built["cases"][0]["x"], float)
+                    else:
+                        self.assertIsInstance(built["cases"][0]["q"], float)
+
+    def test_form_spec_path_accepts_numeric_strings_while_check_rejects(self):
+        """同一份字符串数值表单：--spec 宽松导出成功，--check 严格拒绝全部 8 个数值字段。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            raw = {
+                "schema_version": "1.0",
+                "bridge": {"type": "simply_supported", "L": "20", "b": "0.3", "h": "0.8", "E": "3e10", "nu": "0.2"},
+                "cases": [
+                    {"id": "LC1", "kind": "uniform", "q": "10000"},
+                    {"id": "LC2", "kind": "point", "P": "100000", "x": "10"},
+                ],
+                "solver": {"method": "analytic", "n_points": 21},
+            }
+            spec_path = tmp / "form_strings.json"
+            spec_path.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+
+            # 表单路径：导出成功，req.json 全为 JSON 数值且可被 solver 接受
+            out_path = tmp / "req.json"
+            proc = run_cmd(["ui_params/req_cli.py", "--spec", str(spec_path), "--out", str(out_path)])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            req = json.loads(out_path.read_text(encoding="utf-8"))
+            self.assertEqual(req["bridge"]["L"], 20.0)
+            self.assertEqual(req["bridge"]["E"], 3.0e10)
+            self.assertEqual(req["cases"][0]["q"], 10000.0)
+            self.assertEqual(req["cases"][1]["P"], 100000.0)
+            self.assertEqual(req["cases"][1]["x"], 10.0)
+            self.assertEqual(req["solver"]["n_points"], 21)
+            self.assertEqual(validate(req), [])
+            solved = run_cmd([
+                "model_solver/solve.py", "--in", str(out_path), "--out", str(tmp / "res.json"),
+            ])
+            self.assertEqual(solved.returncode, 0, solved.stderr)
+
+            # 严格 --check 同一份原始字符串表单：退出码 2，逐字段列出 8 项 E_INVALID_VALUE
+            proc = run_cmd(["ui_params/req_cli.py", "--check", str(spec_path)])
+            self.assertEqual(proc.returncode, 2)
+            for field in (
+                "bridge.L", "bridge.b", "bridge.h", "bridge.E", "bridge.nu",
+                "cases[0].q", "cases[1].P", "cases[1].x",
+            ):
+                self.assertIn(field, proc.stderr)
+            self.assertEqual(proc.stderr.count(E_INVALID_VALUE), 8)
+
 
 class TestD3IntegrationSupport(unittest.TestCase):
     """D3 主窗口集成支持（Issue #6 路线 A / R-002）：元数据、结构化报告、id→name 映射（R-003）。"""

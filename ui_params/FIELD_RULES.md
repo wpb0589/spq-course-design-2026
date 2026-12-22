@@ -71,8 +71,9 @@
 | U-25 | 文本输入 | 空白串（`""` / 纯空格）与 `null` 视为“未填写”，必填项报 `E_MISSING_FIELD`；未要求必填的 `nu` 空白则省略该字段 | 缺少必填参数 跨径 L（bridge.L） | `E_MISSING_FIELD` |
 | U-26 | `schema_version`（严格口径：`validate()` / `req_cli.py --check`） | 必须存在且为字符串 `"1.0"`；缺失、`null`、数值 `1.0`、其它字符串一律拒绝（与 `solve.py` 一致） | 缺少 schema_version，必须为字符串 "1.0" | `E_INVALID_VALUE` |
 | U-27 | `solver.n_points`（严格口径：`validate()` / `req_cli.py --check`） | 只接受 `int`，拒绝 `bool`、整值 float（`11.0`）与数字字符串；缺省仍取 101（与 `solve.py` 一致） | solver.n_points 必须是 5~10001 的整数，当前为 11（不接受小数、布尔或文本） | `E_INVALID_VALUE` |
+| U-28 | 数值字段 `bridge.L/b/h/E/nu`、`cases[].q/P/x`（严格口径：`validate()` / `req_cli.py --check`） | 只接受有限 JSON 数值（`int`/`float`、非 `bool`），拒绝非空数字字符串（如 `"10000"`、`" 10000 "`、`"1e4"`）；空白串仍按 U-25 视为未填写（与 `solve.py::_num` 一致） | 均布荷载 q 必须是数值，当前为 “10000”（单位 N/m） | `E_INVALID_VALUE` |
 
-> 两档口径的边界（issue #7）：**严格口径**用于校验已有 `req.json`（`validate()` 默认、`req_cli.py --check`、`--check` 内部 `build_request(strict=True)`），必须与 `model_solver/solve.py` 的入口校验完全一致；**宽松口径**用于界面/表单原始输入（`validate_form()`、`build_request()` 默认、`param_ui.py`），保留字符串数值、整值浮点解析并规范化为 int，避免把界面输入误判为非法。
+> 两档口径的边界（issue #7、#26）：**严格口径**用于校验已有 `req.json`（`validate()` 默认、`req_cli.py --check`、`--check` 内部 `build_request(strict=True)`），必须与 `model_solver/solve.py` 的入口校验完全一致——`schema_version` 必须为字符串 `"1.0"`、`solver.n_points` 仅 `int`、`L/b/h/E/nu/q/P/x` 仅 JSON 数值（数字字符串同样 `E_INVALID_VALUE`、退出码 2）；**宽松口径**用于界面/表单原始输入（`validate_form()`、`build_request()` 默认、`param_ui.py`、`--spec`），保留字符串数值、整值浮点解析并规范化，避免把界面输入误判为非法。
 
 ## 3. 边界值清单（与 `ui_params/tests/test_validator.py` 对应）
 
@@ -92,6 +93,7 @@
 | 工况 id 重复 | `LC1, LC2, LC1` | 第 3 条报重复 `E_INVALID_VALUE` | `test_duplicate_case_ids` |
 | `n_points` | 表单路径：`5`、`10001`、`"101"`、`101.0` 通过并转 int；`4`、`10002`、`11.5`、`"abc"`、`true` 拒绝。严格口径：`11.0`、`"11"`、`true` 拒绝 | 通过 / `E_INVALID_VALUE` | `TestSolverValidation`、`TestStrictCheckMatchesSolver` |
 | `schema_version` 严格口径 | 缺失、`null`、`1.0`、`1`、`"2.0"` 拒绝；`"1.0"` 通过 | 拒绝 `E_INVALID_VALUE`；`--check` 退出码 2 且与 `solve.py` 一致 | `TestStrictCheckMatchesSolver.test_missing_or_non_string_schema_version_rejected` |
+| 数值字段严格口径（issue #26） | `L/b/h/E/nu/q/P/x` 传 `"20"`、`"0.3"`、`"0.8"`、`"3e10"`、`"0.2"`、`"10000"`/`" 10000 "`/`"1e4"`、`"100000"`、`"10"`：严格口径与 `--check` 报 `E_INVALID_VALUE` 退出码 2，`solve.py` 同样退出码 2；表单路径解析为数值（`solve.py` 对字符串 `x` 归为 `E_INVALID_LOAD_X`，两侧均拒绝）；空白串仍按 U-25 报 `E_MISSING_FIELD` | 严格拒绝 / 表单通过 | `TestStrictCheckMatchesSolver.test_numeric_strings_rejected_strict_and_match_solver`、`test_form_spec_path_accepts_numeric_strings_while_check_rejects` |
 | 桥型 | `simply_supported`、`cantilever` 通过；`continuous` → `E_UNSUPPORTED_TYPE`；`truss` → `E_INVALID_VALUE` | 见左 | `test_continuous_is_unsupported_with_contract_code` |
 | 多问题并发 | 同时含桥型、nu、q、重复 id、x 越界、n_points 越界 | 一次返回 6 项问题且不写文件 | `TestExamples.test_invalid_example_reports_all_expected_rules` |
 
@@ -105,7 +107,8 @@
 
 | 验证项 | 命令 | 结果 |
 |---|---|---|
-| 模块单元测试（校验规则、CLI、Web 接口、求解器联调） | `python -m unittest discover -s ui_params/tests` | `Ran 47 tests … OK`（D1 基线）；修复 issue #7 后 `Ran 49 tests … OK`；D3 集成接口（`--form-spec`/`--report`/`--case-map`）新增 4 项后 `Ran 53 tests … OK` |
+| 模块单元测试（校验规则、CLI、Web 接口、求解器联调） | `python -m unittest discover -s ui_params/tests` | `Ran 47 tests … OK`（D1 基线）；修复 issue #7 后 `Ran 49 tests … OK`；D3 集成接口（`--form-spec`/`--report`/`--case-map`）新增 4 项后 `Ran 53 tests … OK`；修复 issue #26（BUG-002）新增 2 项后 `Ran 55 tests … OK` |
+| 严格数值口径一致性（issue #26 / BUG-002） | `python ui_params/req_cli.py --check out/verify_bug002/bug002_req.json`（`q: "10000"`）对比 `python model_solver/solve.py --in out/verify_bug002/bug002_req.json --out out/verify_bug002/bug002_res.json` | `--check` 退出码 2，`[E_INVALID_VALUE] cases[0].q：均布荷载 q 必须是数值，当前为 “10000”（单位 N/m）`；`solve.py` 退出码 2、`results[0].error.code=E_INVALID_VALUE`；同文件走 `--spec` 表单路径退出码 0 规范化为 `q=10000.0`，导出后 `--check` 退出码 0 |
 | 仓库基线测试（未改动 `tests/`） | `python -m unittest discover -s tests` | `Ran 11 tests … OK`（D1 基线）；修复 issue #7 后随 `main` 同步为 `Ran 53 tests … OK` |
 | 严格口径一致性（issue #7） | `req_cli.py --check` 分别校验缺 `schema_version` 与 `n_points: 11.0` 的请求 → 对比 `solve.py` | `--check` 退出码 2 报 `E_INVALID_VALUE`；`solve.py` 同样退出码 2 / `E_INVALID_VALUE` |
 | D3 主窗口集成支持（R-002/R-003，详见 `D3_INTEGRATION.md`） | `req_cli.py --form-spec`；`--spec ui_params/examples/d3_form_strings.json --out ... --report ...`；`--case-map ...`；接 `solve.py` 与 `post_export.py` | 元数据与 `form_spec.py` 一致；字符串数值/缺省 `schema_version` 的表单正常规范化导出，报告 `case_map={"LC1":"全跨均布","LC2":"LC2"}`；非法表单退出码 2、不写 `req.json` 且报告逐项给出 `field/code/message`；`case_map` 与 `res.json` 的 `case_id` 对齐 |
