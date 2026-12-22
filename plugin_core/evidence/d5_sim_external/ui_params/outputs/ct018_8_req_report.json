@@ -1,0 +1,74 @@
+{
+  "schema_version": "1.0",
+  "module": "ui_params",
+  "mode": "export",
+  "source": "ui_params\\examples\\spec_invalid_common.json",
+  "ok": false,
+  "exit_code": 2,
+  "req_path": null,
+  "summary": null,
+  "issues": [
+    {
+      "field": "bridge.L",
+      "code": "E_INVALID_VALUE",
+      "message": "跨径 L 必须大于 0（单位 m），当前为 0"
+    },
+    {
+      "field": "bridge.b",
+      "code": "E_INVALID_VALUE",
+      "message": "截面宽 b 必须大于 0（单位 m），当前为 -0.3"
+    },
+    {
+      "field": "bridge.h",
+      "code": "E_MISSING_FIELD",
+      "message": "缺少必填参数 截面高 h（bridge.h）"
+    },
+    {
+      "field": "bridge.E",
+      "code": "E_INVALID_VALUE",
+      "message": "弹性模量 E 必须大于 0（单位 Pa），当前为 0"
+    },
+    {
+      "field": "bridge.nu",
+      "code": "E_INVALID_VALUE",
+      "message": "泊松比 nu 必须满足 0 ≤ nu < 0.5，当前为 0.5"
+    },
+    {
+      "field": "cases[0].q",
+      "code": "E_INVALID_VALUE",
+      "message": "均布荷载 q 必须大于 0（N/m），当前为 0"
+    },
+    {
+      "field": "cases[1].id",
+      "code": "E_INVALID_VALUE",
+      "message": "工况编号 id 重复：LC1（与第 1 个工况相同）"
+    },
+    {
+      "field": "cases[1].P",
+      "code": "E_INVALID_VALUE",
+      "message": "集中力 P 必须大于 0（N），当前为 -100"
+    },
+    {
+      "field": "cases[1].x",
+      "code": "E_INVALID_LOAD_X",
+      "message": "集中力位置 x=-1 超出梁长范围 [0, L]（m）"
+    },
+    {
+      "field": "cases[2].x",
+      "code": "E_MISSING_FIELD",
+      "message": "第 3 个工况（LC3）缺少集中力作用位置 x（m）"
+    },
+    {
+      "field": "cases[3].P",
+      "code": "E_MISSING_FIELD",
+      "message": "第 4 个工况（LC4）缺少集中力 P（N）"
+    },
+    {
+      "field": "cases[4].id",
+      "code": "E_MISSING_FIELD",
+      "message": "第 5 个工况缺少工况编号 id"
+    }
+  ],
+  "cases": [],
+  "case_map": {}
+}

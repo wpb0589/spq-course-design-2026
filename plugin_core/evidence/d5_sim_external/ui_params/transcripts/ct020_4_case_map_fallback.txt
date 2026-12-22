@@ -1,0 +1,23 @@
+$ python ui_params/req_cli.py --case-map plugin_core/evidence/d5_sim_external/ui_params/outputs/ct016_2_req.json
+[exit] 0
+--- stdout ---
+{
+  "schema_version": "1.0",
+  "module": "ui_params",
+  "ok": true,
+  "source": "plugin_core\\evidence\\d5_sim_external\\ui_params\\outputs\\ct016_2_req.json",
+  "cases": [
+    {
+      "id": "LC1",
+      "name": "",
+      "display_name": "LC1",
+      "kind": "point"
+    }
+  ],
+  "case_map": {
+    "LC1": "LC1"
+  }
+}
+
+--- stderr ---
+

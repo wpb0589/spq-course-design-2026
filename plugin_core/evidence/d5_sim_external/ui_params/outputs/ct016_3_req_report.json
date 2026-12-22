@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "module": "ui_params",
+  "mode": "export",
+  "source": "ui_params\\examples\\valid_boundary.json",
+  "ok": true,
+  "exit_code": 0,
+  "req_path": "C:\\Users\\wpb\\SPQ-course-design-2026\\plugin_core\\evidence\\d5_sim_external\\ui_params\\outputs\\ct016_3_req.json",
+  "summary": "桥型：简支梁，L=10 m，截面 0.25×0.5 m，E=25000000000 Pa；工况 3 个；n_points=5；method=analytic",
+  "issues": [],
+  "cases": [
+    {
+      "id": "LC_0",
+      "name": "集中力作用于左端 x=0",
+      "display_name": "集中力作用于左端 x=0",
+      "kind": "point"
+    },
+    {
+      "id": "LC-END",
+      "name": "集中力作用于右端 x=L",
+      "display_name": "集中力作用于右端 x=L",
+      "kind": "point"
+    },
+    {
+      "id": "LC_U",
+      "name": "全跨均布",
+      "display_name": "全跨均布",
+      "kind": "uniform"
+    }
+  ],
+  "case_map": {
+    "LC_0": "集中力作用于左端 x=0",
+    "LC-END": "集中力作用于右端 x=L",
+    "LC_U": "全跨均布"
+  }
+}

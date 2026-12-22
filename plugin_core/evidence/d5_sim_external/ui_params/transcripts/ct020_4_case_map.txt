@@ -1,0 +1,30 @@
+$ python ui_params/req_cli.py --case-map plugin_core/evidence/d5_sim_external/ui_params/outputs/ct016_1_req.json
+[exit] 0
+--- stdout ---
+{
+  "schema_version": "1.0",
+  "module": "ui_params",
+  "ok": true,
+  "source": "plugin_core\\evidence\\d5_sim_external\\ui_params\\outputs\\ct016_1_req.json",
+  "cases": [
+    {
+      "id": "LC1",
+      "name": "全跨均布",
+      "display_name": "全跨均布",
+      "kind": "uniform"
+    },
+    {
+      "id": "LC2",
+      "name": "跨中集中力",
+      "display_name": "跨中集中力",
+      "kind": "point"
+    }
+  ],
+  "case_map": {
+    "LC1": "全跨均布",
+    "LC2": "跨中集中力"
+  }
+}
+
+--- stderr ---
+

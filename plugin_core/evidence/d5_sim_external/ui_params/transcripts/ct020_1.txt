@@ -1,0 +1,8 @@
+$ python ui_params/req_cli.py --spec plugin_core/evidence/d5_sim_external/ui_params/inputs/ct020_1_dup_id.json --out plugin_core/evidence/d5_sim_external/ui_params/outputs/ct020_1_req.json --report plugin_core/evidence/d5_sim_external/ui_params/outputs/ct020_1_req_report.json
+[exit] 2
+--- stdout ---
+
+--- stderr ---
+[校验失败] plugin_core\evidence\d5_sim_external\ui_params\inputs\ct020_1_dup_id.json 校验未通过（共 1 项问题）：
+  1. [E_INVALID_VALUE] cases[1].id：工况编号 id 重复：LC1（与第 1 个工况相同）
+

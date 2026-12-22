@@ -1,0 +1,33 @@
+[
+  {
+    "GET /api/bootstrap": [
+      200,
+      4070
+    ],
+    "GET /": [
+      200,
+      38506,
+      true
+    ],
+    "POST /api/validate valid": [
+      200,
+      "{\"ok\": true, \"issues\": [], \"req\": {\"schema_version\": \"1.0\", \"project\": \"SPQ-2026-G08 梁桥受力分析\", \"bridge\": {\"type\": \"simply_supported\", \"L\": 20.0, \"b\": 0.3, \"h\": 0.8, \"E\": 30000000000.0, \"nu\": 0.2}, \"cases\": [{\"id\": \"LC1\", \"name\": \"全跨均布\", \"kind\": \"uniform\", \"q\": 10000.0}], \"solver\": {\"method\": \"analytic\", \"n_points\": 101}, \"meta\": {\"author\": \"马法镇\", \"note\": \"ui_params 参数/工况界面生成\"}}, \"summary\": \"桥型：简支梁，"
+    ],
+    "POST /api/validate bad": [
+      200,
+      "{\"ok\": false, \"issues\": [{\"field\": \"bridge.L\", \"code\": \"E_INVALID_VALUE\", \"message\": \"跨径 L 必须大于 0（单位 m），当前为 -5\"}, {\"field\": \"bridge.nu\", \"code\": \"E_INVALID_VALUE\", \"message\": \"泊松比 nu 必须满足 0 ≤ nu < 0.5，当前为 0.5\"}, {\"field\": \"cases[0].id\", \"code\": \"E_INVALID_VALUE\", \"message\": \"第 1 个工况的编号 id 只能为 1~16 位字母、数字、下划线或短横线，当前为 “bad id”\"}, {\"field\": \"cases[0].P\", \"code\": \"E_INVALID_VALUE\", \"message\": \"集中力 P 必须大于 0（N），当前为 0\"}], \"req\": null}"
+    ],
+    "POST /api/validate bad_x": [
+      200,
+      "{\"ok\": false, \"issues\": [{\"field\": \"cases[0].x\", \"code\": \"E_INVALID_LOAD_X\", \"message\": \"集中力位置 x=25 超出梁长范围 [0, 20]（m）\"}], \"req\": null}"
+    ],
+    "POST /api/export bad": [
+      200,
+      "{\"ok\": false, \"issues\": [{\"field\": \"bridge.L\", \"code\": \"E_INVALID_VALUE\", \"message\": \"跨径 L 必须大于 0（单位 m），当前为 -5\"}, {\"field\": \"bridge.nu\", \"code\": \"E_INVALID_VALUE\", \"message\": \"泊松比 nu 必须满足 0 ≤ nu < 0.5，当前为 0.5\"}, {\"field\": \"cases[0].id\", \"code\": \"E_INVALID_VALUE\", \"message\": \"第 1 个工况的编号 id 只能为 1~16 位字母、数字、下划线或短横线，当前为 “bad id”\"}, {\"field\": \"cases[0].P\", \"code\": \"E_INVALID_VALUE\", \"message\": \"集中力 P 必"
+    ],
+    "POST /api/export valid": [
+      200,
+      "{\"ok\": true, \"issues\": [], \"req\": {\"schema_version\": \"1.0\", \"project\": \"SPQ-2026-G08 梁桥受力分析\", \"bridge\": {\"type\": \"simply_supported\", \"L\": 20.0, \"b\": 0.3, \"h\": 0.8, \"E\": 30000000000.0, \"nu\": 0.2}, \"cases\": [{\"id\": \"LC1\", \"name\": \"全跨均布\", \"kind\": \"uniform\", \"q\": 10000.0}], \"solver\": {\"method\": \"analytic\", \"n_points\": 101}, \"meta\": {\"author\": \"马法镇\", \"note\": \"ui_params 参数/工况界面生成\"}}, \"summary\": \"桥型：简支梁，"
+    ]
+  }
+]

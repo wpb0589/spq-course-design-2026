@@ -1,0 +1,8 @@
+$ python ui_params/req_cli.py --spec plugin_core/evidence/d5_sim_external/ui_params/inputs/ct020_4_bad_id_newline.json --out plugin_core/evidence/d5_sim_external/ui_params/outputs/ct020_4_bad_id_newline_req.json --report plugin_core/evidence/d5_sim_external/ui_params/outputs/ct020_4_bad_id_newline_req_report.json
+[exit] 2
+--- stdout ---
+
+--- stderr ---
+[校验失败] plugin_core\evidence\d5_sim_external\ui_params\inputs\ct020_4_bad_id_newline.json 校验未通过（共 1 项问题）：
+  1. [E_INVALID_VALUE] cases[0].id：第 1 个工况的编号 id 只能为 1~16 位字母、数字、下划线或短横线，当前为 “LC1”
+

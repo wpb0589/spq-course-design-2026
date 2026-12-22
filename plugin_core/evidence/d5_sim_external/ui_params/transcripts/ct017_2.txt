@@ -1,0 +1,8 @@
+$ python ui_params/req_cli.py --spec plugin_core/evidence/d5_sim_external/ui_params/inputs/ct017_2_no_E.json --out plugin_core/evidence/d5_sim_external/ui_params/outputs/ct017_2_no_E_req.json --report plugin_core/evidence/d5_sim_external/ui_params/outputs/ct017_2_no_E_req_report.json
+[exit] 2
+--- stdout ---
+
+--- stderr ---
+[校验失败] plugin_core\evidence\d5_sim_external\ui_params\inputs\ct017_2_no_E.json 校验未通过（共 1 项问题）：
+  1. [E_MISSING_FIELD] bridge.E：缺少必填参数 弹性模量 E（bridge.E）
+

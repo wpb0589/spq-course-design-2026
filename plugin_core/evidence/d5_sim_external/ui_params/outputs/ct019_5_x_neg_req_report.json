@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "module": "ui_params",
+  "mode": "export",
+  "source": "plugin_core\\evidence\\d5_sim_external\\ui_params\\inputs\\ct019_5_x_neg.json",
+  "ok": false,
+  "exit_code": 2,
+  "req_path": null,
+  "summary": null,
+  "issues": [
+    {
+      "field": "cases[0].x",
+      "code": "E_INVALID_LOAD_X",
+      "message": "集中力位置 x=-1 超出梁长范围 [0, 20]（m）"
+    }
+  ],
+  "cases": [],
+  "case_map": {}
+}

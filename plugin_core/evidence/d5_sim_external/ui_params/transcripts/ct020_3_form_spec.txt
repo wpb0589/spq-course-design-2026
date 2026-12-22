@@ -1,0 +1,351 @@
+$ python ui_params/req_cli.py --form-spec
+[exit] 0
+--- stdout ---
+{
+  "schema_version": "1.0",
+  "module": "ui_params",
+  "contract": "docs/data_contract.md v1.0",
+  "note": "字段与选项的单一来源；主窗口据此生成 Qt 表单，校验规则只在 ui_params/validator.py 维护。",
+  "bridge_types": [
+    {
+      "value": "simply_supported",
+      "label": "简支梁",
+      "hint": "左端 x=0 铰支，右端 x=L 滚支",
+      "enabled": true
+    },
+    {
+      "value": "cantilever",
+      "label": "悬臂梁",
+      "hint": "x=0 固端，x=L 自由端",
+      "enabled": true
+    },
+    {
+      "value": "continuous",
+      "label": "连续梁（v1.1 预留）",
+      "hint": "当前 v1.0 不支持，仅置灰提示；契约预留错误码 E_UNSUPPORTED_TYPE",
+      "enabled": false
+    }
+  ],
+  "bridge_fields": [
+    {
+      "key": "L",
+      "label": "跨径 L",
+      "unit": "m",
+      "default": 20.0,
+      "rule": "L > 0",
+      "placeholder": "如 20",
+      "step": "any"
+    },
+    {
+      "key": "b",
+      "label": "截面宽 b",
+      "unit": "m",
+      "default": 0.3,
+      "rule": "b > 0",
+      "placeholder": "如 0.3",
+      "step": "any"
+    },
+    {
+      "key": "h",
+      "label": "截面高 h",
+      "unit": "m",
+      "default": 0.8,
+      "rule": "h > 0",
+      "placeholder": "如 0.8",
+      "step": "any"
+    },
+    {
+      "key": "E",
+      "label": "弹性模量 E",
+      "unit": "Pa",
+      "default": 30000000000.0,
+      "rule": "E > 0",
+      "placeholder": "如 3e10（= 30 GPa）",
+      "step": "any",
+      "hint": "单位 Pa，30 GPa 填 30000000000 或 3e10"
+    },
+    {
+      "key": "nu",
+      "label": "泊松比 nu",
+      "unit": "",
+      "default": 0.2,
+      "rule": "0 <= nu < 0.5",
+      "placeholder": "可留空（默认不写入）",
+      "step": "any",
+      "hint": "可省略；保留字段给后续扩展，弯曲梁公式不使用"
+    }
+  ],
+  "case_kinds": [
+    {
+      "value": "uniform",
+      "label": "均布荷载 q（全跨满布）"
+    },
+    {
+      "value": "point",
+      "label": "集中力 P（位置 x）"
+    }
+  ],
+  "case_fields": {
+    "id": {
+      "label": "工况编号 id",
+      "rule": "1~16 位字母/数字/下划线/短横线，文件内唯一"
+    },
+    "name": {
+      "label": "工况名称 name",
+      "rule": "可选文本，仅用于展示"
+    },
+    "q": {
+      "label": "均布荷载 q",
+      "unit": "N/m",
+      "rule": "q > 0，向下为正"
+    },
+    "P": {
+      "label": "集中力 P",
+      "unit": "N",
+      "rule": "P > 0，向下为正"
+    },
+    "x": {
+      "label": "作用位置 x",
+      "unit": "m",
+      "rule": "0 <= x <= L"
+    }
+  },
+  "solver_methods": [
+    {
+      "value": "analytic",
+      "label": "解析解 analytic（默认）"
+    },
+    {
+      "value": "beam_fem",
+      "label": "梁单元有限元 beam_fem"
+    }
+  ],
+  "solver_limits": {
+    "n_points_min": 5,
+    "n_points_max": 10001,
+    "n_points_default": 101,
+    "method_default": "analytic"
+  },
+  "numeric_limits": {
+    "id_min_len": 1,
+    "id_max_len": 16,
+    "nu_min": 0.0,
+    "nu_max_exclusive": 0.5
+  },
+  "presets": {
+    "simple_uniform": {
+      "title": "简支梁 · 全跨均布（V-001）",
+      "description": "与 fixtures/req_simple_uniform.json 同参数：L=20 m，q=10 kN/m，n_points=11",
+      "raw": {
+        "schema_version": "1.0",
+        "bridge": {
+          "type": "simply_supported",
+          "L": 20.0,
+          "b": 0.3,
+          "h": 0.8,
+          "E": 30000000000.0,
+          "nu": 0.2
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "name": "全跨均布",
+            "kind": "uniform",
+            "q": 10000.0
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": 11
+        }
+      }
+    },
+    "simple_midpoint": {
+      "title": "简支梁 · 跨中集中力（V-002）",
+      "description": "与 fixtures/req_simple_midpoint.json 同参数：P=100 kN，x=10 m，n_points=11",
+      "raw": {
+        "schema_version": "1.0",
+        "bridge": {
+          "type": "simply_supported",
+          "L": 20.0,
+          "b": 0.3,
+          "h": 0.8,
+          "E": 30000000000.0,
+          "nu": 0.2
+        },
+        "cases": [
+          {
+            "id": "LC2",
+            "name": "跨中集中力",
+            "kind": "point",
+            "P": 100000.0,
+            "x": 10.0
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": 11
+        }
+      }
+    },
+    "cantilever_tip": {
+      "title": "悬臂梁 · 自由端集中力（V-003）",
+      "description": "悬臂梁 x=0 固端、x=L 自由端，P=50 kN 作用于 x=20 m，n_points=11",
+      "raw": {
+        "schema_version": "1.0",
+        "bridge": {
+          "type": "cantilever",
+          "L": 20.0,
+          "b": 0.3,
+          "h": 0.8,
+          "E": 30000000000.0,
+          "nu": 0.2
+        },
+        "cases": [
+          {
+            "id": "LC3",
+            "name": "自由端集中力",
+            "kind": "point",
+            "P": 50000.0,
+            "x": 20.0
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": 11
+        }
+      }
+    },
+    "cantilever_uniform": {
+      "title": "悬臂梁 · 全跨均布",
+      "description": "悬臂梁 q=8 kN/m，L=20 m，n_points=21",
+      "raw": {
+        "schema_version": "1.0",
+        "bridge": {
+          "type": "cantilever",
+          "L": 20.0,
+          "b": 0.3,
+          "h": 0.8,
+          "E": 30000000000.0,
+          "nu": 0.2
+        },
+        "cases": [
+          {
+            "id": "LC4",
+            "name": "全跨均布",
+            "kind": "uniform",
+            "q": 8000.0
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": 21
+        }
+      }
+    },
+    "combo": {
+      "title": "简支梁 · 多工况组合（4 个工况）",
+      "description": "均布 + 跨中集中力 + 非跨中集中力 + 小均布，演示工况增删与唯一 id",
+      "raw": {
+        "schema_version": "1.0",
+        "bridge": {
+          "type": "simply_supported",
+          "L": 20.0,
+          "b": 0.3,
+          "h": 0.8,
+          "E": 30000000000.0,
+          "nu": 0.2
+        },
+        "cases": [
+          {
+            "id": "LC1",
+            "name": "全跨均布",
+            "kind": "uniform",
+            "q": 10000.0
+          },
+          {
+            "id": "LC2",
+            "name": "跨中集中力",
+            "kind": "point",
+            "P": 100000.0,
+            "x": 10.0
+          },
+          {
+            "id": "LC3",
+            "name": "非跨中集中力",
+            "kind": "point",
+            "P": 60000.0,
+            "x": 4.0
+          },
+          {
+            "id": "LC4",
+            "name": "附加均布",
+            "kind": "uniform",
+            "q": 5000.0
+          }
+        ],
+        "solver": {
+          "method": "analytic",
+          "n_points": 101
+        }
+      }
+    }
+  },
+  "default_preset": "simple_uniform",
+  "raw_form": {
+    "description": "表单原始 JSON（--spec 输入）与 presets[*].raw 同构：bridge{L,b,h,E,nu,type} + cases[{id,name,kind,q|P,x}] + solver{method,n_points}；数值可传数字或数字字符串，schema_version/project/meta/solver 可省略。",
+    "example": {
+      "schema_version": "1.0",
+      "bridge": {
+        "type": "simply_supported",
+        "L": 20.0,
+        "b": 0.3,
+        "h": 0.8,
+        "E": 30000000000.0,
+        "nu": 0.2
+      },
+      "cases": [
+        {
+          "id": "LC1",
+          "name": "全跨均布",
+          "kind": "uniform",
+          "q": 10000.0
+        }
+      ],
+      "solver": {
+        "method": "analytic",
+        "n_points": 11
+      }
+    }
+  },
+  "cli": {
+    "form_spec": "python ui_params/req_cli.py --form-spec",
+    "validate_export": "python ui_params/req_cli.py --spec <ui_form.json> --out <req.json> --report <report.json>",
+    "check_req": "python ui_params/req_cli.py --check <req.json> --report <report.json>",
+    "case_map": "python ui_params/req_cli.py --case-map <req.json>",
+    "exit_codes": {
+      "0": "成功",
+      "2": "输入校验失败或 JSON 无法解析（不写出 req.json）",
+      "3": "写出文件或其他运行期 I/O 失败"
+    },
+    "stderr_issue_format": "[校验失败] <说明>（共 N 项问题）：\\n  1. [E_CODE] <field>：<中文原因>"
+  },
+  "report": {
+    "schema_version": "1.0",
+    "fields": [
+      "mode",
+      "source",
+      "ok",
+      "exit_code",
+      "req_path",
+      "summary",
+      "issues[{field,code,message}]",
+      "cases[{id,name,display_name,kind}]",
+      "case_map{case_id:display_name}"
+    ],
+    "note": "校验失败时同样写出报告（exit_code=2，issues 列出全部问题，req.json 不生成/不覆盖）。"
+  }
+}
+
+--- stderr ---
+

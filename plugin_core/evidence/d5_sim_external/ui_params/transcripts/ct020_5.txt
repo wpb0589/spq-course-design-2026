@@ -1,0 +1,8 @@
+$ python ui_params/req_cli.py --spec plugin_core/evidence/d5_sim_external/ui_params/inputs/ct020_5_continuous.json --out plugin_core/evidence/d5_sim_external/ui_params/outputs/ct020_5_req.json --report plugin_core/evidence/d5_sim_external/ui_params/outputs/ct020_5_req_report.json
+[exit] 2
+--- stdout ---
+
+--- stderr ---
+[校验失败] plugin_core\evidence\d5_sim_external\ui_params\inputs\ct020_5_continuous.json 校验未通过（共 1 项问题）：
+  1. [E_UNSUPPORTED_TYPE] bridge.type：连续梁（continuous）为 v1.1 预留，当前版本不支持，请选择简支梁或悬臂梁
+

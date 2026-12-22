@@ -1,0 +1,419 @@
+{
+  "schema_version": "1.0",
+  "generated_by": "model_solver/verify_regression.py",
+  "contract_version": "1.0",
+  "checks": [
+    {
+      "id": "RG-01",
+      "name": "#56/R-016 README §5 误差上界与 verification_report.json 一致且可重跑",
+      "passed": true,
+      "detail": {
+        "verify_convergence_rerun_equal_to_report": true,
+        "verify_convergence_exit": 0,
+        "cases": {
+          "V-001": {
+            "readme_bound": 6e-12,
+            "readme_bound_parsed": 6e-12,
+            "extrema_max_rel": 4.183966666460037e-12,
+            "extrema_max_rel_at": "V_max",
+            "zero_theory_max_abs_err": 0.0,
+            "pointwise_rel_max_M_V_sigma": 5.282463462208398e-12,
+            "pointwise_rel_err_w": 1.9012399411622035e-07,
+            "ok": true
+          },
+          "V-002": {
+            "readme_bound": 8e-12,
+            "readme_bound_parsed": 8e-12,
+            "extrema_max_rel": 6.5341009758412834e-12,
+            "extrema_max_rel_at": "V_max",
+            "zero_theory_max_abs_err": 0.0,
+            "pointwise_rel_max_M_V_sigma": 7.254129741340876e-12,
+            "pointwise_rel_err_w": 3.312710106229134e-12,
+            "ok": true
+          },
+          "V-003": {
+            "readme_bound": 6e-11,
+            "readme_bound_parsed": 6e-11,
+            "extrema_max_rel": 4.545232513919473e-11,
+            "extrema_max_rel_at": "V_max",
+            "zero_theory_max_abs_err": 4.91124e-07,
+            "pointwise_rel_max_M_V_sigma": 5.407448043115437e-11,
+            "pointwise_rel_err_w": 2.3510793312198084e-11,
+            "ok": true
+          }
+        }
+      }
+    },
+    {
+      "id": "RG-02",
+      "name": "#57/R-017 支座容差区间 analytic/beam_fem 口径一致，meta.error 无 100%",
+      "passed": true,
+      "detail": {
+        "tolerance": 2e-11,
+        "probes": [
+          {
+            "bridge": "simply_supported",
+            "x": 1e-12,
+            "tol": 2e-11,
+            "ok": true,
+            "analytic_extrema": {
+              "M_max": 0.0,
+              "M_min": 0.0,
+              "V_max": 0.0,
+              "V_min": 0.0,
+              "w_max": 0.0,
+              "sigma_max": 0.0
+            },
+            "analytic_max_meta_rel": 0.0,
+            "beam_fem_extrema": {
+              "M_max": 0.0,
+              "M_min": 0.0,
+              "V_max": 0.0,
+              "V_min": 0.0,
+              "w_max": 0.0,
+              "sigma_max": 0.0
+            },
+            "beam_fem_max_meta_rel": 0.0,
+            "extrema_rel_diff": 0.0,
+            "analytic_zero": true,
+            "fem_zero": true
+          },
+          {
+            "bridge": "simply_supported",
+            "x": 2e-11,
+            "tol": 2e-11,
+            "ok": true,
+            "analytic_extrema": {
+              "M_max": 0.0,
+              "M_min": 0.0,
+              "V_max": 0.0,
+              "V_min": 0.0,
+              "w_max": 0.0,
+              "sigma_max": 0.0
+            },
+            "analytic_max_meta_rel": 0.0,
+            "beam_fem_extrema": {
+              "M_max": 0.0,
+              "M_min": 0.0,
+              "V_max": 0.0,
+              "V_min": 0.0,
+              "w_max": 0.0,
+              "sigma_max": 0.0
+            },
+            "beam_fem_max_meta_rel": 0.0,
+            "extrema_rel_diff": 0.0,
+            "analytic_zero": true,
+            "fem_zero": true
+          },
+          {
+            "bridge": "simply_supported",
+            "x": 19.999999999999,
+            "tol": 2e-11,
+            "ok": true,
+            "analytic_extrema": {
+              "M_max": 0.0,
+              "M_min": 0.0,
+              "V_max": 0.0,
+              "V_min": 0.0,
+              "w_max": 0.0,
+              "sigma_max": 0.0
+            },
+            "analytic_max_meta_rel": 0.0,
+            "beam_fem_extrema": {
+              "M_max": 0.0,
+              "M_min": 0.0,
+              "V_max": 0.0,
+              "V_min": 0.0,
+              "w_max": 0.0,
+              "sigma_max": 0.0
+            },
+            "beam_fem_max_meta_rel": 0.0,
+            "extrema_rel_diff": 0.0,
+            "analytic_zero": true,
+            "fem_zero": true
+          },
+          {
+            "bridge": "cantilever",
+            "x": 1e-12,
+            "tol": 2e-11,
+            "ok": true,
+            "analytic_extrema": {
+              "M_max": 0.0,
+              "M_min": 0.0,
+              "V_max": 0.0,
+              "V_min": 0.0,
+              "w_max": 0.0,
+              "sigma_max": 0.0
+            },
+            "analytic_max_meta_rel": 0.0,
+            "beam_fem_extrema": {
+              "M_max": 0.0,
+              "M_min": 0.0,
+              "V_max": 0.0,
+              "V_min": 0.0,
+              "w_max": 0.0,
+              "sigma_max": 0.0
+            },
+            "beam_fem_max_meta_rel": 0.0,
+            "extrema_rel_diff": 0.0,
+            "analytic_zero": true,
+            "fem_zero": true
+          },
+          {
+            "bridge": "cantilever",
+            "x": 2e-11,
+            "tol": 2e-11,
+            "ok": true,
+            "analytic_extrema": {
+              "M_max": 0.0,
+              "M_min": 0.0,
+              "V_max": 0.0,
+              "V_min": 0.0,
+              "w_max": 0.0,
+              "sigma_max": 0.0
+            },
+            "analytic_max_meta_rel": 0.0,
+            "beam_fem_extrema": {
+              "M_max": 0.0,
+              "M_min": 0.0,
+              "V_max": 0.0,
+              "V_min": 0.0,
+              "w_max": 0.0,
+              "sigma_max": 0.0
+            },
+            "beam_fem_max_meta_rel": 0.0,
+            "extrema_rel_diff": 0.0,
+            "analytic_zero": true,
+            "fem_zero": true
+          },
+          {
+            "bridge": "cantilever",
+            "x": 19.999999999999,
+            "tol": 2e-11,
+            "ok": true,
+            "analytic_extrema": {
+              "M_max": 0.0,
+              "M_min": -2000000.0,
+              "V_max": 100000.0,
+              "V_min": 0.0,
+              "w_max": 0.694444444444,
+              "sigma_max": 62499999.999999985
+            },
+            "analytic_max_meta_rel": 0.0,
+            "beam_fem_extrema": {
+              "M_max": 9.82247e-07,
+              "M_min": -2000000.000059084,
+              "V_max": 100000.00000454523,
+              "V_min": -8.09057e-07,
+              "w_max": 0.694444444461,
+              "sigma_max": 62500000.00184636
+            },
+            "beam_fem_max_meta_rel": 5.407448043115437e-11,
+            "extrema_rel_diff": 9.82247e-07,
+            "analytic_zero": false,
+            "fem_zero": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "RG-03",
+      "name": "#27/BUG-003 cases[].id 仅接受 ASCII 字母/数字/下划线/短横线",
+      "passed": true,
+      "detail": {
+        "ids": [
+          {
+            "id": "梁1",
+            "exit": 2,
+            "ok": true,
+            "error": {
+              "code": "E_INVALID_VALUE",
+              "message": "cases[].id 必须是 1~16 位 ASCII 字母/数字/下划线/短横线"
+            }
+          },
+          {
+            "id": "工况一",
+            "exit": 2,
+            "ok": true,
+            "error": {
+              "code": "E_INVALID_VALUE",
+              "message": "cases[].id 必须是 1~16 位 ASCII 字母/数字/下划线/短横线"
+            }
+          },
+          {
+            "id": "梁_1",
+            "exit": 2,
+            "ok": true,
+            "error": {
+              "code": "E_INVALID_VALUE",
+              "message": "cases[].id 必须是 1~16 位 ASCII 字母/数字/下划线/短横线"
+            }
+          },
+          {
+            "id": "LC１",
+            "exit": 2,
+            "ok": true,
+            "error": {
+              "code": "E_INVALID_VALUE",
+              "message": "cases[].id 必须是 1~16 位 ASCII 字母/数字/下划线/短横线"
+            }
+          },
+          {
+            "id": "LC1",
+            "exit": 0,
+            "ok": true
+          },
+          {
+            "id": "LC_1-a",
+            "exit": 0,
+            "ok": true
+          },
+          {
+            "id": "A1",
+            "exit": 0,
+            "ok": true
+          },
+          {
+            "id": "case-01",
+            "exit": 0,
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "RG-04",
+      "name": "#28/BUG-004 meta 非对象返回 E_INVALID_VALUE",
+      "passed": true,
+      "detail": {
+        "metas": [
+          {
+            "meta": "x",
+            "exit": 2,
+            "ok": true,
+            "error": {
+              "code": "E_INVALID_VALUE",
+              "message": "meta 必须是对象"
+            }
+          },
+          {
+            "meta": [
+              1,
+              2
+            ],
+            "exit": 2,
+            "ok": true,
+            "error": {
+              "code": "E_INVALID_VALUE",
+              "message": "meta 必须是对象"
+            }
+          },
+          {
+            "meta": 0,
+            "exit": 2,
+            "ok": true,
+            "error": {
+              "code": "E_INVALID_VALUE",
+              "message": "meta 必须是对象"
+            }
+          },
+          {
+            "meta": false,
+            "exit": 2,
+            "ok": true,
+            "error": {
+              "code": "E_INVALID_VALUE",
+              "message": "meta 必须是对象"
+            }
+          },
+          {
+            "meta": "",
+            "exit": 2,
+            "ok": true,
+            "error": {
+              "code": "E_INVALID_VALUE",
+              "message": "meta 必须是对象"
+            }
+          },
+          {
+            "meta": null,
+            "exit": 0,
+            "ok": true
+          },
+          {
+            "meta": {
+              "author": "t",
+              "note": "n"
+            },
+            "exit": 0,
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "RG-05",
+      "name": "#43/R-006 solver 非对象假值返回 E_INVALID_VALUE",
+      "passed": true,
+      "detail": {
+        "solvers": [
+          {
+            "solver": [],
+            "exit": 2,
+            "ok": true,
+            "error": {
+              "code": "E_INVALID_VALUE",
+              "message": "solver 必须是对象"
+            }
+          },
+          {
+            "solver": "",
+            "exit": 2,
+            "ok": true,
+            "error": {
+              "code": "E_INVALID_VALUE",
+              "message": "solver 必须是对象"
+            }
+          },
+          {
+            "solver": 0,
+            "exit": 2,
+            "ok": true,
+            "error": {
+              "code": "E_INVALID_VALUE",
+              "message": "solver 必须是对象"
+            }
+          },
+          {
+            "solver": false,
+            "exit": 2,
+            "ok": true,
+            "error": {
+              "code": "E_INVALID_VALUE",
+              "message": "solver 必须是对象"
+            }
+          },
+          {
+            "solver": null,
+            "exit": 0,
+            "ok": true
+          },
+          {
+            "solver": {},
+            "exit": 0,
+            "ok": true
+          },
+          {
+            "solver": {
+              "method": "beam_fem",
+              "n_points": 11
+            },
+            "exit": 0,
+            "ok": true
+          }
+        ]
+      }
+    }
+  ],
+  "all_passed": true
+}
