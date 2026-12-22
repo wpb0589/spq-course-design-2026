@@ -13,7 +13,7 @@
 
 ---
 
-## 当前交付（D1~D2：独立脚本 + 最小界面，纯 Python 标准库，零第三方依赖）
+## 当前交付（D1~D2：独立脚本 + 最小界面；D3：主窗口集成接口支持）
 
 > 说明：本机当前未安装 Qt 5.14.2 / VS Build Tools / FastCAE 源码，因此先用“**命令行脚本 + 本地 Web 表单**”完成独立可跑通验证；D3 接入 FastCAE 时，表单字段与校验规则直接复用本目录的 `form_spec.py` 与 `validator.py`，不重写规则。
 
@@ -28,8 +28,10 @@
 | `req_cli.py` | 独立命令行入口：预设 / 外部表单 JSON 导出 `req.json`，或校验已有 `req.json` |
 | `param_ui.py` | 最小界面服务（仅监听 `127.0.0.1`）：表单、工况增删、中文校验提示、`req.json` 预览与写出、样例结果占位 |
 | `web/index.html` | 表单页面（由 `param_ui.py` 提供，无外部 CDN 依赖） |
-| `examples/` | 合法示例（V-003、边界值）与 6 类错误并发示例，供手工验收 / 演示 |
-| `tests/test_validator.py` | 49 个测试：校验规则、边界值、CLI、严格口径与 `solve.py` 一致性、Web 接口、求解器联调 |
+| `integration.py` | D3 主窗口集成支持：表单元数据（`--form-spec`）、结构化报告（`--report`）、`id→显示名` 映射（`--case-map`，R-003） |
+| `D3_INTEGRATION.md` | D3 集成接口说明：元数据/报告/映射 JSON 契约、主窗口推荐调用时序、与 R-002/R-003 的对应与验证记录 |
+| `examples/` | 合法示例（V-003、边界值）、6 类错误并发示例与 D3 表单原始输入示例 `d3_form_strings.json`（字符串数值、缺省 `schema_version`、含未命名工况），供手工验收 / 演示 |
+| `tests/test_validator.py` | 53 个测试：校验规则、边界值、CLI、严格口径与 `solve.py` 一致性、D3 集成接口（元数据/报告/映射）、Web 接口、求解器联调 |
 
 ### 快速开始
 
@@ -46,10 +48,15 @@ python ui_params/req_cli.py --spec ui_params/examples/invalid_multi_errors.json 
 python ui_params/req_cli.py --check fixtures/req_simple_uniform.json
 python ui_params/req_cli.py --list-presets
 
-:: 3) 最小界面：浏览器打开 http://127.0.0.1:8765/
+:: 3) D3 主窗口集成接口：表单元数据 / 校验导出报告 / 工况 id→显示名映射
+python ui_params/req_cli.py --form-spec
+python ui_params/req_cli.py --spec ui_params/examples/d3_form_strings.json --out out/d3_flow/req.json --report out/d3_flow/report.json
+python ui_params/req_cli.py --case-map out/d3_flow/req.json
+
+:: 4) 最小界面：浏览器打开 http://127.0.0.1:8765/
 python ui_params/param_ui.py --port 8765
 
-:: 4) 模块测试
+:: 5) 模块测试
 python -m unittest discover -s ui_params/tests -v
 ```
 
@@ -79,8 +86,13 @@ python -m unittest discover -s ui_params/tests -v
 
 以上截图由 Edge 无头模式实际加载 `param_ui.py` 服务页面获得，并已通过浏览器脚本完成“导出成功 → 切换工况类型 → 添加工况 → 非法校验 → 载入预设恢复 → 再次导出”的交互验证。
 
-### D3 接入 FastCAE 的预留
+### D3 主窗口集成接口（Issue #6 路线 A · R-002 / R-003）
 
-- 字段元数据（标签、单位、默认值、约束、选项）全部在 `form_spec.py`，Qt `GUIDialog` 的控件生成与 `FIELD_RULES.md` 可逐项对应。
-- `validator.py` 不依赖标准库以外的任何包，C++ 侧可通过外部 Python 进程调用 `req_cli.py --spec ... --out ...`（与 `solve.py` 同样的外部进程驱动方式），或按 `FIELD_RULES.md` 在 `FITKActionOperator` 中做同等校验后再调用 `req_cli.py` 导出。
-- 模块边界不变：`ui_params` 只产出 `req.json`，不直接调用求解器；结果区占位在集成后改为读取主流程传入的 `res.json`。
+完整说明见 **`D3_INTEGRATION.md`**；接口均由 `req_cli.py` 提供，供 `AppBeamBridge` Qt 主窗口外部进程调用，**不在 C++ 重写校验规则**：
+
+- `req_cli.py --form-spec`：stdout 输出表单元数据 JSON（`bridge_types/bridge_fields/case_kinds/case_fields/solver_methods/solver_limits/presets/raw_form.example` 等），Qt 表单据此生成控件、置灰连续梁（`enabled=false`，提示 v1.1 预留）与默认值。
+- `req_cli.py --spec <ui_form.json> --out <req.json> --report <report.json>`：表单原始输入可为字符串数值、可缺省 `schema_version`（宽松解析并规范化）；成功退出码 0 才写 `req.json`；失败退出码 2 不写/不覆盖 `req.json`；无论成功失败都写出机器可读报告（`ok/exit_code/issues[{field,code,message}]/cases[]/case_map/summary`），`issues[].field` 可直接映射控件高亮；I/O 失败退出码 3。
+- `req_cli.py --case-map <req.json>`：stdout 输出 `{case_map: {case_id: display_name}, cases: [...]}`，`display_name` 取 `name`（去空白）否则回退 `id`；供主窗口结果区把 `res.json` 的 `case_id` 显示为工况名（R-003：`post_export` 仍只读 `res.json`、输出只用 `case_id`）。
+- `req_cli.py --check <req.json> --report <report.json>`：严格口径（与 `solve.py` 一致）复验已有请求并可选输出报告。
+- 模块边界不变：`ui_params` 只产出 `req.json` 与校验/映射信息，不直接调用求解器；结果区由主窗口调用 `BeamRunController` 与独立 `post_export` 脚本。
+- `validator.py` 不依赖标准库以外的任何包，C++ 侧只通过 `req_cli.py` 外部进程调用；字段约束与提示文案仍只在 `form_spec.py` / `validator.py` 维护。
