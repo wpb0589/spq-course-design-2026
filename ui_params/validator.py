@@ -73,8 +73,8 @@ ID_MAX_LEN = int(form_spec.NUMERIC_LIMITS["id_max_len"])
 
 # 用 fullmatch 匹配（不依赖 $，避免 Python 中 $ 放行尾部换行）
 ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{%d,%d}" % (ID_MIN_LEN, ID_MAX_LEN))
-NUMBER_PATTERN = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?")
-INT_PATTERN = re.compile(r"[+-]?\d+")
+NUMBER_PATTERN = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
+INT_PATTERN = re.compile(r"[+-]?[0-9]+")
 _ABSENT = object()  # 区分“字段缺省”与“字段值为 null”
 
 # 桥梁数值参数：(键, 中文名, 单位) —— 取自 form_spec.BRIDGE_FIELDS（不含可省略的 nu）
@@ -119,6 +119,9 @@ def _fmt(value: Any) -> str:
         if len(text) > 24:
             text = text[:24] + "…"
         return f"“{text}”"
+    if isinstance(value, int):
+        text = str(value)
+        return text if len(text) <= 24 else text[:24] + "…"
     if isinstance(value, float):
         if math.isnan(value):
             return "nan"
@@ -149,7 +152,11 @@ def parse_number(value: Any) -> tuple[float | None, str | None]:
     if isinstance(value, bool):
         return None, "not_number"
     if isinstance(value, (int, float)):
-        number = float(value)
+        try:
+            number = float(value)
+        except (OverflowError, ValueError):
+            # 极大 JSON 整数（如 10**400）无法转为 float：按非有限数值拒绝，不向上抛异常
+            return None, "not_finite"
         if not math.isfinite(number):
             return None, "not_finite"
         return number, None
@@ -182,7 +189,10 @@ def parse_strict_number(value: Any) -> tuple[float | None, str | None]:
     if isinstance(value, bool):
         return None, "not_number"
     if isinstance(value, (int, float)):
-        number = float(value)
+        try:
+            number = float(value)
+        except (OverflowError, ValueError):
+            return None, "not_finite"
         if not math.isfinite(number):
             return None, "not_finite"
         return number, None
@@ -208,7 +218,11 @@ def _parse_int(value: Any) -> tuple[int | None, str | None]:
             return None, "missing"
         if not INT_PATTERN.fullmatch(text):
             return None, "not_int"
-        return int(text), None
+        try:
+            return int(text), None
+        except ValueError:
+            # 超长数字串（超过 Python int 字符串转换上限）按非整数处理
+            return None, "not_int"
     return None, "not_int"
 
 
