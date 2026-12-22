@@ -1,0 +1,13 @@
+# CT-018 接口/集成 analytic 与 beam_fem 一致性、异常语义
+执行时间: 2026-12-22 14:43:38
+命令与输出:
+$ python model_solver/solve.py --in out/ct018_an.json --out out/ct018_an_res.json
+[exit 0]
+$ python model_solver/solve.py --in out/ct018_fem.json --out out/ct018_fem_res.json
+[exit 0]
+数组最大相对差: {"M": 3.936118446290493e-12, "V": 5.282463462208398e-12, "w": 1.9012608000046498e-07, "sigma": 3.936171531677247e-12}
+$ python model_solver/solve.py --in out/ct018_cont.json --out out/ct018_cont_res.json
+[exit 2] {"scope": "top", "ok": false, "code": "E_UNSUPPORTED_TYPE", "message": "continuous（连续梁）将在 v1.1 支持，当前版本请使用 simply_supported 或 cantilever"}
+
+关键结果: {"rc": [0, 0, 2], "max_rel_diff": {"M": 3.936118446290493e-12, "V": 5.282463462208398e-12, "w": 1.9012608000046498e-07, "sigma": 3.936171531677247e-12}, "continuous": {"scope": "top", "ok": false, "code": "E_UNSUPPORTED_TYPE", "message": "continuous（连续梁）将在 v1.1 支持，当前版本请使用 simply_supported 或 cantilever"}}
+结论: P | 两侧同 n_points=101

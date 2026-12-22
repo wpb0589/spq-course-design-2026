@@ -1,0 +1,9 @@
+# CT-025 接口/集成 --form-spec 机器可读表单元数据
+执行时间: 2026-12-22 14:43:39
+命令与输出:
+$ python -X utf8 ui_params/req_cli.py --form-spec > out/ct025_form_spec.json
+[exit 0] bytes=9188 utf8_json=True
+keys=["bridge_fields", "bridge_types", "case_fields", "case_kinds", "cli", "contract", "default_preset", "module", "note", "numeric_limits", "presets", "raw_form", "report", "schema_version", "solver_limits", "solver_methods"]
+
+关键结果: {"rc": 0, "utf8_ok": true, "bytes": 9188, "keys": ["bridge_fields", "bridge_types", "case_fields", "case_kinds", "cli", "contract", "default_preset", "module", "note", "numeric_limits", "presets", "raw_form", "report", "schema_version", "solver_limits", "solver_methods"], "bridge_types": 3, "bridge_fields": 5, "case_kinds": 2, "solver_methods": 2, "solver_limits": {"n_points_min": 5, "n_points_max": 10001, "n_points_default": 101, "method_default": "analytic"}, "numeric_limits": {"id_min_len": 1, "id_max_len": 16, "nu_min": 0.0, "nu_max_exclusive": 0.5}}
+结论: P | 必须带 -X utf8（默认中文 Windows 重定向为 GBK）

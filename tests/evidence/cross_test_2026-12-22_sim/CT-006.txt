@@ -1,0 +1,14 @@
+# CT-006 边界值 q/P≤0、x<0、x>L
+执行时间: 2026-12-22 14:43:30
+命令与输出:
+$ python model_solver/solve.py --in out/ct006_q0.json --out out/ct006_q0_res.json
+[exit 2] {"scope": "case", "ok": false, "code": "E_INVALID_VALUE", "message": "均布荷载 q 必须是大于 0 的数值（N/m），当前为 0.0"}
+$ python model_solver/solve.py --in out/ct006_P0.json --out out/ct006_P0_res.json
+[exit 2] {"scope": "case", "ok": false, "code": "E_INVALID_VALUE", "message": "集中力 P 必须是大于 0 的数值（N），当前为 0.0"}
+$ python model_solver/solve.py --in out/ct006_xneg.json --out out/ct006_xneg_res.json
+[exit 2] {"scope": "case", "ok": false, "code": "E_INVALID_LOAD_X", "message": "集中力位置 x=-1.0 超出梁长范围 [0, 20.0]"}
+$ python model_solver/solve.py --in out/ct006_xover.json --out out/ct006_xover_res.json
+[exit 2] {"scope": "case", "ok": false, "code": "E_INVALID_LOAD_X", "message": "集中力位置 x=25.0 超出梁长范围 [0, 20.0]"}
+
+关键结果: {"q0": {"rc": 2, "scope": "case", "ok": false, "code": "E_INVALID_VALUE", "message": "均布荷载 q 必须是大于 0 的数值（N/m），当前为 0.0"}, "P0": {"rc": 2, "scope": "case", "ok": false, "code": "E_INVALID_VALUE", "message": "集中力 P 必须是大于 0 的数值（N），当前为 0.0"}, "xneg": {"rc": 2, "scope": "case", "ok": false, "code": "E_INVALID_LOAD_X", "message": "集中力位置 x=-1.0 超出梁长范围 [0, 20.0]"}, "xover": {"rc": 2, "scope": "case", "ok": false, "code": "E_INVALID_LOAD_X", "message": "集中力位置 x=25.0 超出梁长范围 [0, 20.0]"}}
+结论: P

@@ -1,0 +1,3 @@
+$ python model_solver/solve.py --in out/d5_manual/form_spec/req.json --out out/d5_manual/form_spec/res.json
+[exit code] 0
+----- stdout -----

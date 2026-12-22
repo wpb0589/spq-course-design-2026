@@ -1,0 +1,3 @@
+$ python model_solver/solve.py --in out/d5_manual/preset_cantilever_uniform/req.json --out out/d5_manual/preset_cantilever_uniform/res.json
+[exit code] 0
+----- stdout -----

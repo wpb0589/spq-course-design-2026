@@ -1,0 +1,14 @@
+# CT-005 边界值 nu 越界/省略
+执行时间: 2026-12-22 14:43:30
+命令与输出:
+$ python model_solver/solve.py --in out/ct005_num0_1.json --out out/ct005_num0_1_res.json
+[exit 2] {"scope": "top", "ok": false, "code": "E_INVALID_VALUE", "message": "bridge.nu 必须满足 0 <= nu < 0.5，当前为 -0.1"}
+$ python model_solver/solve.py --in out/ct005_nu0_5.json --out out/ct005_nu0_5_res.json
+[exit 2] {"scope": "top", "ok": false, "code": "E_INVALID_VALUE", "message": "bridge.nu 必须满足 0 <= nu < 0.5，当前为 0.5"}
+$ python model_solver/solve.py --in out/ct005_nu0_9.json --out out/ct005_nu0_9_res.json
+[exit 2] {"scope": "top", "ok": false, "code": "E_INVALID_VALUE", "message": "bridge.nu 必须满足 0 <= nu < 0.5，当前为 0.9"}
+$ python model_solver/solve.py --in out/ct005_nonu.json --out out/ct005_nonu_res.json
+[exit 0] ok=True
+
+关键结果: {"-0.1": {"rc": 2, "scope": "top", "ok": false, "code": "E_INVALID_VALUE", "message": "bridge.nu 必须满足 0 <= nu < 0.5，当前为 -0.1"}, "0.5": {"rc": 2, "scope": "top", "ok": false, "code": "E_INVALID_VALUE", "message": "bridge.nu 必须满足 0 <= nu < 0.5，当前为 0.5"}, "0.9": {"rc": 2, "scope": "top", "ok": false, "code": "E_INVALID_VALUE", "message": "bridge.nu 必须满足 0 <= nu < 0.5，当前为 0.9"}, "omitted": {"rc": 0, "ok": true}}
+结论: P

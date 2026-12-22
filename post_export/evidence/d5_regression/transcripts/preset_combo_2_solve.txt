@@ -1,0 +1,3 @@
+$ python model_solver/solve.py --in out/d5_manual/preset_combo/req.json --out out/d5_manual/preset_combo/res.json
+[exit code] 0
+----- stdout -----

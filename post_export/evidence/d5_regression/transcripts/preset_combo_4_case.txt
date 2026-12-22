@@ -1,0 +1,5 @@
+$ python post_export/post_export.py --res out/d5_manual/preset_combo/res.json --outdir out/d5_manual/preset_combo/post_case_LC2 --case LC2
+[exit code] 0
+----- stdout -----
+[完成] 工况 LC2：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=4.3403e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m
+[输出] 工况 LC2：已生成 6 个文件 -> out\d5_manual\preset_combo\post_case_LC2

@@ -1,0 +1,9 @@
+# CT-006 抽查复核（主口径：王嘉程，model_solver CLI 基本契约）
+$ python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/ct/res_ct006_a.json
+[exit 0]
+
+$ python model_solver/solve.py --in fixtures/req_simple_midpoint.json --out out/ct/res_ct006_b.json
+[exit 0]
+
+fixtures_match(ignoring meta)=[true, true]
+meta.solver=None

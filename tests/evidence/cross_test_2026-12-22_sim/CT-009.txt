@@ -1,0 +1,8 @@
+# CT-009 异常 坏 JSON
+执行时间: 2026-12-22 14:43:31
+命令与输出:
+$ python model_solver/solve.py --in out/ct009.json --out out/ct009_res.json
+[exit 2] res_exists=True {"scope": "top", "ok": false, "code": "E_INVALID_JSON", "message": "无法解析 JSON: Expecting property name enclosed in double quotes: line 1 column 40 (char 39)"}
+
+关键结果: {"rc": 2, "res_exists": true, "scope": "top", "ok": false, "code": "E_INVALID_JSON", "message": "无法解析 JSON: Expecting property name enclosed in double quotes: line 1 column 40 (char 39)"}
+结论: P | BUG-001 已修复并回归通过（PR #5）

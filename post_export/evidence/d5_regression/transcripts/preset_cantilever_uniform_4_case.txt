@@ -1,0 +1,5 @@
+$ python post_export/post_export.py --res out/d5_manual/preset_cantilever_uniform/res.json --outdir out/d5_manual/preset_cantilever_uniform/post_case_LC4 --case LC4
+[exit code] 0
+----- stdout -----
+[完成] 工况 LC4：M_max=0.0000e+00 N·m @ x=20.00 m；w_max=4.1667e-01 m @ x=20.00 m；sigma_max=5.0000e+07 Pa @ x=0.00 m
+[输出] 工况 LC4：已生成 6 个文件 -> out\d5_manual\preset_cantilever_uniform\post_case_LC4

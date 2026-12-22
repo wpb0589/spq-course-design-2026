@@ -1,0 +1,115 @@
+==============================================================================
+CT-011  正常导出：SVG/CSV 文件名与内容
+性质：组内模拟外组测试（非真实第三方）
+执行人：黄训涛（模拟外组角色；本人负责 model_solver，不测本人模块）
+被测对象：post_export（王嘉程）    被测版本：main @ 448e079
+执行时间：2026-12-22T14:55:35+08:00    主机：Windows / Python 3.13.14
+命令：python post_export/post_export.py --res fixtures/res_simple_uniform.json --outdir out/d5_sim_external/CT-011
+退出码：0
+
+--- stdout ---
+[完成] 工况 LC1：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=5.4253e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m
+[输出] 工况 LC1：已生成 6 个文件 -> out\d5_sim_external\CT-011
+--- stderr ---
+(空)
+--- 输出目录文件 ---
+  LC1.csv  (404 B)  CSV（UTF-8 无 BOM，表头 x,M,V,w,sigma）
+  LC1_M.svg  (6071 B)  SVG（960×540，独立图）
+  LC1_sigma.svg  (5754 B)  SVG（960×540，独立图）
+  LC1_summary.txt  (710 B)  中文摘要
+  LC1_V.svg  (6460 B)  SVG（960×540，独立图）
+  LC1_w.svg  (5558 B)  SVG（960×540，独立图）
+
+--- 期望（post_export/README.md 公开说明）---
+  - 退出码 0，对每个成功工况生成 6 个文件：<case_id>.csv、<case_id>_M/V/w/sigma.svg、<case_id>_summary.txt
+  - CSV：UTF-8 无 BOM、表头 x,M,V,w,sigma、11 条数据行、x 递增、12 位有效数字
+  - SVG：960×540、独立不依赖外部资源、标注极值与位置、底部含三项关键极值
+  - 摘要：来源、梁型/L,b,h、采样点数、极值及位置、导出文件清单
+
+--- 附加说明 ---
+  - 抽查第二组样例 fixtures/res_simple_midpoint.json：python post_export/post_export.py --res fixtures/res_simple_midpoint.json --outdir out/d5_sim_external/CT-011_mid
+  - 抽样输出文件：LC2.csv(398B), LC2_M.svg(6071B), LC2_sigma.svg(5754B), LC2_summary.txt(711B), LC2_V.svg(6802B), LC2_w.svg(5896B)
+
+--- 检查项 ---
+  [PASS] 退出码 0：期望=0；实测=0
+  [PASS] stdout 含 [完成]/[输出] 中文摘要：期望=[完成] 工况 LC1…；[输出] 工况 LC1：已生成 6 个文件；实测=[完成] 工况 LC1：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=5.4253e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m
+[输出] 工况 LC1：已生成 6 个文件 -> out\d5_sim_external\CT-011
+  [PASS] stderr 为空（正常路径无告警/错误）：期望=(空)；实测=(空)
+  [PASS] 输出文件名与数量固定 6 个（LC1.csv + 4 SVG + summary）：期望=LC1.csv, LC1_M.svg, LC1_V.svg, LC1_sigma.svg, LC1_summary.txt, LC1_w.svg；实测=LC1.csv, LC1_M.svg, LC1_V.svg, LC1_sigma.svg, LC1_summary.txt, LC1_w.svg
+  [PASS] LC1.csv 无 UTF-8 BOM：期望=首字节非 EF BB BF；实测=782c4d
+  [PASS] LC1.csv Windows 下为 CRLF 行尾：期望=含 \r\n；实测=含 \r\n
+  [PASS] LC1.csv 表头固定 x,M,V,w,sigma：期望=x,M,V,w,sigma；实测=x,M,V,w,sigma
+  [PASS] LC1.csv 数据行数 = n_points（11）：期望=1 表头 + 11 数据行，每行 5 列；实测=共 12 行；列数 [5]
+  [PASS] LC1.csv x 递增且为 0..20（步长 2）：期望=[0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0, 18.0, 20.0]；实测=[0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0, 18.0, 20.0]
+  [PASS] LC1.csv 第 0 行数据（x=0）数值正确：期望={'M': 0.0, 'V': 100000.0, 'w': 0.0, 'sigma': 0.0}；实测=M=0, V=100000, w=0, sigma=0
+  [PASS] LC1.csv 第 5 行数据（x=10）数值正确：期望={'M': 500000.0, 'V': 0.0, 'w': 0.054253472222, 'sigma': 15625000.0}；实测=M=500000, V=0, w=0.054253472222, sigma=15625000
+  [PASS] LC1.csv 第 10 行数据（x=20）数值正确：期望={'M': 0.0, 'V': -100000.0, 'w': 0.0, 'sigma': 0.0}；实测=M=0, V=-100000, w=0, sigma=0
+  [PASS] LC1_M.svg 为有效 SVG 起始标签：期望=以 <svg 开头；实测=<svg xmlns="http://www.w3.org/2000/svg" 
+  [PASS] LC1_M.svg 尺寸 960×540：期望=width="960" height="540" viewBox="0 0 960 540"；实测=<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-label="弯矩图 M(x) L
+  [PASS] LC1_M.svg 独立（无 script/image/xlink/foreignObject）：期望=不含外部脚本/图片/引用；实测=无
+  [PASS] LC1_M.svg 仅含 SVG 命名空间 URL（无外部资源）：期望=仅 1 个 xmlns 命名空间 URL；实测=1 个 URL
+  [PASS] LC1_M.svg 标注含「弯矩图 M(x)」：期望=弯矩图 M(x)；实测=存在
+  [PASS] LC1_M.svg 标注含「M_max = 5.000e+05 N·m @ x = 10.00 m」：期望=M_max = 5.000e+05 N·m @ x = 10.00 m；实测=存在
+  [PASS] LC1_M.svg 底部含关键极值摘要（M_max/w_max/sigma_max）：期望=关键极值：M_max、w_max、sigma_max；实测=存在
+  [PASS] LC1_V.svg 为有效 SVG 起始标签：期望=以 <svg 开头；实测=<svg xmlns="http://www.w3.org/2000/svg" 
+  [PASS] LC1_V.svg 尺寸 960×540：期望=width="960" height="540" viewBox="0 0 960 540"；实测=<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-label="剪力图 V(x) L
+  [PASS] LC1_V.svg 独立（无 script/image/xlink/foreignObject）：期望=不含外部脚本/图片/引用；实测=无
+  [PASS] LC1_V.svg 仅含 SVG 命名空间 URL（无外部资源）：期望=仅 1 个 xmlns 命名空间 URL；实测=1 个 URL
+  [PASS] LC1_V.svg 标注含「剪力图 V(x)」：期望=剪力图 V(x)；实测=存在
+  [PASS] LC1_V.svg 标注含「V_max = 1.000e+05 N @ x = 0.00 m」：期望=V_max = 1.000e+05 N @ x = 0.00 m；实测=存在
+  [PASS] LC1_V.svg 标注含「V_min = -1.000e+05 N @ x = 20.00 m」：期望=V_min = -1.000e+05 N @ x = 20.00 m；实测=存在
+  [PASS] LC1_V.svg 底部含关键极值摘要（M_max/w_max/sigma_max）：期望=关键极值：M_max、w_max、sigma_max；实测=存在
+  [PASS] LC1_w.svg 为有效 SVG 起始标签：期望=以 <svg 开头；实测=<svg xmlns="http://www.w3.org/2000/svg" 
+  [PASS] LC1_w.svg 尺寸 960×540：期望=width="960" height="540" viewBox="0 0 960 540"；实测=<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-label="挠度图 w(x) L
+  [PASS] LC1_w.svg 独立（无 script/image/xlink/foreignObject）：期望=不含外部脚本/图片/引用；实测=无
+  [PASS] LC1_w.svg 仅含 SVG 命名空间 URL（无外部资源）：期望=仅 1 个 xmlns 命名空间 URL；实测=1 个 URL
+  [PASS] LC1_w.svg 标注含「挠度图 w(x)」：期望=挠度图 w(x)；实测=存在
+  [PASS] LC1_w.svg 标注含「w_max = 5.425e-02 m @ x = 10.00 m」：期望=w_max = 5.425e-02 m @ x = 10.00 m；实测=存在
+  [PASS] LC1_w.svg 底部含关键极值摘要（M_max/w_max/sigma_max）：期望=关键极值：M_max、w_max、sigma_max；实测=存在
+  [PASS] LC1_sigma.svg 为有效 SVG 起始标签：期望=以 <svg 开头；实测=<svg xmlns="http://www.w3.org/2000/svg" 
+  [PASS] LC1_sigma.svg 尺寸 960×540：期望=width="960" height="540" viewBox="0 0 960 540"；实测=<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-label="弯曲正应力图 σ(x
+  [PASS] LC1_sigma.svg 独立（无 script/image/xlink/foreignObject）：期望=不含外部脚本/图片/引用；实测=无
+  [PASS] LC1_sigma.svg 仅含 SVG 命名空间 URL（无外部资源）：期望=仅 1 个 xmlns 命名空间 URL；实测=1 个 URL
+  [PASS] LC1_sigma.svg 标注含「弯曲正应力图 σ(x)」：期望=弯曲正应力图 σ(x)；实测=存在
+  [PASS] LC1_sigma.svg 标注含「sigma_max = 1.562e+07 Pa @ x = 10.00 m」：期望=sigma_max = 1.562e+07 Pa @ x = 10.00 m；实测=存在
+  [PASS] LC1_sigma.svg 底部含关键极值摘要（M_max/w_max/sigma_max）：期望=关键极值：M_max、w_max、sigma_max；实测=存在
+  [PASS] LC1_summary.txt 含「工况 LC1 结果摘要」：期望=工况 LC1 结果摘要；实测=存在
+  [PASS] LC1_summary.txt 含「来源文件：fixtures/res_simple_uniform.json」：期望=来源文件：fixtures/res_simple_uniform.json；实测=存在
+  [PASS] LC1_summary.txt 含「梁型：简支梁（simply_supported），L = 20.00 m，b = 0.30 m，h = 0.80 m」：期望=梁型：简支梁（simply_supported），L = 20.00 m，b = 0.30 m，h = 0.80 m；实测=存在
+  [PASS] LC1_summary.txt 含「采样点数：11」：期望=采样点数：11；实测=存在
+  [PASS] LC1_summary.txt 含「M_max = 5.000e+05 N·m @ x = 10.00 m」：期望=M_max = 5.000e+05 N·m @ x = 10.00 m；实测=存在
+  [PASS] LC1_summary.txt 含「V_max = 1.000e+05 N @ x = 0.00 m」：期望=V_max = 1.000e+05 N @ x = 0.00 m；实测=存在
+  [PASS] LC1_summary.txt 含「V_min = -1.000e+05 N @ x = 20.00 m」：期望=V_min = -1.000e+05 N @ x = 20.00 m；实测=存在
+  [PASS] LC1_summary.txt 含「w_max = 5.425e-02 m @ x = 10.00 m」：期望=w_max = 5.425e-02 m @ x = 10.00 m；实测=存在
+  [PASS] LC1_summary.txt 含「sigma_max = 1.562e+07 Pa @ x = 10.00 m」：期望=sigma_max = 1.562e+07 Pa @ x = 10.00 m；实测=存在
+  [PASS] LC1_summary.txt 含「- LC1.csv」：期望=- LC1.csv；实测=存在
+  [PASS] LC1_summary.txt 含「- LC1_M.svg」：期望=- LC1_M.svg；实测=存在
+  [PASS] LC1_summary.txt 含「- LC1_V.svg」：期望=- LC1_V.svg；实测=存在
+  [PASS] LC1_summary.txt 含「- LC1_w.svg」：期望=- LC1_w.svg；实测=存在
+  [PASS] LC1_summary.txt 含「- LC1_sigma.svg」：期望=- LC1_sigma.svg；实测=存在
+  [PASS] LC1_summary.txt 列出 CSV 列名与 5 个导出文件：期望=CSV 列：x,M,V,w,sigma + 5 个文件清单；实测=存在
+  [PASS] 抽查：res_simple_midpoint.json 退出码 0 且输出 6 个 LC2 文件：期望=0 + LC2.csv, LC2_M.svg, LC2_V.svg, LC2_sigma.svg, LC2_summary.txt, LC2_w.svg；实测=0 + LC2.csv, LC2_M.svg, LC2_V.svg, LC2_sigma.svg, LC2_summary.txt, LC2_w.svg
+  [PASS] LC2.csv 无 UTF-8 BOM：期望=首字节非 EF BB BF；实测=782c4d
+  [PASS] LC2.csv Windows 下为 CRLF 行尾：期望=含 \r\n；实测=含 \r\n
+  [PASS] LC2.csv 表头固定 x,M,V,w,sigma：期望=x,M,V,w,sigma；实测=x,M,V,w,sigma
+  [PASS] LC2.csv 数据行数 = n_points（11）：期望=1 表头 + 11 数据行，每行 5 列；实测=共 12 行；列数 [5]
+  [PASS] LC2.csv x 递增且为 0..20（步长 2）：期望=[0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0, 18.0, 20.0]；实测=[0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0, 18.0, 20.0]
+  [PASS] LC2.csv 第 5 行数据（x=10）数值正确：期望={'M': 500000.0, 'w': 0.043402777778, 'sigma': 15625000.0}；实测=M=500000, w=0.043402777778, sigma=15625000
+  [PASS] LC2_w.svg 为有效 SVG 起始标签：期望=以 <svg 开头；实测=<svg xmlns="http://www.w3.org/2000/svg" 
+  [PASS] LC2_w.svg 尺寸 960×540：期望=width="960" height="540" viewBox="0 0 960 540"；实测=<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-label="挠度图 w(x) L
+  [PASS] LC2_w.svg 独立（无 script/image/xlink/foreignObject）：期望=不含外部脚本/图片/引用；实测=无
+  [PASS] LC2_w.svg 仅含 SVG 命名空间 URL（无外部资源）：期望=仅 1 个 xmlns 命名空间 URL；实测=1 个 URL
+  [PASS] LC2_w.svg 标注含「挠度图 w(x)」：期望=挠度图 w(x)；实测=存在
+  [PASS] LC2_w.svg 标注含「w_max = 4.340e-02 m @ x = 10.00 m」：期望=w_max = 4.340e-02 m @ x = 10.00 m；实测=存在
+  [PASS] LC2_w.svg 底部含关键极值摘要（M_max/w_max/sigma_max）：期望=关键极值：M_max、w_max、sigma_max；实测=存在
+  [PASS] LC2_M.svg 为有效 SVG 起始标签：期望=以 <svg 开头；实测=<svg xmlns="http://www.w3.org/2000/svg" 
+  [PASS] LC2_M.svg 尺寸 960×540：期望=width="960" height="540" viewBox="0 0 960 540"；实测=<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-label="弯矩图 M(x) L
+  [PASS] LC2_M.svg 独立（无 script/image/xlink/foreignObject）：期望=不含外部脚本/图片/引用；实测=无
+  [PASS] LC2_M.svg 仅含 SVG 命名空间 URL（无外部资源）：期望=仅 1 个 xmlns 命名空间 URL；实测=1 个 URL
+  [PASS] LC2_M.svg 标注含「弯矩图 M(x)」：期望=弯矩图 M(x)；实测=存在
+  [PASS] LC2_M.svg 标注含「M_max = 5.000e+05 N·m @ x = 10.00 m」：期望=M_max = 5.000e+05 N·m @ x = 10.00 m；实测=存在
+  [PASS] LC2_M.svg 底部含关键极值摘要（M_max/w_max/sigma_max）：期望=关键极值：M_max、w_max、sigma_max；实测=存在
+  [PASS] LC2_summary.txt 工况与来源正确（LC2、res_simple_midpoint.json）：期望=工况 LC2；来源 res_simple_midpoint.json；w_max = 4.340e-02 m；实测=存在
+
+判定：P（通过）
+==============================================================================

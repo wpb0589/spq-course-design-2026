@@ -1,0 +1,9 @@
+# CT-011 抽查复核（主口径：黄训涛，post_export 正常导出）
+$ python post_export/post_export.py --res fixtures/res_simple_uniform.json --outdir out/ct/post_ct011
+[exit 0]
+[完成] 工况 LC1：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=5.4253e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m
+[输出] 工况 LC1：已生成 6 个文件 -> out\ct\post_ct011
+files=["LC1.csv", "LC1_M.svg", "LC1_V.svg", "LC1_sigma.svg", "LC1_summary.txt", "LC1_w.svg"]
+csv_header=x,M,V,w,sigma bom=False crlf=True
+svg_extrema_label=True
+summary_head=["工况 LC1 结果摘要", "====================================", "来源文件：fixtures\\res_simple_uniform.json", "梁型：简支梁（simply_supported），L = 20.00 m，b = 0.30 m，h = 0.80 m", "采样点数：11", ""]
