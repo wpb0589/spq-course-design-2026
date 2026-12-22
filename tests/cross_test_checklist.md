@@ -3,7 +3,7 @@
 用途：D5 与其他小组交叉执行测试用例时按本清单执行并填写，一物一号（CT-xxx / BUG-xxx / R-xxx），
 执行记录作为 `03 软件测试报告` 与 `04 软件质量改进报告` 的数据来源。
 
-- 当前版本：**v3（D3 接口约定 v1.0 对齐，2026-12-22）**：在 v2（对接口令、执行步骤、环境要求、功能类用例 CT-020~CT-024、BUG-xxx 登记表与沟通记录表）基础上，按 `docs/d3_interface_conventions.md` v1.0 补 CT-025~CT-027（`--form-spec`、`--spec/--out/--report` + `--case-map`、`post_export --case` 只按 `case_id` 命名）；`【待填】` 项在实际沟通/执行后回填，**不得预填或编造**。
+- 当前版本：**v5（D4 可执行性核对，2026-12-22）**：v3 对齐 `docs/d3_interface_conventions.md` v1.0（CT-025~CT-027）；v4 回填 `v1.0` 提交号 `3eaffff` 与缺陷状态；v5 按 D4 实际环境试跑修正——**全新克隆无 `out/` 目录，`solve.py` 不会自动创建输出目录**，在「取被测版本」步骤补 `mkdir out` 并在环境要求注明，否则冒烟与 CT-001 等写 `out/` 的命令会按契约退出码 3 失败。`【待填】` 项在实际沟通/执行后回填，**不得预填或编造**。
 - 被测对象：第 08 组《梁桥受力分析软件》V1.0（`v1.0` tag）的求解 CLI、参数校验/生成 CLI 与后处理导出 CLI。
 
 ## 1. 基本信息
@@ -49,7 +49,7 @@
 | Git | 能克隆 public 仓库即可（也可由杨喆发 zip） | `git --version`；`git clone --branch v1.0 --depth 1 https://github.com/wpb0589/spq-course-design-2026.git` |
 | 网络 | 仅克隆/拉取时需访问 github.com | 仓库约 1 MB |
 | 界面环境 | **不需要** FastCAE / Qt / VS；CT-001~CT-027 全部为无界面 CLI | 主窗口 GUI 集成（R-002）属组内集成项，不在组间清单内；若对方已构建 `AppBeamBridge.exe`，可加测 `-nogui` 回归（备注说明） |
-| 磁盘 / 权限 | 仓库所在目录可写（输出写到 `out/`） | `out/` 已加入 `.gitignore` |
+| 磁盘 / 权限 | 仓库所在目录可写；**首次先创建 `out/` 目录** | `mkdir out`（`out/` 已加入 `.gitignore`，全新克隆不存在；`solve.py` 不自动创建输出目录，缺目录会按契约退出码 3） |
 | 基线自检 | 自动化用例 **53 条全部通过**（约 10 秒） | `python -m unittest discover -s tests` → `Ran 53 tests … OK` |
 | 冒烟自检 | fixtures 求解退出码 0 | `python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/res.json` |
 | 编码 | 源文件 / JSON 均为 UTF-8；中文提示在 Windows 终端如显示乱码，先执行 `chcp 65001` | — |
@@ -63,8 +63,9 @@
    git clone --branch v1.0 --depth 1 https://github.com/wpb0589/spq-course-design-2026.git
    cd spq-course-design-2026
    git rev-parse --short HEAD
+   mkdir out
    ```
-   确认提交号与第 1 节“被测版本”一致（`git log -1 --oneline` 应显示 `v1.0` 对应提交）。
+   确认提交号与第 1 节“被测版本”一致（`git log -1 --oneline` 应显示 `v1.0` 对应提交）；`mkdir out` 必须执行（`out/` 被 `.gitignore` 忽略、全新克隆中不存在，`solve.py` 不会自动创建输出目录，缺目录时冒烟与 CT-001 等会退出码 3）。
 2. **环境与基线自检**（约 1 分钟）
    ```bat
    python --version
@@ -80,7 +81,7 @@
 5. **缺陷处理**（发现异常时）
    - 先对照“期望（oracle/契约）”复核一遍输入，排除自己输入错误；
    - 确认是缺陷后，在 GitHub Issues 用 `.github/ISSUE_TEMPLATE/bug.md` 模板登记（标题 `BUG-xxx [模块] 简述`，标签 `类型:缺陷` + `严重程度` + `阶段:D5`），或把复现信息发给杨喆代登记；
-   - 编号从 `BUG-002` 续编（`BUG-001` 为坏 JSON 缺陷，已修复关闭）；登记后由杨喆 @ 责任人，修复后回填“回归用例”列。
+   - 编号从 `BUG-017` 续编（`BUG-001` 已修复关闭；`BUG-002~BUG-004` 为 D3 测试基线登记，`BUG-005~BUG-016` 为 D4 代码评审②登记，见第 6 节与 `tests/README.md` 第 5.1 节）；登记后由杨喆 @ 责任人，修复后回填“回归用例”列。
 6. **回填与回传**：填完第 5 节明细表与第 7 节结论表，按第 2 节“回执格式”回传（文件或回帖），杨喆汇总进 `03 软件测试报告`。
 7. **计时**：记录开始/结束时间与总用时，填入第 8 节。
 
@@ -126,11 +127,11 @@
 |---|---|---|---|---|---|---|---|
 | BUG-001 | CT-009 / tests.test_bad_json | 坏 JSON 时 solve.py 返回退出码 3 且不写 res.json，契约要求退出码 2 + E_INVALID_JSON + res.json | 中 | 黄训涛（model_solver） | 已随 PR #5 合入 main（`_write_input_error`） | 已回归 / 关闭 | tests.test_bad_json（已移除 expectedFailure，正常通过） |
 | BUG-002 | D3 测试基线探针（对应 CT-010 同类校验分叉） | `ui_params/req_cli.py --check` 严格口径接受 L/b/h/E/nu/q/P/x 的数字字符串（如 `"10000"`、`"20"`、`"1e4"`、`" 10000 "`）返回 0，但 `solve.py` 对同一输入返回退出码 2 / E_INVALID_VALUE；共 8 字段 9 组探针实测 | 中 | 马法镇（ui_params） | 已修复：PR #35（`fix/ui-check-numeric-strict`，`parse_strict_number()`），Issue #26 已关闭 | 已回归 / 关闭 | `ui_params/tests` 新增严格数值解析单测（PR #35，53→55）；V1.0 @ `3eaffff` 复测 L/q/P/x 数字字符串 `--check` 与 `solve.py` 均返回 2 |
-| BUG-003 | D3 测试基线探针 | `solve.py` 的 `cases[].id` 判据用 `str.isalnum()`，接受中文等非 ASCII 字符（如 `"梁1"`、`"工况一"`）并正常计算；`ui_params --check` 按契约“字母/数字/下划线/短横线”拒绝（E_INVALID_VALUE），两边不一致 | 低 | 黄训涛（model_solver） | D3 未修复，转入 D4/D5（Issue #27） | 新建（v1.0 复测仍可复现） | 待补：`solve.py` 拒绝非 ASCII id 的边界用例 |
-| BUG-004 | D3 测试基线探针 | 契约规定 `meta` 为 object（任意透传）；`solve.py` 对非对象 `meta`（如 `"x"`、`[1,2]`）不校验并正常计算，`ui_params --check` 返回 E_INVALID_VALUE | 低 | 黄训涛（model_solver） | D3 未修复，转入 D4/D5（Issue #28） | 新建（v1.0 复测仍可复现） | 待补：`meta` 非对象的异常用例 |
+| BUG-003 | D3 测试基线探针 | `solve.py` 的 `cases[].id` 判据用 `str.isalnum()`，接受中文等非 ASCII 字符（如 `"梁1"`、`"工况一"`）并正常计算；`ui_params --check` 按契约“字母/数字/下划线/短横线”拒绝（E_INVALID_VALUE），两边不一致 | 低 | 黄训涛（model_solver） | D3 未修复，转入 D4/D5（Issue #27） | 新建（v1.0 与 D4 `main` @ `232025c` 复测仍可复现） | 待补：`solve.py` 拒绝非 ASCII id 的边界用例 |
+| BUG-004 | D3 测试基线探针 | 契约规定 `meta` 为 object（任意透传）；`solve.py` 对非对象 `meta`（如 `"x"`、`[1,2]`）不校验并正常计算，`ui_params --check` 返回 E_INVALID_VALUE | 低 | 黄训涛（model_solver） | D3 未修复，转入 D4/D5（Issue #28，曾被无关评论误关，D4 已重开 R-015） | 新建（v1.0 与 D4 `main` @ `232025c` 复测仍可复现） | 待补：`meta` 非对象的异常用例 |
 
-- `BUG-001` 为历史编号（已关闭），D3 起新缺陷从 `BUG-002` 续编。
-- 交叉测试期间新发现的缺陷继续按 `BUG-005` 起登记（先 Issue、后回填本表）。
+- `BUG-001` 为历史编号（已关闭）；`BUG-002~BUG-004` 为 D3 测试基线探针登记；`BUG-005~BUG-016` 为 D4 代码评审②登记（跨模块，Issue #43~#52、#56、#57，状态见 `tests/README.md` 第 5.1 节）。
+- 交叉测试期间新发现的缺陷继续按 `BUG-017` 起登记（先 Issue、后回填本表）；`BUG-003`/`BUG-004` 在 D5 期间如仍可复现，按第 7 节结论表记录遗留风险。
 
 ## 7. 交叉测试结论
 
@@ -166,3 +167,4 @@
 | v2 | 2026-12-22 | 杨喆 | D3 准备：补对接口令（第 2 节）、执行步骤（第 4 节）、环境要求（第 3 节）、功能类 CT-020~CT-024、BUG-002~BUG-004 登记、沟通与执行记录表（第 8 节） |
 | v3 | 2026-12-22 | 杨喆 | 对齐 `docs/d3_interface_conventions.md` v1.0（main 21107f2）：新增 CT-025（`--form-spec`）、CT-026（`--spec/--out/--report` + `--case-map`）、CT-027（`post_export --case` 命名只用 `case_id`），合计 27 条；修正 CT-020 备注为 combo 预设 4 个工况 |
 | v4 | 2026-12-22 | 杨喆 | 回填 `v1.0` 被测提交号 `3eaffff`；BUG-002 更新为已修复/已回归关闭（PR #35），BUG-003/004 标注转入 D4/D5（v1.0 仍可复现） |
+| v5 | 2026-12-22 | 杨喆 | D4 可执行性核对（在全新浅克隆 `v1.0` 实跑）：补「取被测版本」步骤 `mkdir out` 与环境要求说明（`out/` 被 gitignore、`solve.py` 不建目录，缺目录冒烟/CT-001 退出码 3）；缺陷续编起点改为 `BUG-017`，补 BUG-005~016 说明 |
