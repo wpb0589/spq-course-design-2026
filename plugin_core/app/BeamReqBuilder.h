@@ -1,0 +1,71 @@
+#ifndef __BEAM_BRIDGE_REQBUILDER__
+#define __BEAM_BRIDGE_REQBUILDER__
+
+#include <QJsonObject>
+#include <QList>
+#include <QString>
+
+/**
+ * @brief 单个工况的表单输入（全部保存为字符串，规则只在 ui_params/validator.py 维护）
+ */
+struct BeamCaseForm
+{
+    QString id;
+    QString name;
+    QString kind;   ///< uniform / point
+    QString q;      ///< N/m（kind=uniform）
+    QString P;      ///< N（kind=point）
+    QString x;      ///< m（kind=point）
+};
+
+/**
+ * @brief 参数/工况表单数据：字段与 ui_params/form_spec.py 一一对应
+ */
+struct BeamFormData
+{
+    QString bridgeType = QStringLiteral("simply_supported");
+    QString L = QStringLiteral("20");
+    QString b = QStringLiteral("0.3");
+    QString h = QStringLiteral("0.8");
+    QString E = QStringLiteral("30000000000");
+    QString nu = QStringLiteral("0.2");
+    QList<BeamCaseForm> cases;
+    QString method = QStringLiteral("analytic");
+    QString nPoints = QStringLiteral("101");
+};
+
+/**
+ * @brief 校验并生成 req.json 的结果
+ */
+struct BeamReqBuildResult
+{
+    bool ok = false;
+    int exitCode = 3;        ///< 0 成功；2 校验失败 / JSON 无法解析；3 写出失败或进程异常
+    QString message;         ///< 一句话结论或错误说明
+    QString stdoutText;      ///< req_cli.py 标准输出（成功摘要）
+    QString stderrText;      ///< req_cli.py 标准错误（中文问题清单）
+    QString rawPath;         ///< 写入的原始表单 JSON 路径
+    QString reqPath;         ///< 生成的 req.json 路径
+};
+
+/**
+ * @brief 表单 -> raw form JSON -> 外部进程调用 ui_params/req_cli.py --spec ... --out ...
+ *
+ * 设计要点：C++ 侧不重写校验规则，所有字段约束、错误码与中文提示由 ui_params 统一维护，
+ * 与 solve.py 的外部进程驱动方式一致（见 Issue #6 路线 A / R-002）。
+ */
+class BeamReqBuilder
+{
+public:
+    static QJsonObject toRawJson(const BeamFormData &data);
+
+    /**
+     * @brief 写出原始表单 JSON 并调用 req_cli.py 校验生成 req.json
+     * @param rawPath 原始表单 JSON（相对路径按 workDir 解析）
+     * @param reqPath 输出 req.json（相对路径按 workDir 解析；校验失败时不覆盖旧文件）
+     */
+    static BeamReqBuildResult build(const BeamFormData &data, const QString &workDir,
+                                    const QString &rawPath, const QString &reqPath, int timeoutMs = 60000);
+};
+
+#endif // !__BEAM_BRIDGE_REQBUILDER__

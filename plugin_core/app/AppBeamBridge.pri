@@ -6,7 +6,8 @@ HEADERS += \
     $$PWD/CommandLineHandler.h \
     $$PWD/BeamBridgeMainWindow.h \
     $$PWD/BeamSolverDriver.h \
-    $$PWD/BeamRunController.h
+    $$PWD/BeamRunController.h \
+    $$PWD/BeamReqBuilder.h
 
 SOURCES += \
     $$PWD/main.cpp \
@@ -17,4 +18,5 @@ SOURCES += \
     $$PWD/CommandLineHandler.cpp \
     $$PWD/BeamBridgeMainWindow.cpp \
     $$PWD/BeamSolverDriver.cpp \
-    $$PWD/BeamRunController.cpp
+    $$PWD/BeamRunController.cpp \
+    $$PWD/BeamReqBuilder.cpp
