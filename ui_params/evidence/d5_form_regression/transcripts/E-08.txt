@@ -1,0 +1,29 @@
+# E-08 桥型 continuous 连续梁不支持（E_UNSUPPORTED_TYPE）
+exit_code=2
+--- input (raw form JSON) ---
+{
+  "bridge": {
+    "type": "continuous",
+    "L": "20",
+    "b": "0.3",
+    "h": "0.8",
+    "E": "30000000000"
+  },
+  "cases": [
+    {
+      "id": "LC1",
+      "kind": "uniform",
+      "q": "10000"
+    }
+  ],
+  "solver": {
+    "method": "analytic",
+    "n_points": "101"
+  }
+}
+--- stderr ---
+[校验失败] out\d5_form_regression\run\E-08\raw.json 校验未通过（共 1 项问题）：
+  1. [E_UNSUPPORTED_TYPE] bridge.type：连续梁（continuous）为 v1.1 预留，当前版本不支持，请选择简支梁或悬臂梁
+--- stdout ---
+
+pass=True

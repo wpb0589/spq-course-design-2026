@@ -1,0 +1,10 @@
+# D-01 raw JSON 语法错误 → E_INVALID_JSON、退出码 2、无 traceback
+exit_code=2
+--- input (raw form JSON) ---
+{"bridge": {"type": "simply_supported",,}}
+--- stderr ---
+[校验失败] out\d5_form_regression\run\D-01\raw.json 无法解析（共 1 项问题）：
+  1. [E_INVALID_JSON] 全局：文件 out\d5_form_regression\run\D-01\raw.json 不是合法的 JSON：第 1 行第 40 列，Expecting property name enclosed in double quotes
+--- stdout ---
+
+pass=True

@@ -1,0 +1,39 @@
+# E-11 重复工况 id（LC1, LC2, LC1）定位到第 3 条
+exit_code=2
+--- input (raw form JSON) ---
+{
+  "bridge": {
+    "type": "simply_supported",
+    "L": "20",
+    "b": "0.3",
+    "h": "0.8",
+    "E": "30000000000"
+  },
+  "cases": [
+    {
+      "id": "LC1",
+      "kind": "uniform",
+      "q": "100"
+    },
+    {
+      "id": "LC2",
+      "kind": "uniform",
+      "q": "200"
+    },
+    {
+      "id": "LC1",
+      "kind": "uniform",
+      "q": "300"
+    }
+  ],
+  "solver": {
+    "method": "analytic",
+    "n_points": "101"
+  }
+}
+--- stderr ---
+[校验失败] out\d5_form_regression\run\E-11\raw.json 校验未通过（共 1 项问题）：
+  1. [E_INVALID_VALUE] cases[2].id：工况编号 id 重复：LC1（与第 1 个工况相同）
+--- stdout ---
+
+pass=True

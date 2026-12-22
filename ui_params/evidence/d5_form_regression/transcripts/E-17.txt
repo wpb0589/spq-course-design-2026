@@ -1,0 +1,33 @@
+# E-17 一次收集全部问题（L<0、nu=0.6、q<0、n_points=3）
+exit_code=2
+--- input (raw form JSON) ---
+{
+  "bridge": {
+    "type": "simply_supported",
+    "L": "-5",
+    "b": "0.3",
+    "h": "0.8",
+    "E": "30000000000",
+    "nu": "0.6"
+  },
+  "cases": [
+    {
+      "id": "LC1",
+      "kind": "uniform",
+      "q": "-1"
+    }
+  ],
+  "solver": {
+    "method": "analytic",
+    "n_points": "3"
+  }
+}
+--- stderr ---
+[校验失败] out\d5_form_regression\run\E-17\raw.json 校验未通过（共 4 项问题）：
+  1. [E_INVALID_VALUE] bridge.L：跨径 L 必须大于 0（单位 m），当前为 -5
+  2. [E_INVALID_VALUE] bridge.nu：泊松比 nu 必须满足 0 ≤ nu < 0.5，当前为 0.6
+  3. [E_INVALID_VALUE] cases[0].q：均布荷载 q 必须大于 0（N/m），当前为 -1
+  4. [E_INVALID_VALUE] solver.n_points：采样点数 n_points 必须在 5~10001 之间，当前为 3
+--- stdout ---
+
+pass=True

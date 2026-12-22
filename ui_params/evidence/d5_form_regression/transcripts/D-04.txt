@@ -1,0 +1,29 @@
+# D-04 raw 中工况 id 尾部换行（D4-01 回归）仍拒绝
+exit_code=2
+--- input (raw form JSON) ---
+{
+  "bridge": {
+    "type": "simply_supported",
+    "L": "20",
+    "b": "0.3",
+    "h": "0.8",
+    "E": "30000000000"
+  },
+  "cases": [
+    {
+      "id": "LC1\n",
+      "kind": "uniform",
+      "q": "10000"
+    }
+  ],
+  "solver": {
+    "method": "analytic",
+    "n_points": "101"
+  }
+}
+--- stderr ---
+[校验失败] out\d5_form_regression\run\D-04\raw.json 校验未通过（共 1 项问题）：
+  1. [E_INVALID_VALUE] cases[0].id：第 1 个工况的编号 id 只能为 1~16 位字母、数字、下划线或短横线，当前为 “LC1”
+--- stdout ---
+
+pass=True
