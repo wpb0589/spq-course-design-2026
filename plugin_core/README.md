@@ -1,6 +1,6 @@
 # plugin_core/ — 主程序骨架（王鹏博负责）
 
-对应 FastCAE 应用 `AppBeamBridge` 的外壳与集成部分。D1 阶段走通 **读 `req.json` → 调外部进程 → 读 `res.json`** 主流程并支持 `-nogui` 无界面回归；D3 阶段（Issue #6 / R-002）按路线 A 在主窗口内补齐“参数/工况表单 → 校验生成 `req.json` → 求解 → 极值表 + SVG 曲线 + 导出 CSV”的完整闭环，并新增 `-uismoke` 自动化界面冒烟入口。
+对应 FastCAE 应用 `AppBeamBridge` 的外壳与集成部分。D1 阶段走通 **读 `req.json` → 调外部进程 → 读 `res.json`** 主流程并支持 `-nogui` 无界面回归；D3 阶段（Issue #6 / R-002）按路线 A 在主窗口内补齐“参数/工况表单 → 校验生成 `req.json` → 求解 → 极值表 + SVG 曲线 + 导出 CSV”的完整闭环，并新增 `-uismoke` 自动化界面冒烟入口。三样跨模块接口约定（表单字段/约束、`post_export` 输出、`solve.py` 调用与 `-nogui`）汇总见 [`docs/d3_interface_conventions.md`](../docs/d3_interface_conventions.md)。
 
 ## 1. 目录说明
 
