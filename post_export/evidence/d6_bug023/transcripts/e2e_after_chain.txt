@@ -1,0 +1,44 @@
+$ python ui_params/req_cli.py --preset cantilever_tip --out out/d6/req.json
+[OK] 已生成 C:\Temp\wt_e2e\out\d6\req.json
+     桥型：悬臂梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=11；method=analytic
+$ python model_solver/solve.py --in out/d6/req.json --out out/d6/res.json
+(solve rc=0, 静默)
+--- res.json results[0].extrema ---
+{"M_max": 0.0, "M_max_x": 20.0, "M_min": -1000000.0, "M_min_x": 0.0, "V_max": 50000.0, "V_min": 0.0, "w_max": 0.347222222222, "w_max_x": 20.0, "sigma_max": 31249999.999999993, "V_max_x": 0.0, "V_min_x": 20.0}
+$ python post_export/post_export.py --res out/d6/res.json --outdir out/d6/after
+[完成] 工况 LC3：M_max=0.0000e+00 N·m @ x=20.00 m；w_max=3.4722e-01 m @ x=20.00 m；sigma_max=3.1250e+07 Pa @ x=0.00 m
+[输出] 工况 LC3：已生成 6 个文件 -> out\d6\after
+$ python post_export/post_export.py --res out/d6/res.json --outdir out/d6/after_case --case LC3
+[完成] 工况 LC3：M_max=0.0000e+00 N·m @ x=20.00 m；w_max=3.4722e-01 m @ x=20.00 m；sigma_max=3.1250e+07 Pa @ x=0.00 m
+[输出] 工况 LC3：已生成 6 个文件 -> out\d6\after_case
+--- LC3_summary.txt ---
+工况 LC3 结果摘要
+====================================
+来源文件：out\d6\res.json
+梁型：悬臂梁（cantilever），L = 20.00 m，b = 0.30 m，h = 0.80 m
+采样点数：11
+
+极值（按 docs/data_contract.md v1.0，位置单位 m）：
+  M_max     = 0 N·m   @ x = 20.00 m
+  M_min     = -1.000e+06 N·m   @ x = 0.00 m
+  V_max     = 5.000e+04 N     @ x = 0.00 m
+  V_min     = 0 N     @ x = 20.00 m（突变另一侧约定值，README DC-03）
+  w_max     = 3.472e-01 m     @ x = 20.00 m
+  sigma_max = 3.125e+07 Pa    @ x = 0.00 m（采样点）
+
+导出文件：
+  CSV 列：x,M,V,w,sigma
+  - LC3.csv
+  - LC3_M.svg
+  - LC3_V.svg
+  - LC3_w.svg
+  - LC3_sigma.svg
+--- LC3_V.svg 标注/纵轴刻度 ---
+V_max = 5.000e+04 N  @ x = 0.00 m
+V_min = 0 N  @ x = 20.00 m（突变另一侧约定值，README DC-03）
+0 1.00e+4 2.00e+4 3.00e+4 4.00e+4 5.00e+4 
+--- LC3.csv sha256 与旧 post 对比 ---
+741337b969937b3bab4f8b6ffd9a2c8b9da1445accdd7d5f5326719931eb38d9 *out/d6/after/LC3.csv
+741337b969937b3bab4f8b6ffd9a2c8b9da1445accdd7d5f5326719931eb38d9 *out/d6/after_case/LC3.csv
+741337b969937b3bab4f8b6ffd9a2c8b9da1445accdd7d5f5326719931eb38d9 */c/Temp/wt_main_pe/out/d6/before/LC3.csv
+741337b969937b3bab4f8b6ffd9a2c8b9da1445accdd7d5f5326719931eb38d9 */c/Temp/wt_main_pe/out/d6/before_chain/LC3.csv

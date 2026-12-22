@@ -396,15 +396,16 @@ def compute_extrema(nodes: list[float], u: list[float], elems: list[tuple], W: f
 
     M_max, M_max_x = _pick_extreme(M_cands, True)
     M_min, M_min_x = _pick_extreme(M_cands, False)
-    V_max, _ = _pick_extreme(V_cands, True)
-    V_min, _ = _pick_extreme(V_cands, False)
+    V_max, V_max_x = _pick_extreme(V_cands, True)
+    V_min, V_min_x = _pick_extreme(V_cands, False)
     w_max, w_max_x = _pick_extreme(w_cands, True)
     sigma_max = max(abs(M_max), abs(M_min)) / W
 
     return {
         "M_max": M_max, "M_max_x": M_max_x,
         "M_min": M_min, "M_min_x": M_min_x,
-        "V_max": V_max, "V_min": V_min,
+        "V_max": V_max, "V_max_x": V_max_x,
+        "V_min": V_min, "V_min_x": V_min_x,
         "w_max": w_max, "w_max_x": w_max_x,
         "sigma_max": sigma_max,
     }

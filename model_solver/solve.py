@@ -19,6 +19,7 @@ w 向下为正；M 下缘受拉为正；V = dM/dx；sigma = M/W，W = b*h^2/6。
 from __future__ import annotations
 
 import argparse
+import errno
 import json
 import math
 import os
@@ -56,6 +57,48 @@ class CaseError(Exception):
         super().__init__(message)
         self.code = code
         self.message = message
+
+
+def _errno_reason_cn(exc: OSError) -> str:
+    """把 OSError 的 errno 映射为中文可读原因（保留 errno 数值信息）。"""
+    hints = {
+        errno.ENOENT: "文件或目录不存在",
+        errno.EACCES: "没有访问权限",
+        errno.EPERM: "操作不被允许",
+        errno.ENOSPC: "磁盘空间不足",
+        errno.EROFS: "目标位于只读文件系统",
+        errno.EISDIR: "路径指向的是目录而不是文件",
+        errno.ENOTDIR: "路径中的某一部分不是目录",
+        errno.EEXIST: "目标已存在",
+        errno.EMFILE: "进程打开的文件过多",
+    }
+    reason = hints.get(exc.errno, "系统读写失败")
+    if exc.errno is None:
+        return reason
+    return f"{reason}，errno={exc.errno}"
+
+
+def _read_error_message(path: str, exc: OSError) -> str:
+    """请求文件读取失败（OSError）的中文可读说明，保留 errno 信息。"""
+    code = exc.errno if exc.errno is not None else "未知"
+    if os.path.isdir(path) or isinstance(exc, IsADirectoryError) or exc.errno == errno.EISDIR:
+        reason = f"路径指向的是文件夹而不是文件，errno={code}"
+    else:
+        reason = _errno_reason_cn(exc)
+    return f"无法读取请求文件：{path}（{reason}）。请确认文件存在、为有效 JSON 且具备读取权限"
+
+
+def _write_error_message(path: str, exc: OSError) -> str:
+    """结果/附属文件写出失败（OSError）的中文可读说明，保留 errno 信息。"""
+    if isinstance(exc, FileNotFoundError) or exc.errno == errno.ENOENT:
+        reason = f"目标目录不存在或无法访问，请先创建输出目录后重试（errno={exc.errno or errno.ENOENT}）"
+    elif isinstance(exc, IsADirectoryError) or exc.errno == errno.EISDIR:
+        reason = f"目标路径是一个文件夹，请指定具体文件名（errno={exc.errno or errno.EISDIR}）"
+    elif isinstance(exc, PermissionError) or exc.errno in (errno.EACCES, errno.EPERM):
+        reason = f"没有写入权限或文件被占用，请检查目录权限后重试（errno={exc.errno}）"
+    else:
+        reason = f"{_errno_reason_cn(exc)}，请检查输出路径与磁盘状态"
+    return f"无法写出结果文件 {path}：{reason}"
 
 
 def _num(value) -> bool:
@@ -183,7 +226,8 @@ def _extrema_simply_uniform(L, q, EI, W):
     return {
         "M_max": M_max, "M_max_x": L / 2.0,
         "M_min": 0.0, "M_min_x": 0.0,
-        "V_max": q * L / 2.0, "V_min": -q * L / 2.0,
+        "V_max": q * L / 2.0, "V_max_x": 0.0,
+        "V_min": -q * L / 2.0, "V_min_x": L,
         "w_max": w_max, "w_max_x": L / 2.0,
         "sigma_max": abs(M_max) / W,
     }
@@ -205,7 +249,8 @@ def _solve_simply_point(L, P, a, EI, W, x):
         zeros = [0.0 for _ in x]
         ext = {
             "M_max": 0.0, "M_max_x": 0.0, "M_min": 0.0, "M_min_x": 0.0,
-            "V_max": 0.0, "V_min": 0.0, "w_max": 0.0, "w_max_x": 0.0, "sigma_max": 0.0,
+            "V_max": 0.0, "V_max_x": 0.0, "V_min": 0.0, "V_min_x": 0.0,
+            "w_max": 0.0, "w_max_x": 0.0, "sigma_max": 0.0,
         }
         return zeros[:], zeros[:], zeros[:], zeros[:], ext
 
@@ -243,7 +288,8 @@ def _solve_simply_point(L, P, a, EI, W, x):
     ext = {
         "M_max": M_max, "M_max_x": a,
         "M_min": 0.0, "M_min_x": 0.0 if a > 0 else a,
-        "V_max": R1, "V_min": -R2,
+        "V_max": R1, "V_max_x": 0.0,
+        "V_min": -R2, "V_min_x": a,
         "w_max": w_max, "w_max_x": xw,
         "sigma_max": abs(M_max) / W,
     }
@@ -257,7 +303,8 @@ def _solve_cantilever_point(L, P, a, EI, W, x):
         zeros = [0.0 for _ in x]
         ext = {
             "M_max": 0.0, "M_max_x": 0.0, "M_min": 0.0, "M_min_x": 0.0,
-            "V_max": 0.0, "V_min": 0.0, "w_max": 0.0, "w_max_x": 0.0, "sigma_max": 0.0,
+            "V_max": 0.0, "V_max_x": 0.0, "V_min": 0.0, "V_min_x": 0.0,
+            "w_max": 0.0, "w_max_x": 0.0, "sigma_max": 0.0,
         }
         return zeros[:], zeros[:], zeros[:], zeros[:], ext
     M, V, w, sigma = [], [], [], []
@@ -277,7 +324,8 @@ def _solve_cantilever_point(L, P, a, EI, W, x):
     ext = {
         "M_max": 0.0, "M_max_x": a if a >= 0 else 0.0,
         "M_min": -P * a, "M_min_x": 0.0,
-        "V_max": P, "V_min": 0.0,
+        "V_max": P, "V_max_x": 0.0,
+        "V_min": 0.0, "V_min_x": a,
         "w_max": P * a * a * (3.0 * L - a) / (6.0 * EI), "w_max_x": L,
         "sigma_max": P * a / W,
     }
@@ -293,7 +341,8 @@ def _solve_cantilever_uniform(L, q, EI, W, x):
     ext = {
         "M_max": 0.0, "M_max_x": L,
         "M_min": M_min, "M_min_x": 0.0,
-        "V_max": q * L, "V_min": 0.0,
+        "V_max": q * L, "V_max_x": 0.0,
+        "V_min": 0.0, "V_min_x": L,
         "w_max": q * L ** 4 / (8.0 * EI), "w_max_x": L,
         "sigma_max": abs(M_min) / W,
     }
@@ -368,6 +417,28 @@ def _solve_fem_case(bridge: dict, c: dict, x: list[float], opts: dict, t0: float
     return fem, meta
 
 
+def _extrema_for_output(ext: dict, V: list[float]) -> dict:
+    """组装输出的 extrema 字典（数值统一保留 12 位小数）。
+
+    - 契约定义的 9 个字段始终输出；
+    - 当 V 极值只出现在集中力/端部突变的另一侧、采样序列（按左极限取值）无法体现该极值时，
+      额外输出可选扩展字段 `V_max_x` / `V_min_x`（精确位置，向后兼容，只增不改）；
+      典型即悬臂梁自由端集中力：V 序列恒为 P（左极限），而 V_min=0 位于自由端外侧 x=L，
+      此时给出 V_max_x=0、V_min_x=L，供后处理摘要/标注定位，不再把 0 错标到 x=0 采样点。
+    - 其余工况（含 `fixtures/res_*.json` 对应的简支均布、跨中集中力）不额外输出字段，
+      既有 fixtures 与测试基线逐字段保持不变。
+    """
+    out = {k: round(v, 12) for k, v in ext.items() if k not in ("V_max_x", "V_min_x")}
+    v_max, v_min = ext["V_max"], ext["V_min"]
+    seq_max = max(V) if V else 0.0
+    seq_min = min(V) if V else 0.0
+    tol = 1e-9 * max(1.0, abs(v_max), abs(v_min))
+    if abs(seq_max - v_max) > tol or abs(seq_min - v_min) > tol:
+        out["V_max_x"] = round(ext.get("V_max_x", 0.0), 12)
+        out["V_min_x"] = round(ext.get("V_min_x", 0.0), 12)
+    return out
+
+
 def _result_payload(case_id: str, x, M, V, w, sigma, ext: dict, meta: dict) -> dict:
     return {
         "case_id": case_id,
@@ -377,7 +448,7 @@ def _result_payload(case_id: str, x, M, V, w, sigma, ext: dict, meta: dict) -> d
         "V": [round(v, 12) for v in V],
         "w": [round(v, 12) for v in w],
         "sigma": [round(v, 12) for v in sigma],
-        "extrema": {k: round(v, 12) for k, v in ext.items()},
+        "extrema": _extrema_for_output(ext, V),
         "meta": meta,
     }
 
@@ -447,7 +518,7 @@ def run(in_path: str, out_path: str, vtk_path: str | None) -> int:
         except json.JSONDecodeError as exc:
             return _write_input_error(out_path, "E_INVALID_JSON", f"无法解析 JSON: {exc}")
         except OSError as exc:
-            return _write_input_error(out_path, "E_INVALID_JSON", f"无法读取请求文件: {exc}")
+            return _write_input_error(out_path, "E_INVALID_JSON", _read_error_message(in_path, exc))
         try:
             bridge, cases, opts = validate_request(raw)
         except RequestError as exc:
@@ -488,6 +559,10 @@ def run(in_path: str, out_path: str, vtk_path: str | None) -> int:
                 write_legacy_vtk(vtk_path, first_ok)
 
         return EXIT_OK if all_ok else EXIT_INPUT_ERROR
+    except OSError as exc:  # noqa: BLE001 - 写出/读写失败（如输出目录不存在），中文可读提示 + 退出码 3
+        fail_path = exc.filename if isinstance(exc.filename, str) and exc.filename else out_path
+        print(f"[solve.py] 运行异常: {_write_error_message(fail_path, exc)}", file=sys.stderr)
+        return EXIT_RUNTIME_ERROR
     except Exception as exc:  # noqa: BLE001 - 顶层兜底，保证异常可见
         print(f"[solve.py] 运行异常: {exc}", file=sys.stderr)
         return EXIT_RUNTIME_ERROR

@@ -13,6 +13,7 @@
 | `verify_driver_call.py` | D3 外部进程调用验收（与 `AppBeamBridge -nogui` 同构）：fixtures、`beam_fem`、V-003 与异常路径退出码/错误码，可导出 JSON 报告 |
 | `verify_regression.py` | D4 交叉评审整改回归（RG-01~RG-05）：README 误差上界与验证报告一致、支座容差口径统一、`id` ASCII 限定、`meta`/`solver` 类型校验 |
 | `verify_d5_numeric.py` | D5 数值正确性验证矩阵：`verification_report.json` 可复现、V-001~V-003（analytic/beam_fem 对闭式解与数组一致性）、`n_points` 5~10001 扫描、集中力位置边界 33 处与非法边界，输出 JSON 报告 |
+| `test_bug023_cantilever_tip.py` | BUG-023（#86）回归单测：悬臂自由端集中力 `cantilever_tip` 的 `V_min` 取值（DC-03）与位置 `V_min_x`、analytic/beam_fem 一致性、非触发工况 fixtures 不变 |
 | `verification_report.json` | `verify_convergence.py` 生成的 V-001~V-003 验证报告样例（供测试报告/汇报引用，可重新生成） |
 
 ## 2. 运行环境与依赖
@@ -30,6 +31,8 @@ python model_solver/solve.py --in req.json --out out/res.json --vtk out/res.vtu
 
 - 退出码：`0` 全部成功；`2` 输入校验失败 / 存在失败工况（失败的工况 `ok=false`，其余工况继续计算）；`3` 运行或写出异常。
 - 错误码保持不变：`E_INVALID_JSON`、`E_MISSING_FIELD`、`E_INVALID_VALUE`、`E_INVALID_LOAD_X`、`E_UNSUPPORTED_TYPE`、`E_SOLVER_ERROR`。
+  - 请求文件顶层非对象（`[]`、`"x"`、`5` 等）同样归 `E_INVALID_JSON`（消息“请求文件顶层必须是 JSON 对象”，顶层 `ok=false`、`results=[]`、退出码 2；与 `ui_params --check` 同码同消息口径，见 D5 观察项 O-MS-02）。
+- 异常提示均为中文可读说明（保留 `errno` 数值信息）：输出目录不存在时退出码 3，stderr 形如 `[solve.py] 运行异常: 无法写出结果文件 <路径>：目标目录不存在或无法访问，请先创建输出目录后重试（errno=2）`（D5 观察项 O-01 整改）；请求文件无法读取时顶层 `E_INVALID_JSON` 的中文说明同样不暴露 Python 英文异常。
 - `solver.n_points` 支持 `5 ~ 10001`（在 `[0, L]` 上等距采样，含两端点）。
 - 求解方法由 `req.json` 的 `solver.method` 选择：
 
@@ -186,15 +189,15 @@ python model_solver/verify_driver_call.py --out out/d3_driver_check.json
 | 编号 | 场景 | 期望与实测 |
 |---|---|---|
 | DC-01/02 | `fixtures` 简支均布、跨中集中力（`analytic` 缺省） | 退出码 0；与 `fixtures/res_*.json` 逐字段一致（忽略 `elapsed_ms`） |
-| DC-03 | 悬臂梁端部集中力 V-003（`analytic`） | 退出码 0；`M_min=-PL=-1.0e6`、`w_max=PL³/(3EI)=0.347222 m`、`sigma_max=PL/W=31.25 MPa`、`V_max=P`、`V_min=0` |
+| DC-03 | 悬臂梁端部集中力 V-003（`analytic`） | 退出码 0；`M_min=-PL=-1.0e6`、`w_max=PL³/(3EI)=0.347222 m`、`sigma_max=PL/W=31.25 MPa`、`V_max=P`、`V_min=0`；`V` 序列恒 `P`（集中力作用点取左极限），`V_min=0` 位于自由端外侧突变另一侧，`extrema` 附 `V_max_x=0`、`V_min_x=L`（BUG-023 整改，取值按本节不变） |
 | DC-04/05 | `beam_fem` 简支均布 / 跨中集中力 | 退出码 0；`meta.solver=beam-fem-eb2-v1`；`rel_err_w` 分别 1.90e-7、3.31e-12，`rel_err_M_max`、`rel_err_sigma_max` ≤ 3.4e-12 |
-| DC-06 | `beam_fem` 悬臂端部集中力 V-003 | 退出码 0；`rel_err_w=2.35e-11`、`rel_err_sigma_max=2.95e-11`、极值相对偏差 ≤ 3.0e-11 |
+| DC-06 | `beam_fem` 悬臂端部集中力 V-003 | 退出码 0；`rel_err_w=2.35e-11`、`rel_err_sigma_max=2.95e-11`、M/w/σ 极值相对偏差 ≤ 3.0e-11、`rel_err_V_extrema=4.545e-11`（V 极值上界 ≤ 6e-11，与 §5 表 V-003 行一致；O-MS-03 对齐） |
 | DC-07 | 目录 / 文件名含空格与中文 | 退出码 0，正常写出 `res.json` |
 | DC-08 | 坏 JSON | 退出码 2，顶层 `ok=false`、`error.code=E_INVALID_JSON`、`results=[]` |
 | DC-09 | `bridge.type=continuous` | 退出码 2，`E_UNSUPPORTED_TYPE` |
 | DC-10 | 部分工况失败（LC2 `x=25 > L`） | 退出码 2，LC1 仍成功保留，LC2 为 `E_INVALID_LOAD_X` |
 | DC-11 | 请求文件缺失（直接调 `solve.py`） | 退出码 2，顶层 `E_INVALID_JSON`（中文说明“无法读取请求文件”） |
-| DC-12 | 输出目录不存在 | 退出码 3，stderr 输出 `[solve.py] 运行异常: ...`，不产生半成品 `res.json` |
+| DC-12 | 输出目录不存在 | 退出码 3，stderr 输出中文可读提示 `[solve.py] 运行异常: 无法写出结果文件 <路径>：目标目录不存在或无法访问，请先创建输出目录后重试（errno=2）`，不产生半成品 `res.json` |
 
 ### 6.1 真实 `AppBeamBridge.exe -nogui` 实跑结果（2026-12-22，18/18 通过）
 
@@ -230,6 +233,7 @@ python model_solver/verify_convergence.py
 python model_solver/verify_driver_call.py --out out/d3_driver_check.json
 python model_solver/verify_regression.py --out out/d4_solver_regression.json
 python model_solver/verify_d5_numeric.py --out out/d5_numeric_report.json
+python model_solver/test_bug023_cantilever_tip.py -v
 ```
 
 `beam_fem` 请求示例：
@@ -274,3 +278,29 @@ python model_solver/verify_d5_numeric.py --out out/d5_numeric_report.json
   按“自身极小参考值”归一的相对误差会被放大（如悬臂 `w` 的 `4.6e-3`），故边界判据改用同量纲
   特征量归一的混合容差，并同时记录 `meta.error` 不得出现 100%；
 - 上述为 2026-12-22 D5 集中测试数值专项的求解器侧证据，`out/d5_numeric_report.json` 为本机输出（不入库，可按命令重生成）。
+
+## 10. BUG-023（#86）整改：悬臂自由端集中力 V_min 与位置一致（2026-12-23）
+
+**口径确认**（遵循 `docs/data_contract.md` v1.0 与本文 DC-03，不改动既有取值）：
+
+- 集中力作用点处 `V` 取**左极限** ⇒ 悬臂自由端集中力（`cantilever_tip`，`P` 作用于 `x=L`）的 `V` 序列 11 点恒为 `P=50000 N`（`V(L)=P` 为左极限，正确）；
+- `extrema` 同时计入集中力/支反力**两侧突变** ⇒ `V_max = P`、`V_min = 0`（README DC-03 取值不变；`V_min=0` 位于自由端外侧 `x=L` 的突变另一侧，不是 `x=0` 采样点）；
+- 问题根因：采样序列按左极限取值，`V_min=0` 不出现在序列中，`post_export` 摘要/SVG 用采样点 `x[argmin(V)]` 定位，把 `0` 错标到 `x=0.00 m`，与 `V[0]=50000` 矛盾。
+
+**整改（仅 `model_solver/`，向后兼容只增字段）**：
+
+- `solve.py`（解析基线）与 `beam_fem.py`（FEM）在内部极值中统一定义 `V_max_x`、`V_min_x`（精确位置，`V` 多处取值取最靠左位置）；
+- 输出时仅当「采样序列无法体现该 V 极值」（序列极值与 `extrema.V_max/V_min` 相差超过 `1e-9` 相对容差）才在 `extrema` 中附加可选字段 `V_max_x` / `V_min_x`：
+  | 工况 | 触发 | `V_max_x` | `V_min_x` | 说明 |
+  |---|---|---:|---:|---|
+  | 悬臂自由端集中力 `cantilever_tip`（`analytic`/`beam_fem`） | 是 | `0.0` | `L`（20.0） | `V_min=0` 只在自由端外侧突变另一侧，位置标到 `x=L` |
+  | 其余工况（简支均布/跨中、悬臂均布、悬臂偏心集中力、支座零内力等） | 否 | 不输出 | 不输出 | 序列可体现 V 极值，输出与既有 fixtures 逐字段一致 |
+- `post_export` 已读取可选 `V_max_x`/`V_min_x`（`post_export/results.py`）：修复后 `LC3_summary.txt` 为 `V_min = 0 N @ x = 20.00 m`，`LC3_V.svg` 标注 `V_min = 0 N @ x = 20.00 m`，不再出现 `x = 0.00 m` 的自相矛盾（`（采样点）` 字样与 V 图纵轴范围属 `post_export` 侧展示文案，由协同人王嘉程同步）；
+- 回归单测：`python model_solver/test_bug023_cantilever_tip.py -v`（覆盖 `analytic`/`beam_fem` 的 `V_min`、`V_min_x`、`V` 序列左极限、非触发工况 fixtures 不变）；
+- 影响范围：`res.json` 仅 `cantilever_tip` 类工况的 `extrema` 新增 2 个可选字段；`V` 数组、`M/w/sigma`、`meta.error/convergence`、既有 fixtures 与 `verification_report.json` 的误差数值均不变（报告因 V-003 的 `fem_extrema` 含新增位置字段已同步重生成，仍可逐字节复现）。
+
+**同批观察项闭环**：
+
+- O-01：输出目录不存在/无法写出时退出码 3，stderr 改为中文可读提示（保留 `errno` 数值，不再暴露 `[Errno 2] No such file...` 英文异常）；请求文件读取失败的中文提示同步整改；
+- O-MS-02：本文 §3 已补「请求文件顶层非对象（`[]`/`"x"`/`5`）同样归 `E_INVALID_JSON`」；
+- O-MS-03：本文 §6 DC-06 已与 §5 表对齐（M/w/σ 极值 ≤ 3.0e-11，`rel_err_V_extrema` 实测 4.545e-11 ≤ 6e-11）。

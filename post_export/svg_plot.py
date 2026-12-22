@@ -141,9 +141,13 @@ def _series_for(case: CaseData, field: str) -> List[float]:
     return getattr(case, field)
 
 
-def _annotations_for(case: CaseData, field: str, unit: str) -> List[Tuple[float, float, str]]:
-    """返回 (x, y, 标注文字) 列表；同一字段只标注有意义的极值。"""
-    annotations: List[Tuple[float, float, str]] = []
+def _annotations_for(case: CaseData, field: str, unit: str) -> List[Tuple[Optional[float], float, str]]:
+    """返回 (x, y, 标注文字) 列表；同一字段只标注有意义的极值。
+
+    x 为 None 表示该极值是“突变另一侧约定值”且 res.extrema 未给出位置（旧 res.json），
+    此时不画极值点/引线（避免误标到采样点 x[argmin(V)]），只在图内给出约定口径说明。
+    """
+    annotations: List[Tuple[Optional[float], float, str]] = []
     if field == "M":
         annotations.append(
             (
@@ -162,21 +166,30 @@ def _annotations_for(case: CaseData, field: str, unit: str) -> List[Tuple[float,
                 )
             )
     elif field == "V":
-        annotations.append(
-            (
-                case.V_max_x,
-                case.V_max,
-                "V_max = {} {}  @ x = {:.2f} m".format(fmt_sci(case.V_max), unit, case.V_max_x),
-            )
-        )
-        if abs(case.V_min - case.V_max) > 1e-9 * max(1.0, abs(case.V_max)):
-            annotations.append(
-                (
-                    case.V_min_x,
-                    case.V_min,
-                    "V_min = {} {}  @ x = {:.2f} m".format(fmt_sci(case.V_min), unit, case.V_min_x),
-                )
-            )
+        # BUG-023：V 极值位置优先用 res.extrema 的可选字段 V_max_x/V_min_x（model_solver D6 起给出）；
+        # 若极值只存在于突变另一侧（如悬臂自由端集中力 V_min=0，采样序列按左极限全为 +P），
+        # 标注注明“突变另一侧约定值，README DC-03”，不再借用采样点位置。
+        for which, value, x_val, in_samples, from_res in (
+            ("max", case.V_max, case.V_max_x, case.V_max_in_samples, case.V_max_x_from_res),
+            ("min", case.V_min, case.V_min_x, case.V_min_in_samples, case.V_min_x_from_res),
+        ):
+            if which == "min" and abs(case.V_min - case.V_max) <= 1e-9 * max(1.0, abs(case.V_max)):
+                continue
+            label = "V_{} = {} {}".format(which, fmt_sci(value), unit)
+            if in_samples:
+                annotations.append((x_val, value, "{}  @ x = {:.2f} m".format(label, x_val)))
+            elif from_res:
+                annotations.append((
+                    x_val,
+                    value,
+                    "{}  @ x = {:.2f} m（突变另一侧约定值，README DC-03）".format(label, x_val),
+                ))
+            else:
+                annotations.append((
+                    None,
+                    value,
+                    "{}（突变另一侧约定值，README DC-03；位置未提供）".format(label),
+                ))
     elif field == "w":
         annotations.append(
             (
@@ -219,11 +232,21 @@ def _render_svg(case: CaseData, field: str, bridge: Optional[Dict[str, Any]]) ->
     unit = config["unit"]
     xs = case.x
     ys = _series_for(case, field)
+    annotations = _annotations_for(case, field, unit)
 
     x_min, x_max = min(xs), max(xs)
     if x_max <= x_min:
         x_max = x_min + 1.0
     y_min_raw, y_max_raw = min(ys), max(ys)
+    # BUG-023：extrema 给出、但采样序列无法体现的极值（如悬臂自由端集中力 V_min=0 位于突变另一侧）
+    # 也纳入纵轴范围，使极值标点落在真实数值位置而不是被钳制到图框边缘；
+    # 极值本就在采样值域内的工况（fixtures 等）纵轴范围保持不变。
+    scale_ref = max(1.0, abs(y_max_raw), abs(y_min_raw))
+    for _xv, yv, _text in annotations:
+        if yv < y_min_raw - 1e-9 * scale_ref:
+            y_min_raw = yv
+        elif yv > y_max_raw + 1e-9 * scale_ref:
+            y_max_raw = yv
     y_span = y_max_raw - y_min_raw
     if y_span <= 1e-12 * max(1.0, abs(y_max_raw), abs(y_min_raw)):
         pad = max(abs(y_max_raw) * 0.1, 1.0 if field in ("M", "V", "sigma") else 0.001)
@@ -327,7 +350,23 @@ def _render_svg(case: CaseData, field: str, bridge: Optional[Dict[str, Any]]) ->
     def point_in_plot(xv: float, yv: float) -> Tuple[float, float]:
         return map_x(xv), map_y(yv)
 
-    for xv, yv, text in _annotations_for(case, field, unit):
+    for xv, yv, text in annotations:
+        if xv is None:
+            # 约定口径极值且旧 res.json 未给出位置：不画极值点/引线，图内左下角给出说明
+            font_size = 12.5
+            box_w = _text_width(text, font_size) + 24
+            box_h = 30
+            bx = MARGIN_LEFT + 8
+            by = MARGIN_TOP + PLOT_H - box_h - 8
+            add('<g filter="url(#shadow)">')
+            add('<rect x="{:.2f}" y="{:.2f}" width="{:.2f}" height="{}" rx="7" fill="#ffffff" stroke="{}" stroke-width="1.5"/>'.format(
+                bx, by, box_w, box_h, color
+            ))
+            add("</g>")
+            add('<text x="{:.2f}" y="{:.2f}" font-size="{}" font-weight="700" fill="{}">{}</text>'.format(
+                bx + 12, by + 20, font_size, color, escape(text)
+            ))
+            continue
         # 若标注位置超出当前采样范围（理论上不会），则用最近采样点兜底
         px, py = point_in_plot(xv, yv)
         px = min(max(px, MARGIN_LEFT + 4), MARGIN_LEFT + PLOT_W - 4)

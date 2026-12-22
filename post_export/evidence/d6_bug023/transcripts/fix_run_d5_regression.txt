@@ -1,0 +1,29 @@
+$ python post_export/evidence/d5_regression/run_d5_regression.py
+run_error_cases: cases=6 passed=6 rc=0 -> OK
+quick start: solve rc=0 post rc=0
+--- error cases (direct) ---
+  E-01  rc=2 created=False files=0 | [错误] 结果文件不存在：post_export\testcases\not_exists_res.json。请确认求解已完成，或检查结果文件路径是否正确。（E_FILE_NO
+  E-02  rc=2 created=False files=0 | [错误] 结果文件 JSON 格式损坏，无法解析：post_export\testcases\bad_json.json（第 8 行第 1 列：Expecting value）
+  E-03a rc=2 created=False files=0 | [错误] 结果文件标记求解失败（ok=false，错误码 E_INVALID_VALUE：工况 LC2 的跨中集中力位置 x=25.0 超出梁长范围 [0, 20.0]）。请根
+  E-03b rc=2 created=False files=0 | [警告] 工况 LC1 数组长度不一致（x=11，M=10，V=11，w=11，sigma=11），无法绘图或导出 CSV，已跳过。
+  E-03c rc=2 created=True files=6 | [完成] 工况 LC1：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=5.4253e-02 m @ x=10.00 m；sigma_max=1.
+  E-04  rc=2 created=False files=0 | [警告] 工况 LC1 缺少字段：sigma，无法绘图或导出 CSV，已跳过。
+==== checks: 93/93 passed ====
+  suite                              1/1
+  快速开始                               2/2
+  主窗口同链路/preset_simple_uniform       1/1
+  preset_simple_uniform              9/9
+  主窗口同链路/preset_simple_midpoint      1/1
+  preset_simple_midpoint             9/9
+  主窗口同链路/preset_cantilever_tip       1/1
+  preset_cantilever_tip              9/9
+  主窗口同链路/preset_cantilever_uniform   1/1
+  preset_cantilever_uniform          9/9
+  主窗口同链路/preset_combo                1/1
+  preset_combo                       24/24
+  主窗口同链路/form_spec                   1/1
+  form_spec                          15/15
+  非法输入                               3/3
+  异常用例                               6/6
+  [FINDING] OBS-01 preset_cantilever_tip LC3 V_min extrema=0.0 array=50000.0
+saved results

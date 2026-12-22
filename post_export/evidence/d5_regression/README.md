@@ -1,5 +1,7 @@
 # post_export D5 回归复核证据（后处理套件 / 异常演示 / 主窗口同链路结果展示与 CSV 导出）
 
+> 本目录为 **D5 时点（main @ 448e079）历史快照**，不改写原有数据：当时 `post_export` 为 38 项；D6 BUG-023（#86）整改后为 **42 项**（`post_export/tests` 42/42；`d5_regression` 复跑仍 93/93），观察项 OBS-01 已升级为 BUG-023 并完成整改（见 `post_export/evidence/d6_bug023/`）。
+
 - 日期：2026-12-22（D5）
 - 基线：`main @ 448e079`（含 PR #70 后的 D5 主线；`v1.0` annotated tag 指向 `3eaffff`）
 - 本机环境：Windows，Python 3.13.14（仅标准库）；**本机无 Qt 5.14.2 / FastCAE 构建树 / `AppBeamBridge.exe`**，未启动主窗口 GUI、未重跑 `-uismoke`；主窗口侧按其源码同一调用链核对（`req_cli.py --preset/--spec` → `solve.py` → `post_export.py [--case]` + `id→name` 显示名口径），与 `evidence/d3_r003/`、`evidence/d4_regression/` 口径一致
@@ -78,7 +80,7 @@
 
 | 编号 | 现象 | 复现 | 说明 |
 |---|---|---|---|
-| OBS-01 | 悬臂自由端集中力（`a=L`，预设 `cantilever_tip` / `combo` 的 LC3）：`res.json` 的 `extrema.V_min = 0.0`，但 `V` 数组全段（含 x=L）为左极限 `+P=50000`，数组最小值为 50000 | `python ui_params/req_cli.py --preset cantilever_tip --out out/x/req.json && python model_solver/solve.py --in out/x/req.json --out out/x/res.json` | 契约规定集中力处取左极限、极值“含突变两侧”：求解器把自由端右侧（梁外）的 0 计入 `V_min`，而采样数组在 x=L 仍取左极限。影响：主窗口极值表/摘要显示 `V_min = 0` 与 V 曲线（恒 +50 kN）不一致。V-001/V-002 与 `cantilever_uniform` 无此现象。属 `model_solver` 口径细节，待负责人（黄训涛/杨喆）确认是数组取值还是 `V_min` 约定；本轮未改代码 |
+| OBS-01 | 悬臂自由端集中力（`a=L`，预设 `cantilever_tip` / `combo` 的 LC3）：`res.json` 的 `extrema.V_min = 0.0`，但 `V` 数组全段（含 x=L）为左极限 `+P=50000`，数组最小值为 50000 | `python ui_params/req_cli.py --preset cantilever_tip --out out/x/req.json && python model_solver/solve.py --in out/x/req.json --out out/x/res.json` | 契约规定集中力处取左极限、极值“含突变两侧”：求解器把自由端右侧（梁外）的 0 计入 `V_min`，而采样数组在 x=L 仍取左极限。影响：主窗口极值表/摘要显示 `V_min = 0` 与 V 曲线（恒 +50 kN）不一致。V-001/V-002 与 `cantilever_uniform` 无此现象。属 `model_solver` 口径细节，待负责人（黄训涛/杨喆）确认是数组取值还是 `V_min` 约定；本轮未改代码 **D6 更新：已登记 BUG-023（#86）并整改（取值不变 `V_min=0`；摘要/SVG 位置改 `x=20.00 m（突变另一侧约定值，README DC-03）`；证据 `post_export/evidence/d6_bug023/`），待组长复验关闭。** |
 
 ## 6. 目录与文件
 
