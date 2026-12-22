@@ -1,0 +1,5 @@
+$ python post_export/post_export.py --res out/d6_delivery/chains/combo/res.json --outdir out/d6_delivery/chains/combo/single_LC4 --case LC4
+[exit code] 0
+----- stdout -----
+[完成] 工况 LC4：M_max=2.5000e+05 N·m @ x=10.00 m；w_max=2.7127e-02 m @ x=10.00 m；sigma_max=7.8125e+06 Pa @ x=10.00 m
+[输出] 工况 LC4：已生成 6 个文件 -> out\d6_delivery\chains\combo\single_LC4

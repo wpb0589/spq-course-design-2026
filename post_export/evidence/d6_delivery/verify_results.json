@@ -1,0 +1,1072 @@
+{
+  "module": "post_export",
+  "task": "D6 交付状态核验（结果展示 / CSV 导出 / 异常提示 / 套件 / BUG-023 复验）",
+  "baseline_head": "1cead8b",
+  "main_baseline": "5376f01",
+  "tag_v2_0": "8311882",
+  "git_describe": "v2.0-4-g1cead8b",
+  "python": "3.13.14",
+  "repeatability": "连续两次运行均 115/115 通过（os.makedirs(TR, exist_ok=True)）",
+  "suite_summary": {
+    "post_export": {
+      "ran": 42,
+      "expect": 42,
+      "rc": 0,
+      "ok": true
+    },
+    "tests": {
+      "ran": 61,
+      "expect": 61,
+      "rc": 0,
+      "ok": true
+    },
+    "ui_params": {
+      "ran": 72,
+      "expect": 72,
+      "rc": 0,
+      "ok": true
+    }
+  },
+  "checks_passed": 115,
+  "checks_total": 115,
+  "fails": [],
+  "chains": [
+    {
+      "tag": "simple_uniform",
+      "req_args": [
+        "--preset",
+        "simple_uniform"
+      ],
+      "rc": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "id": "LC1",
+          "n": 11,
+          "extrema": {
+            "M_max": 500000.0,
+            "M_max_x": 10.0,
+            "M_min": 0.0,
+            "M_min_x": 0.0,
+            "V_max": 100000.0,
+            "V_min": -100000.0,
+            "w_max": 0.054253472222,
+            "w_max_x": 10.0,
+            "sigma_max": 15624999.999999996
+          },
+          "display": "全跨均布"
+        }
+      ],
+      "case_map": {
+        "LC1": "全跨均布"
+      }
+    },
+    {
+      "tag": "simple_midpoint",
+      "req_args": [
+        "--preset",
+        "simple_midpoint"
+      ],
+      "rc": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "id": "LC2",
+          "n": 11,
+          "extrema": {
+            "M_max": 500000.0,
+            "M_max_x": 10.0,
+            "M_min": 0.0,
+            "M_min_x": 0.0,
+            "V_max": 50000.0,
+            "V_min": -50000.0,
+            "w_max": 0.043402777778,
+            "w_max_x": 10.0,
+            "sigma_max": 15624999.999999996
+          },
+          "display": "跨中集中力"
+        }
+      ],
+      "case_map": {
+        "LC2": "跨中集中力"
+      }
+    },
+    {
+      "tag": "cantilever_tip",
+      "req_args": [
+        "--preset",
+        "cantilever_tip"
+      ],
+      "rc": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "id": "LC3",
+          "n": 11,
+          "extrema": {
+            "M_max": 0.0,
+            "M_max_x": 20.0,
+            "M_min": -1000000.0,
+            "M_min_x": 0.0,
+            "V_max": 50000.0,
+            "V_min": 0.0,
+            "w_max": 0.347222222222,
+            "w_max_x": 20.0,
+            "sigma_max": 31249999.999999993
+          },
+          "display": "自由端集中力"
+        }
+      ],
+      "case_map": {
+        "LC3": "自由端集中力"
+      }
+    },
+    {
+      "tag": "cantilever_uniform",
+      "req_args": [
+        "--preset",
+        "cantilever_uniform"
+      ],
+      "rc": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "id": "LC4",
+          "n": 21,
+          "extrema": {
+            "M_max": 0.0,
+            "M_max_x": 20.0,
+            "M_min": -1600000.0,
+            "M_min_x": 0.0,
+            "V_max": 160000.0,
+            "V_min": 0.0,
+            "w_max": 0.416666666667,
+            "w_max_x": 20.0,
+            "sigma_max": 49999999.999999985
+          },
+          "display": "全跨均布"
+        }
+      ],
+      "case_map": {
+        "LC4": "全跨均布"
+      }
+    },
+    {
+      "tag": "combo",
+      "req_args": [
+        "--preset",
+        "combo"
+      ],
+      "rc": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "id": "LC1",
+          "n": 101,
+          "extrema": {
+            "M_max": 500000.0,
+            "M_max_x": 10.0,
+            "M_min": 0.0,
+            "M_min_x": 0.0,
+            "V_max": 100000.0,
+            "V_min": -100000.0,
+            "w_max": 0.054253472222,
+            "w_max_x": 10.0,
+            "sigma_max": 15624999.999999996
+          },
+          "display": "全跨均布"
+        },
+        {
+          "id": "LC2",
+          "n": 101,
+          "extrema": {
+            "M_max": 500000.0,
+            "M_max_x": 10.0,
+            "M_min": 0.0,
+            "M_min_x": 0.0,
+            "V_max": 50000.0,
+            "V_min": -50000.0,
+            "w_max": 0.043402777778,
+            "w_max_x": 10.0,
+            "sigma_max": 15624999.999999996
+          },
+          "display": "跨中集中力"
+        },
+        {
+          "id": "LC3",
+          "n": 101,
+          "extrema": {
+            "M_max": 192000.0,
+            "M_max_x": 4.0,
+            "M_min": 0.0,
+            "M_min_x": 0.0,
+            "V_max": 48000.0,
+            "V_min": -12000.0,
+            "w_max": 0.015084944665,
+            "w_max_x": 8.686291501015,
+            "sigma_max": 5999999.999999998
+          },
+          "display": "非跨中集中力"
+        },
+        {
+          "id": "LC4",
+          "n": 101,
+          "extrema": {
+            "M_max": 250000.0,
+            "M_max_x": 10.0,
+            "M_min": 0.0,
+            "M_min_x": 0.0,
+            "V_max": 50000.0,
+            "V_min": -50000.0,
+            "w_max": 0.027126736111,
+            "w_max_x": 10.0,
+            "sigma_max": 7812499.999999998
+          },
+          "display": "附加均布"
+        }
+      ],
+      "case_map": {
+        "LC1": "全跨均布",
+        "LC2": "跨中集中力",
+        "LC3": "非跨中集中力",
+        "LC4": "附加均布"
+      }
+    },
+    {
+      "tag": "form_strings",
+      "req_args": [
+        "--spec",
+        "ui_params/examples/d3_form_strings.json"
+      ],
+      "rc": [
+        0,
+        0,
+        0
+      ],
+      "cases": [
+        {
+          "id": "LC1",
+          "n": 21,
+          "extrema": {
+            "M_max": 500000.00000170124,
+            "M_max_x": 9.999999999982,
+            "M_min": -1.667e-09,
+            "M_min_x": 0.0,
+            "V_max": 100000.0000004184,
+            "V_min": -100000.0000001652,
+            "w_max": 0.054253472222,
+            "w_max_x": 9.999999999997,
+            "sigma_max": 15625000.00005316
+          },
+          "display": "全跨均布"
+        },
+        {
+          "id": "LC2",
+          "n": 21,
+          "extrema": {
+            "M_max": 500000.0000013048,
+            "M_max_x": 10.0,
+            "M_min": -1.364e-09,
+            "M_min_x": 0.0,
+            "V_max": 50000.000000326705,
+            "V_min": -50000.00000005057,
+            "w_max": 0.043402777778,
+            "w_max_x": 9.999999999997,
+            "sigma_max": 15625000.000040771
+          },
+          "display": "LC2"
+        }
+      ],
+      "case_map": {
+        "LC1": "全跨均布",
+        "LC2": "LC2"
+      }
+    }
+  ],
+  "error_cases": [
+    {
+      "id": "E-01",
+      "file": "not_exists_res.json",
+      "rc": 2,
+      "dir_created": false,
+      "files": [],
+      "first_line": "[错误] 结果文件不存在：post_export\\testcases\\not_exists_res.json。请确认求解已完成，或检查结果文件路径是否正确。（E_FILE_NOT_FOUND）"
+    },
+    {
+      "id": "E-02",
+      "file": "bad_json.json",
+      "rc": 2,
+      "dir_created": false,
+      "files": [],
+      "first_line": "[错误] 结果文件 JSON 格式损坏，无法解析：post_export\\testcases\\bad_json.json（第 8 行第 1 列：Expecting value）。请重新运行求解，或检查文件是否写入完整。（E_INVALID_JSON）"
+    },
+    {
+      "id": "E-03a",
+      "file": "ok_false.json",
+      "rc": 2,
+      "dir_created": false,
+      "files": [],
+      "first_line": "[错误] 结果文件标记求解失败（ok=false，错误码 E_INVALID_VALUE：工况 LC2 的跨中集中力位置 x=25.0 超出梁长范围 [0, 20.0]）。请根据错误提示修正输入后重新求解。（E_TOP_LEVEL_NOT_OK）"
+    },
+    {
+      "id": "E-03b",
+      "file": "array_length_mismatch.json",
+      "rc": 2,
+      "dir_created": false,
+      "files": [],
+      "first_line": "[警告] 工况 LC1 数组长度不一致（x=11，M=10，V=11，w=11，sigma=11），无法绘图或导出 CSV，已跳过。"
+    },
+    {
+      "id": "E-03c",
+      "file": "case_failed.json",
+      "rc": 2,
+      "dir_created": true,
+      "files": [
+        "LC1.csv",
+        "LC1_M.svg",
+        "LC1_V.svg",
+        "LC1_sigma.svg",
+        "LC1_summary.txt",
+        "LC1_w.svg"
+      ],
+      "first_line": "[警告] 工况 LC2 计算失败，已跳过（错误码 E_INVALID_LOAD_X：集中力位置 x=25.0 超出梁长范围 [0, 20.0]）。其余工况继续处理。"
+    },
+    {
+      "id": "E-04",
+      "file": "missing_field.json",
+      "rc": 2,
+      "dir_created": false,
+      "files": [],
+      "first_line": "[警告] 工况 LC1 缺少字段：sigma，无法绘图或导出 CSV，已跳过。"
+    },
+    {
+      "id": "D4-ok-str",
+      "rc": 2,
+      "dir_created": false,
+      "first_line": "[错误] 结果文件顶层字段 ok 必须为布尔值 true 或 false，实际类型为 str。无法确认求解状态，请重新运行求解生成完整结果文件。（E_INVALID_VALUE）"
+    },
+    {
+      "id": "D4-bad-id",
+      "rc": 2,
+      "dir_created": true,
+      "files": [
+        "LC1.csv",
+        "LC1_M.svg",
+        "LC1_V.svg",
+        "LC1_sigma.svg",
+        "LC1_summary.txt",
+        "LC1_w.svg"
+      ],
+      "first_line": "[警告] 第 2 个工况的 case_id '../escaped' 不合法（须为 1~16 位字母/数字/下划线/短横线），已跳过。"
+    }
+  ],
+  "transcript_files": 44,
+  "gui_reference": "plugin_core/evidence/d6/uismoke/（构建机 D6/v2.0 -uismoke 实测，只读引用；hint_shown=true）",
+  "checks": [
+    {
+      "group": "suites",
+      "name": "post_export 套件 42/42",
+      "ok": true,
+      "detail": "rc=0 ran=42"
+    },
+    {
+      "group": "suites",
+      "name": "tests 套件 61/61",
+      "ok": true,
+      "detail": "rc=0 ran=61"
+    },
+    {
+      "group": "suites",
+      "name": "ui_params 套件 72/72",
+      "ok": true,
+      "detail": "rc=0 ran=72"
+    },
+    {
+      "group": "suites",
+      "name": "run_error_cases 6/6",
+      "ok": true,
+      "detail": "rc=0 tail=演示结果：全部通过"
+    },
+    {
+      "group": "suites",
+      "name": "BUG-023 复验 9/9",
+      "ok": true,
+      "detail": "rc=0 last=['==== BUG-023 复验：9/9 checks passed ====']"
+    },
+    {
+      "group": "chain:simple_uniform",
+      "name": "1 req_cli 生成 req.json/report",
+      "ok": true,
+      "detail": "rc=0 summary=桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=11；method="
+    },
+    {
+      "group": "chain:simple_uniform",
+      "name": "2 solve 成功",
+      "ok": true,
+      "detail": "rc=0 cases=1"
+    },
+    {
+      "group": "chain:simple_uniform",
+      "name": "3 post_export 成功",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "group": "chain:simple_uniform",
+      "name": "LC1 6 文件齐全",
+      "ok": true,
+      "detail": "files=[]"
+    },
+    {
+      "group": "chain:simple_uniform",
+      "name": "LC1 CSV 表头/行数/逐格数值/无 BOM",
+      "ok": true,
+      "detail": "n=11 rows=11 header=['x', 'M', 'V', 'w', 'sigma']"
+    },
+    {
+      "group": "chain:simple_uniform",
+      "name": "LC1 4 张 SVG 合法（960×540/无脚本外链）",
+      "ok": true,
+      "detail": "M:True,V:True,w:True,sigma:True"
+    },
+    {
+      "group": "chain:simple_uniform",
+      "name": "LC1 summary 6 项极值",
+      "ok": true,
+      "detail": "len=581"
+    },
+    {
+      "group": "chain:simple_uniform",
+      "name": "LC1 extrema 9 键齐全",
+      "ok": true,
+      "detail": "keys=9"
+    },
+    {
+      "group": "chain:simple_uniform",
+      "name": "LC1 id→name 显示名",
+      "ok": true,
+      "detail": "case_map=全跨均布 display=全跨均布"
+    },
+    {
+      "group": "chain:simple_uniform",
+      "name": "LC1 --case 单工况导出 6 文件且 CSV 一致",
+      "ok": true,
+      "detail": "rc=0 files=6 same_csv=True"
+    },
+    {
+      "group": "chain:simple_uniform",
+      "name": "导出目录文件数 = 6×工况数",
+      "ok": true,
+      "detail": "files=6 cases=1"
+    },
+    {
+      "group": "chain:simple_midpoint",
+      "name": "1 req_cli 生成 req.json/report",
+      "ok": true,
+      "detail": "rc=0 summary=桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=11；method="
+    },
+    {
+      "group": "chain:simple_midpoint",
+      "name": "2 solve 成功",
+      "ok": true,
+      "detail": "rc=0 cases=1"
+    },
+    {
+      "group": "chain:simple_midpoint",
+      "name": "3 post_export 成功",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "group": "chain:simple_midpoint",
+      "name": "LC2 6 文件齐全",
+      "ok": true,
+      "detail": "files=[]"
+    },
+    {
+      "group": "chain:simple_midpoint",
+      "name": "LC2 CSV 表头/行数/逐格数值/无 BOM",
+      "ok": true,
+      "detail": "n=11 rows=11 header=['x', 'M', 'V', 'w', 'sigma']"
+    },
+    {
+      "group": "chain:simple_midpoint",
+      "name": "LC2 4 张 SVG 合法（960×540/无脚本外链）",
+      "ok": true,
+      "detail": "M:True,V:True,w:True,sigma:True"
+    },
+    {
+      "group": "chain:simple_midpoint",
+      "name": "LC2 summary 6 项极值",
+      "ok": true,
+      "detail": "len=582"
+    },
+    {
+      "group": "chain:simple_midpoint",
+      "name": "LC2 extrema 9 键齐全",
+      "ok": true,
+      "detail": "keys=9"
+    },
+    {
+      "group": "chain:simple_midpoint",
+      "name": "LC2 id→name 显示名",
+      "ok": true,
+      "detail": "case_map=跨中集中力 display=跨中集中力"
+    },
+    {
+      "group": "chain:simple_midpoint",
+      "name": "LC2 --case 单工况导出 6 文件且 CSV 一致",
+      "ok": true,
+      "detail": "rc=0 files=6 same_csv=True"
+    },
+    {
+      "group": "chain:simple_midpoint",
+      "name": "导出目录文件数 = 6×工况数",
+      "ok": true,
+      "detail": "files=6 cases=1"
+    },
+    {
+      "group": "chain:cantilever_tip",
+      "name": "1 req_cli 生成 req.json/report",
+      "ok": true,
+      "detail": "rc=0 summary=桥型：悬臂梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=11；method="
+    },
+    {
+      "group": "chain:cantilever_tip",
+      "name": "2 solve 成功",
+      "ok": true,
+      "detail": "rc=0 cases=1"
+    },
+    {
+      "group": "chain:cantilever_tip",
+      "name": "3 post_export 成功",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "group": "chain:cantilever_tip",
+      "name": "LC3 6 文件齐全",
+      "ok": true,
+      "detail": "files=[]"
+    },
+    {
+      "group": "chain:cantilever_tip",
+      "name": "LC3 CSV 表头/行数/逐格数值/无 BOM",
+      "ok": true,
+      "detail": "n=11 rows=11 header=['x', 'M', 'V', 'w', 'sigma']"
+    },
+    {
+      "group": "chain:cantilever_tip",
+      "name": "LC3 4 张 SVG 合法（960×540/无脚本外链）",
+      "ok": true,
+      "detail": "M:True,V:True,w:True,sigma:True"
+    },
+    {
+      "group": "chain:cantilever_tip",
+      "name": "LC3 summary 6 项极值",
+      "ok": true,
+      "detail": "len=579"
+    },
+    {
+      "group": "chain:cantilever_tip",
+      "name": "LC3 extrema 9 键齐全",
+      "ok": true,
+      "detail": "keys=11"
+    },
+    {
+      "group": "chain:cantilever_tip",
+      "name": "LC3 id→name 显示名",
+      "ok": true,
+      "detail": "case_map=自由端集中力 display=自由端集中力"
+    },
+    {
+      "group": "chain:cantilever_tip",
+      "name": "LC3 --case 单工况导出 6 文件且 CSV 一致",
+      "ok": true,
+      "detail": "rc=0 files=6 same_csv=True"
+    },
+    {
+      "group": "chain:cantilever_tip",
+      "name": "导出目录文件数 = 6×工况数",
+      "ok": true,
+      "detail": "files=6 cases=1"
+    },
+    {
+      "group": "chain:cantilever_uniform",
+      "name": "1 req_cli 生成 req.json/report",
+      "ok": true,
+      "detail": "rc=0 summary=桥型：悬臂梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=21；method="
+    },
+    {
+      "group": "chain:cantilever_uniform",
+      "name": "2 solve 成功",
+      "ok": true,
+      "detail": "rc=0 cases=1"
+    },
+    {
+      "group": "chain:cantilever_uniform",
+      "name": "3 post_export 成功",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "group": "chain:cantilever_uniform",
+      "name": "LC4 6 文件齐全",
+      "ok": true,
+      "detail": "files=[]"
+    },
+    {
+      "group": "chain:cantilever_uniform",
+      "name": "LC4 CSV 表头/行数/逐格数值/无 BOM",
+      "ok": true,
+      "detail": "n=21 rows=21 header=['x', 'M', 'V', 'w', 'sigma']"
+    },
+    {
+      "group": "chain:cantilever_uniform",
+      "name": "LC4 4 张 SVG 合法（960×540/无脚本外链）",
+      "ok": true,
+      "detail": "M:True,V:True,w:True,sigma:True"
+    },
+    {
+      "group": "chain:cantilever_uniform",
+      "name": "LC4 summary 6 项极值",
+      "ok": true,
+      "detail": "len=570"
+    },
+    {
+      "group": "chain:cantilever_uniform",
+      "name": "LC4 extrema 9 键齐全",
+      "ok": true,
+      "detail": "keys=9"
+    },
+    {
+      "group": "chain:cantilever_uniform",
+      "name": "LC4 id→name 显示名",
+      "ok": true,
+      "detail": "case_map=全跨均布 display=全跨均布"
+    },
+    {
+      "group": "chain:cantilever_uniform",
+      "name": "LC4 --case 单工况导出 6 文件且 CSV 一致",
+      "ok": true,
+      "detail": "rc=0 files=6 same_csv=True"
+    },
+    {
+      "group": "chain:cantilever_uniform",
+      "name": "导出目录文件数 = 6×工况数",
+      "ok": true,
+      "detail": "files=6 cases=1"
+    },
+    {
+      "group": "chain:combo",
+      "name": "1 req_cli 生成 req.json/report",
+      "ok": true,
+      "detail": "rc=0 summary=桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 4 个；n_points=101；method"
+    },
+    {
+      "group": "chain:combo",
+      "name": "2 solve 成功",
+      "ok": true,
+      "detail": "rc=0 cases=4"
+    },
+    {
+      "group": "chain:combo",
+      "name": "3 post_export 成功",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC1 6 文件齐全",
+      "ok": true,
+      "detail": "files=[]"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC1 CSV 表头/行数/逐格数值/无 BOM",
+      "ok": true,
+      "detail": "n=101 rows=101 header=['x', 'M', 'V', 'w', 'sigma']"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC1 4 张 SVG 合法（960×540/无脚本外链）",
+      "ok": true,
+      "detail": "M:True,V:True,w:True,sigma:True"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC1 summary 6 项极值",
+      "ok": true,
+      "detail": "len=573"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC1 extrema 9 键齐全",
+      "ok": true,
+      "detail": "keys=9"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC1 id→name 显示名",
+      "ok": true,
+      "detail": "case_map=全跨均布 display=全跨均布"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC1 --case 单工况导出 6 文件且 CSV 一致",
+      "ok": true,
+      "detail": "rc=0 files=6 same_csv=True"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC2 6 文件齐全",
+      "ok": true,
+      "detail": "files=[]"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC2 CSV 表头/行数/逐格数值/无 BOM",
+      "ok": true,
+      "detail": "n=101 rows=101 header=['x', 'M', 'V', 'w', 'sigma']"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC2 4 张 SVG 合法（960×540/无脚本外链）",
+      "ok": true,
+      "detail": "M:True,V:True,w:True,sigma:True"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC2 summary 6 项极值",
+      "ok": true,
+      "detail": "len=573"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC2 extrema 9 键齐全",
+      "ok": true,
+      "detail": "keys=9"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC2 id→name 显示名",
+      "ok": true,
+      "detail": "case_map=跨中集中力 display=跨中集中力"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC2 --case 单工况导出 6 文件且 CSV 一致",
+      "ok": true,
+      "detail": "rc=0 files=6 same_csv=True"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC3 6 文件齐全",
+      "ok": true,
+      "detail": "files=[]"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC3 CSV 表头/行数/逐格数值/无 BOM",
+      "ok": true,
+      "detail": "n=101 rows=101 header=['x', 'M', 'V', 'w', 'sigma']"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC3 4 张 SVG 合法（960×540/无脚本外链）",
+      "ok": true,
+      "detail": "M:True,V:True,w:True,sigma:True"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC3 summary 6 项极值",
+      "ok": true,
+      "detail": "len=569"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC3 extrema 9 键齐全",
+      "ok": true,
+      "detail": "keys=9"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC3 id→name 显示名",
+      "ok": true,
+      "detail": "case_map=非跨中集中力 display=非跨中集中力"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC3 --case 单工况导出 6 文件且 CSV 一致",
+      "ok": true,
+      "detail": "rc=0 files=6 same_csv=True"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC4 6 文件齐全",
+      "ok": true,
+      "detail": "files=[]"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC4 CSV 表头/行数/逐格数值/无 BOM",
+      "ok": true,
+      "detail": "n=101 rows=101 header=['x', 'M', 'V', 'w', 'sigma']"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC4 4 张 SVG 合法（960×540/无脚本外链）",
+      "ok": true,
+      "detail": "M:True,V:True,w:True,sigma:True"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC4 summary 6 项极值",
+      "ok": true,
+      "detail": "len=573"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC4 extrema 9 键齐全",
+      "ok": true,
+      "detail": "keys=9"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC4 id→name 显示名",
+      "ok": true,
+      "detail": "case_map=附加均布 display=附加均布"
+    },
+    {
+      "group": "chain:combo",
+      "name": "LC4 --case 单工况导出 6 文件且 CSV 一致",
+      "ok": true,
+      "detail": "rc=0 files=6 same_csv=True"
+    },
+    {
+      "group": "chain:combo",
+      "name": "导出目录文件数 = 6×工况数",
+      "ok": true,
+      "detail": "files=24 cases=4"
+    },
+    {
+      "group": "chain:form_strings",
+      "name": "1 req_cli 生成 req.json/report",
+      "ok": true,
+      "detail": "rc=0 summary=桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 2 个；n_points=21；method="
+    },
+    {
+      "group": "chain:form_strings",
+      "name": "2 solve 成功",
+      "ok": true,
+      "detail": "rc=0 cases=2"
+    },
+    {
+      "group": "chain:form_strings",
+      "name": "3 post_export 成功",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "group": "chain:form_strings",
+      "name": "LC1 6 文件齐全",
+      "ok": true,
+      "detail": "files=[]"
+    },
+    {
+      "group": "chain:form_strings",
+      "name": "LC1 CSV 表头/行数/逐格数值/无 BOM",
+      "ok": true,
+      "detail": "n=21 rows=21 header=['x', 'M', 'V', 'w', 'sigma']"
+    },
+    {
+      "group": "chain:form_strings",
+      "name": "LC1 4 张 SVG 合法（960×540/无脚本外链）",
+      "ok": true,
+      "detail": "M:True,V:True,w:True,sigma:True"
+    },
+    {
+      "group": "chain:form_strings",
+      "name": "LC1 summary 6 项极值",
+      "ok": true,
+      "detail": "len=588"
+    },
+    {
+      "group": "chain:form_strings",
+      "name": "LC1 extrema 9 键齐全",
+      "ok": true,
+      "detail": "keys=9"
+    },
+    {
+      "group": "chain:form_strings",
+      "name": "LC1 id→name 显示名",
+      "ok": true,
+      "detail": "case_map=全跨均布 display=全跨均布"
+    },
+    {
+      "group": "chain:form_strings",
+      "name": "LC1 --case 单工况导出 6 文件且 CSV 一致",
+      "ok": true,
+      "detail": "rc=0 files=6 same_csv=True"
+    },
+    {
+      "group": "chain:form_strings",
+      "name": "LC2 6 文件齐全",
+      "ok": true,
+      "detail": "files=[]"
+    },
+    {
+      "group": "chain:form_strings",
+      "name": "LC2 CSV 表头/行数/逐格数值/无 BOM",
+      "ok": true,
+      "detail": "n=21 rows=21 header=['x', 'M', 'V', 'w', 'sigma']"
+    },
+    {
+      "group": "chain:form_strings",
+      "name": "LC2 4 张 SVG 合法（960×540/无脚本外链）",
+      "ok": true,
+      "detail": "M:True,V:True,w:True,sigma:True"
+    },
+    {
+      "group": "chain:form_strings",
+      "name": "LC2 summary 6 项极值",
+      "ok": true,
+      "detail": "len=588"
+    },
+    {
+      "group": "chain:form_strings",
+      "name": "LC2 extrema 9 键齐全",
+      "ok": true,
+      "detail": "keys=9"
+    },
+    {
+      "group": "chain:form_strings",
+      "name": "LC2 id→name 显示名",
+      "ok": true,
+      "detail": "case_map=LC2 display=LC2"
+    },
+    {
+      "group": "chain:form_strings",
+      "name": "LC2 --case 单工况导出 6 文件且 CSV 一致",
+      "ok": true,
+      "detail": "rc=0 files=6 same_csv=True"
+    },
+    {
+      "group": "chain:form_strings",
+      "name": "导出目录文件数 = 6×工况数",
+      "ok": true,
+      "detail": "files=12 cases=2"
+    },
+    {
+      "group": "errors",
+      "name": "E-01 not_exists_res.json",
+      "ok": true,
+      "detail": "rc=2 dir=False files=0 msg=[错误] 结果文件不存在：post_export\\testcases\\not_exists_res.json。请确认求解已完成，或检查结果文件路径是否正确。（E_FILE_NOT_FOUND）"
+    },
+    {
+      "group": "errors",
+      "name": "E-02 bad_json.json",
+      "ok": true,
+      "detail": "rc=2 dir=False files=0 msg=[错误] 结果文件 JSON 格式损坏，无法解析：post_export\\testcases\\bad_json.json（第 8 行第 1 列：Expecting value）。请重新运行求解，或检查文件是否写入完整。（E_INVALID_JSON）"
+    },
+    {
+      "group": "errors",
+      "name": "E-03a ok_false.json",
+      "ok": true,
+      "detail": "rc=2 dir=False files=0 msg=[错误] 结果文件标记求解失败（ok=false，错误码 E_INVALID_VALUE：工况 LC2 的跨中集中力位置 x=25.0 超出梁长范围 [0, 20.0]）。请根据错误提示修正输入后重新求解。（E_TOP_LEVEL_NOT_OK）"
+    },
+    {
+      "group": "errors",
+      "name": "E-03b array_length_mismatch.json",
+      "ok": true,
+      "detail": "rc=2 dir=False files=0 msg=[警告] 工况 LC1 数组长度不一致（x=11，M=10，V=11，w=11，sigma=11），无法绘图或导出 CSV，已跳过。"
+    },
+    {
+      "group": "errors",
+      "name": "E-03c case_failed.json",
+      "ok": true,
+      "detail": "rc=2 dir=True files=6 msg=[警告] 工况 LC2 计算失败，已跳过（错误码 E_INVALID_LOAD_X：集中力位置 x=25.0 超出梁长范围 [0, 20.0]）。其余工况继续处理。"
+    },
+    {
+      "group": "errors",
+      "name": "E-04 missing_field.json",
+      "ok": true,
+      "detail": "rc=2 dir=False files=0 msg=[警告] 工况 LC1 缺少字段：sigma，无法绘图或导出 CSV，已跳过。"
+    },
+    {
+      "group": "errors",
+      "name": "D4 顶层 ok 非布尔 → 退出码 2/不建目录",
+      "ok": true,
+      "detail": "rc=2 msg=[错误] 结果文件顶层字段 ok 必须为布尔值 true 或 false，实际类型为 str。无法确认求解状态，请重新运行求解生成完整结果文件。（E_INVALID_VALUE）"
+    },
+    {
+      "group": "errors",
+      "name": "D4 case_id 路径穿越 → 跳过且无越界文件",
+      "ok": true,
+      "detail": "rc=2 files=6 escaped=False"
+    },
+    {
+      "group": "invalid",
+      "name": "非法表单 L=-5,nu=0.6 拦截",
+      "ok": true,
+      "detail": "rc=2 req_written=False"
+    },
+    {
+      "group": "invalid",
+      "name": "集中力 x=25 越界拦截",
+      "ok": true,
+      "detail": "rc=2 msg=[校验失败] out\\d6_delivery\\invalid\\form_bad_x25.json 校验未通过（共 1 项问题）："
+    },
+    {
+      "group": "invalid",
+      "name": "continuous 桥型拦截（E_UNSUPPORTED_TYPE）",
+      "ok": true,
+      "detail": "rc=2 error=E_UNSUPPORTED_TYPE"
+    },
+    {
+      "group": "gui",
+      "name": "构建机 -uismoke 4/4（simply_uniform/cantilever_tip/post_fail/invalid_input，D6/v2.0）",
+      "ok": true,
+      "detail": "ok=True runs=4 post_rcs=[0, 0, 3, -1] hint_shown=[None, None, True, True]"
+    },
+    {
+      "group": "gui",
+      "name": "构建机截图 gui_simply_uniform.png",
+      "ok": true,
+      "detail": "plugin_core/evidence/d6/uismoke/gui_simply_uniform.png"
+    },
+    {
+      "group": "gui",
+      "name": "构建机截图 gui_cantilever_tip.png",
+      "ok": true,
+      "detail": "plugin_core/evidence/d6/uismoke/gui_cantilever_tip.png"
+    },
+    {
+      "group": "gui",
+      "name": "构建机截图 gui_post_fail.png",
+      "ok": true,
+      "detail": "plugin_core/evidence/d6/uismoke/gui_post_fail.png"
+    },
+    {
+      "group": "gui",
+      "name": "构建机截图 gui_invalid_input.png",
+      "ok": true,
+      "detail": "plugin_core/evidence/d6/uismoke/gui_invalid_input.png"
+    }
+  ]
+}

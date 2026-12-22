@@ -1,0 +1,24 @@
+[镜头 3] 极值 / 曲线（post_export 只读 res.json）
+============================================================
+$ python post_export/post_export.py --res out/d6_video/res.json --outdir out/d6_video/post
+[exit code] 0
+[完成] 工况 LC1：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=5.4253e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m
+[输出] 工况 LC1：已生成 6 个文件 -> out\d6_video\post
+
+生成文件（6 个）：LC1.csv、LC1_M.svg、LC1_V.svg、LC1_sigma.svg、LC1_summary.txt、LC1_w.svg
+
+--- LC1_summary.txt（节选）---
+  M_min     = 0 N·m   @ x = 0.00 m
+  V_max     = 1.000e+05 N     @ x = 0.00 m（采样点）
+  V_min     = -1.000e+05 N     @ x = 20.00 m（采样点）
+  w_max     = 5.425e-02 m     @ x = 10.00 m
+  sigma_max = 1.562e+07 Pa    @ x = 10.00 m（采样点）
+
+导出文件：
+
+--- LC1.csv（前 5 行）---
+x,M,V,w,sigma
+0,0,100000,0,0
+2,180000,80000,0.01703125,5625000
+4,320000,60000,0.032222222222,10000000
+6,420000,40000,0.044114583333,13125000

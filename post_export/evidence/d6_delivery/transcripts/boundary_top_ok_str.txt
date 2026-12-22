@@ -1,0 +1,5 @@
+$ python post_export/post_export.py --res out/d6_delivery/d4_boundary/top_ok_str.json --outdir out/d6_delivery/d4_boundary/out_ok_str
+[exit code] 2
+----- stdout -----
+----- stderr -----
+[错误] 结果文件顶层字段 ok 必须为布尔值 true 或 false，实际类型为 str。无法确认求解状态，请重新运行求解生成完整结果文件。（E_INVALID_VALUE）
