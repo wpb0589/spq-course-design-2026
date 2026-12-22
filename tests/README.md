@@ -13,7 +13,7 @@
 | `batch_runner.py` | 批量工况运行与耗时统计脚本（墙钟耗时、退出码、通过率，可导出 JSON） |
 | `report_export.py` | 测试执行汇总与质量指标导出脚本：跑全部用例 + V-001~V-003 误差表 + FEM 收敛 + 批量耗时，写 JSON/Markdown |
 | `evidence/test_report.md` / `.json` | `report_export.py` 生成的执行记录（03 测试报告 / 04 质量改进报告取数来源，可随时重跑刷新） |
-| `cross_test_checklist.md` | 组间交叉测试清单（v2，D5 用）：对接口令、环境要求、执行步骤、CT-001~CT-024 记录表（含 5 条功能用例）、BUG-xxx 登记表、结论表与沟通记录表 |
+| `cross_test_checklist.md` | 组间交叉测试清单（v3，D5 用）：对接口令、环境要求、执行步骤、CT-001~CT-027 记录表（含功能用例 CT-020~CT-024 与 D3 接口约定用例 CT-025~CT-027）、BUG-xxx 登记表、结论表与沟通记录表 |
 | `README.md` | 本文件：运行方法、测试设计说明、用例清单、缺陷记录 |
 
 ## 2. 运行方法与报告生成
@@ -166,5 +166,7 @@ python tests/report_export.py
 
 ## 7. D5 组间交叉测试准备（2026-12-22）
 
-- 清单已升级为 v2（`tests/cross_test_checklist.md`）：对接口令（第 2 节）、环境要求（第 3 节）、执行步骤（第 4 节）、CT-001~CT-024（新增 5 条功能用例 CT-020~CT-024）、BUG 登记表（BUG-002 起）、沟通与执行记录表（第 8 节）。对接小组与时间由组长在群里给出后回填第 1、8 节，**只记录真实沟通结果**。
+- 清单已升级为 v3（`tests/cross_test_checklist.md`）：对接口令（第 2 节）、环境要求（第 3 节）、执行步骤（第 4 节）、CT-001~CT-027（功能用例 CT-020~CT-024 + D3 接口约定用例 CT-025~CT-027）、BUG 登记表（BUG-002 起）、沟通与执行记录表（第 8 节）。对接小组与时间由组长在群里给出后回填第 1、8 节，**只记录真实沟通结果**。
+- v3 对齐 `docs/d3_interface_conventions.md` v1.0（main `21107f2`）：CT-025 校验 `req_cli.py --form-spec` 元数据 JSON，CT-026 校验 `--spec/--out/--report` 与 `--case-map` 显示名回退，CT-027 校验 `post_export.py --case` 只生成 `<case_id>.*`（6 个文件）；三条命令均已在 `21107f2` 实测可跑，期望值取自约定文档与实测输出口径，实测列仍为 `【待填】` 等交叉方执行后回填。
+- 同步基线（`main` @ `21107f2`，含 PR #24/#25/#29/#30）复跑：`tests` 53/53、`ui_params` 53/53、`post_export` 29/29 全过；BUG-002~004 在 `21107f2` 仍可复现（未修复，状态仍为「新建」）。
 - D3 基线探针新登记 3 个缺陷：BUG-002（中，`--check` 接受数字字符串，马法镇）、BUG-003（低，`solve.py` 接受非 ASCII 工况 id，黄训涛）、BUG-004（低，`solve.py` 未校验 `meta` 非对象，黄训涛），均已按 bug 模板登记 Issue 并在清单与上表留痕。
