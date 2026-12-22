@@ -34,7 +34,7 @@
 | `FORM_ALIGNMENT.md` | 主窗口 Qt 表单 ↔ `form_spec.py` 逐项对齐记录（字段/默认值/约束/选项），附非约束性显示差异与验证记录 |
 | `evidence/d3_r002_r003/` | D3 收尾核验（R-002 / R-003）：主窗口同款路线 A 的 4 正常组合 + 2 异常算例、fixtures/理论值对账、`id→name` 显示口径确认；含 `run_verify.py`/`render_panels.py`、`transcripts/`、`forms/` 与 5 张核验面板 PNG（非 GUI 截图） |
 | `examples/` | 合法示例（V-003、边界值、`spec_valid_form.json`）、非法示例（`invalid_multi_errors.json` 6 类、`spec_invalid_common.json` 12 项）、D3 表单原始输入示例 `d3_form_strings.json`，供手工验收 / 演示 |
-| `tests/test_validator.py` | 66 个测试：校验规则、边界值、CLI、严格口径与 `solve.py` 对齐/差异矩阵（含数值字符串 issue #26、空白 `nu`/`method` D4-02、`id` 尾部换行 D4-01）、`--report` 写失败退出码 3（D4-03）、`form_spec`↔`validator` 单源一致性（D4-04）、D3 集成接口（元数据/报告/映射）、`--spec` 冻结回归（示例/错误矩阵/解析异常）、Web 接口（含 `/api/presets`）、求解器联调 |
+| `tests/test_validator.py` | 72 个测试：校验规则、边界值、CLI、严格口径与 `solve.py` 对齐/差异矩阵（含数值字符串 issue #26、空白 `nu`/`method` D4-02、`id` 尾部换行 D4-01）、`--report` 写失败退出码 3（D4-03）、`form_spec`↔`validator` 单源一致性（D4-04）、D3 集成接口（元数据/报告/映射）、`--spec` 冻结回归（示例/错误矩阵/解析异常）、Web 接口（含 `/api/presets`）、求解器联调、D6 极端输入健壮性（BUG-024：极大 JSON 整数/超长数字串/超长整数字面量/深层嵌套 JSON 不崩溃、退出码 2 + `E_INVALID_JSON` 或 `E_INVALID_VALUE`、Web 返回 JSON 不断连、全角/阿拉伯-印度数字按非数值拒绝） |
 
 ### 快速开始
 
@@ -102,3 +102,26 @@ python -m unittest discover -s ui_params/tests -v
 - 模块边界不变：`ui_params` 只产出 `req.json` 与校验/映射信息，不直接调用求解器；结果区由主窗口调用 `BeamRunController` 与独立 `post_export` 脚本。
 - `validator.py` 不依赖标准库以外的任何包，C++ 侧只通过 `req_cli.py` 外部进程调用；字段约束与提示文案仍只在 `form_spec.py` / `validator.py` 维护。
 - R-002 / R-003 收尾核验（2026-12-22，`evidence/d3_r002_r003/`）：主窗口同款路线 A 实跑 4 正常组合（简支/悬臂 × uniform/point，n=101）+ 2 异常（`q=-5000`、`x=25>L=20`），9 项极值与理论值最大相对误差 ≤ 5.12e-12，`n=11` 与 fixtures 逐字段一致（仅忽略 `meta.elapsed_ms`）；异常退出码 2、不生成/不覆盖 `req.json`；`--case-map` 与主窗口 `caseName` 显示一致（详见 `evidence/d3_r002_r003/README.md`）。
+
+### D6 缺陷整改（BUG-024，Issue #94）与最终复验
+
+- **问题**：极端非法输入——极大 JSON 整数（如 `L=10**400`）、超长数字串（`n_points="9"*5000`）、5000 位整数字面量、10000 层嵌套 JSON——会让 `req_cli.py --spec/--check` 打印 Python Traceback、退出码 1、`--report` 未写出；同输入发 Web `/api/validate` 会断开连接；全角/阿拉伯-印度数字串被 `\d` 误接收为数值。
+- **修复**：`validator.py` 数字正则改 ASCII `[0-9]`、`parse_number`/`parse_strict_number`/`_parse_int` 加 `OverflowError`/`ValueError` 保护、`_fmt` 截断超长整数；`req_cli.py::read_json` 与 `param_ui.py::_read_json_body` 捕获 `RecursionError`/`ValueError` 统一为 `[E_INVALID_JSON] 全局`（退出码 2、不写/不覆盖 `req.json`、`--report` 照常写出）；Web `/api/validate` 返回 400 JSON 不再断连。`STRICT_CHECK_DIFF.md` §2.2 行 11~13 收敛为精确断言、行 14~15 保留偏宽；新增 6 项回归（`TestExtremeInputRobustness` 5 项 + `TestWebUI.test_extreme_inputs_do_not_crash_server` 1 项）。
+- **流程**：先补 6 项红灯回归（`3796219`）再修复（`4fb141b`），PR #98 经组长（非作者）Approve 合入 `main @ c891b38`，组长复验并在 #94 回帖关闭（2026-12-22）；累计缺陷 24/24 已关闭（100%）。
+
+### 最终测试数与验证命令（D6 收尾，`main` @ `8311882`）
+
+在仓库根目录依次执行：
+
+```bat
+python -m unittest discover -s tests
+python -m unittest discover -s ui_params/tests
+python -m unittest discover -s post_export/tests -t .
+```
+
+| 套件 | 用例数 | 结果 |
+|---|---|---|
+| `tests` | 61 | **61/61 OK** |
+| `ui_params/tests` | 72（≥ 49 基线；49 → 60 → 66 → 72） | **72/72 OK** |
+| `post_export/tests` | 42 | **42/42 OK** |
+| 合计 | **175** | **175/175 OK（100%）** |
