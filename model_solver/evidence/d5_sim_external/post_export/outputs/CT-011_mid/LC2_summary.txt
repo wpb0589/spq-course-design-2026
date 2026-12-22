@@ -1,0 +1,21 @@
+工况 LC2 结果摘要
+====================================
+来源文件：fixtures\res_simple_midpoint.json
+梁型：简支梁（simply_supported），L = 20.00 m，b = 0.30 m，h = 0.80 m
+采样点数：11
+
+极值（按 docs/data_contract.md v1.0，位置单位 m）：
+  M_max     = 5.000e+05 N·m   @ x = 10.00 m
+  M_min     = 0 N·m   @ x = 0.00 m
+  V_max     = 5.000e+04 N     @ x = 0.00 m（采样点）
+  V_min     = -5.000e+04 N     @ x = 12.00 m（采样点）
+  w_max     = 4.340e-02 m     @ x = 10.00 m
+  sigma_max = 1.562e+07 Pa    @ x = 10.00 m（采样点）
+
+导出文件：
+  CSV 列：x,M,V,w,sigma
+  - LC2.csv
+  - LC2_M.svg
+  - LC2_V.svg
+  - LC2_w.svg
+  - LC2_sigma.svg
