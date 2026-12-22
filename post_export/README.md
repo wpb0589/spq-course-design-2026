@@ -15,7 +15,7 @@ post_export/
 ├── run_error_cases.py           # 异常用例演示脚本（中文提示、不崩溃）
 ├── tests/
 │   ├── __init__.py
-│   └── test_post_export.py      # 38 个单元测试（unittest，标准库）
+│   └── test_post_export.py      # 42 个单元测试（unittest，标准库；D6 BUG-023 增 4 项）
 ├── testcases/                   # 异常用例集（见 testcases/README.md）
 │   ├── README.md
 │   ├── bad_json.json            # E-02 JSON 损坏（截断）
@@ -26,7 +26,10 @@ post_export/
 ├── evidence/                    # D3/D4 验证证据（只读留存，不参与运行）
 │   ├── d3_r002/                 # 稳定调用哈希报告 + 异常路径 E-01~E-04 截图/原始输出（R-002）
 │   ├── d3_r003/                 # 主窗口结果区对接与 id→name 口径核验（R-003）
-│   └── d4_regression/           # D4 合入后回归复核（main aa31e1e；③）
+│   ├── d4_regression/           # D4 合入后回归复核（main aa31e1e；③）
+│   ├── d5_regression/           # D5 回归证据（93/93；post_export 38/38 时点）
+│   ├── d5_sim_external_model_solver/  # D5 模拟外组 CT-006~CT-010（97/97）
+│   └── d6_bug023/               # D6 BUG-023（#86）修复前后摘要/SVG 对比与回归证据
 └── fastcae/                     # FastCAE 侧 FITKPlotWindow 对接源码（路线 B 可选，未编译接入，见其 README）
     ├── FITKPostExportData.h/.cpp
     ├── FITKPostExportWidget.h/.cpp
@@ -66,7 +69,7 @@ python post_export/run_error_cases.py
 |---|---|
 | `LC1.csv` | 列头固定 `x,M,V,w,sigma`，每行一个采样点（11 行数据）；数值用 12 位有效数字，去二进制浮点尾差。 |
 | `LC1_M.svg` | 弯矩图 M(x)：跨中标注 `M_max = 5.000e+05 N·m  @ x = 10.00 m`；若 `M_min < 0`（如悬臂梁）同时标注 M_min 及位置。 |
-| `LC1_V.svg` | 剪力图 V(x)：标注 `V_max`、`V_min`（如不同）及采样点位置。 |
+| `LC1_V.svg` | 剪力图 V(x)：标注 `V_max`、`V_min`（如不同）及位置；位置优先取 `res.extrema` 的可选 `V_max_x`/`V_min_x`，否则按采样点；突变另一侧约定值注明“README DC-03”（见 §3.4 / BUG-023）。 |
 | `LC1_w.svg` | 挠度图 w(x)：标注 `w_max = 5.425e-02 m  @ x = 10.00 m`（向下为正）。 |
 | `LC1_sigma.svg` | 弯曲正应力图 σ(x)：标注 `sigma_max = 1.562e+07 Pa  @ x = 10.00 m`。 |
 | `LC1_summary.txt` | 中文摘要：来源、梁型/尺寸、M_max/M_min/V_max/V_min/w_max/sigma_max 及位置、导出文件清单。 |
@@ -75,7 +78,8 @@ python post_export/run_error_cases.py
 
 - `M_max_x`、`M_min_x`、`w_max_x` 直接取契约 `extrema` 的精确位置。
 - 契约 `extrema` 没有 `sigma_max_x`，按采样点 `|sigma|` 最大处确定（多处取最靠左），在摘要中注明“采样点”。
-- `V_max_x`、`V_min_x` 同理按采样点确定（契约的 `V_max`/`V_min` 已计入集中力两侧突变）。
+- `V_max_x`、`V_min_x`：优先取 `res.extrema` 的可选扩展字段 `V_max_x` / `V_min_x`（model_solver D6 / BUG-023 起对“采样序列无法体现的 V 极值”给出，如悬臂自由端集中力 `V_min_x = L`）；未给出时按采样点确定并在摘要注明“（采样点）”。
+- **突变另一侧约定值（D6 BUG-023）**：当 `extrema.V_max/V_min` 只存在于集中力/支反力突变另一侧、采样序列（按左极限）无法体现（如悬臂自由端集中力 `V_min = 0`、`V` 序列恒为 `+P`）时，摘要/SVG 标注注明“突变另一侧约定值，README DC-03”，标点位置取 `extrema.V_min_x`（旧 `res.json` 无位置字段时写“位置未提供”，**不再错标到采样点 `x[argmin(V)]`**）；V 图纵轴范围纳入该约定值，使标点落在真实数值处。CSV 仍只由 `x/M/V/w/sigma` 数组决定，不受影响。
 - 每张 SVG 底部均有一行“关键极值”摘要，同时列出 `M_max`、`w_max`、`sigma_max` 及各自位置，满足标注要求。
 - 若 `extrema` 缺失或含非法字段，自动按采样点重算并给出中文警告，不崩溃。
 
@@ -95,7 +99,7 @@ python post_export/post_export.py --res <res.json> --outdir <dir>
 |---|---|
 | `<case_id>.csv` | UTF-8 无 BOM；表头固定 `x,M,V,w,sigma`；每行一个采样点，行数 = `n_points`，`x` 递增；数值用 12 位有效数字。 |
 | `<case_id>_M.svg` | 弯矩图 `M(x)`；960×540、`viewBox="0 0 960 540"`；独立 SVG，不依赖外部字体/脚本/图片；标注 `M_max` 及位置（`M_min < 0` 时加标 `M_min`）与底部三项关键极值。 |
-| `<case_id>_V.svg` | 剪力图 `V(x)`；同上尺寸约定；标注 `V_max`、`V_min` 及位置。 |
+| `<case_id>_V.svg` | 剪力图 `V(x)`；同上尺寸约定；标注 `V_max`、`V_min` 及位置（`res.extrema` 有可选 `V_max_x`/`V_min_x` 时用其；突变另一侧约定值加注“README DC-03”，旧 res 无位置时不画错位标点，见 §3.4）。 |
 | `<case_id>_w.svg` | 挠度图 `w(x)`（向下为正）；标注 `w_max` 及位置。 |
 | `<case_id>_sigma.svg` | 弯曲正应力图 `σ(x)`；标注 `sigma_max` 及位置（位置按采样点 `|sigma|` 最大处，多处取最靠左）。 |
 | `<case_id>_summary.txt` | 中文摘要：来源文件、梁型/`L,b,h`、采样点数、全部极值及位置、导出文件清单。 |
@@ -126,6 +130,18 @@ python post_export/post_export.py --res <res.json> --outdir <dir>
 - **D4 整改合入后回归复核（2026-12-22，`main` @ `aa31e1e`）**：主窗口同链路结果展示（极值 9 键 / 4 张 SVG / 显示名）、`--case` 导出 CSV、3 类异常用例（+3 项补充）与 D4 边界用例全部通过；报告、原始命令输出与汇总图见 `post_export/evidence/d4_regression/`。
 
 > 说明：`fastcae/FITKPostExportData.cpp` 已同步 `ok` 布尔校验与 `case_id` 校验，但本机无 Qt/FastCAE 构建树，未编译验证；回归用例见 `tests/test_post_export.py`（新增 7 条，覆盖 3 类顶层 `ok` 类型、单工况 `ok` 缺失/非布尔、10 类非法 `case_id`、路径穿越、SVG 引号与写失败错误码）。
+
+### 3.4 D6 BUG-023 整改（V 极值位置与取值口径一致，#86）
+
+**背景**：悬臂自由端集中力（`cantilever_tip` / `V-003`）`res.json` 中 `V` 序列 11 点恒 `+50000`（集中力作用点取左极限），而 `extrema.V_min = 0.0` 取突变另一侧（自由端外侧 `x=L`，约定口径见 `model_solver/README.md` DC-03）。原 `post_export` 因契约无 `V_min_x`，按采样点 `x[argmin(V)]` 定位，把 `0` 错标到 `x = 0.00 m（采样点）`，与 `V[0]=50000` 自相矛盾（`LC3_summary.txt` / `LC3_V.svg`；马法镇 CT-002 发现，组长登记 BUG-023、黄训涛主责、王嘉程协同）。
+
+**整改（仅 `post_export/` 展示侧；CSV 与曲线数据不变）**：
+
+- `model_solver`（协同，PR #90）在 `res.extrema` **只增**可选字段 `V_max_x` / `V_min_x`（仅当采样序列无法体现该 V 极值时输出；`cantilever_tip` → `V_max_x=0.0`、`V_min_x=20.0`，取值 `V_min=0` 不变；其余工况与 fixtures 输出不变）。`post_export/results.py` 读取并记录这两个字段是否来自 `res.extrema`（`extrema_from_res`），未给出时保持原有采样点兜底。
+- **摘要**（`<id>_summary.txt`）：V 极值位置来自 `res.extrema` 时不加“（采样点）”；突变另一侧值标注 `@ x = {位置} m（突变另一侧约定值，README DC-03）`；旧 `res.json` 既无位置又非采样值时写 `@ 位置未提供（突变另一侧约定值，README DC-03）`，**不再输出 `x = 0.00 m（采样点）`**。
+- **SVG**（`<id>_V.svg`）：标注改用 `extrema` 给出的位置（`cantilever_tip` → `V_min = 0 N  @ x = 20.00 m（突变另一侧约定值，README DC-03）`）；V 图纵轴范围纳入该约定值（`cantilever_tip` 纵轴 `0 ~ 5.00e+04`，标点落在真实数值处而非被钳制到图框边缘）；旧 `res.json` 无位置时不画极值点/引线（避免错位），在绘图区左下角给出说明框。
+- **不影响**：CSV（与是否带 V 扩展字段逐字节一致）、`M/w/sigma` 图、既有 fixtures 的 12 个输出文件（与改动前逐字节一致，已核对）；`--case`、异常用例、退出码与提示不变。
+- **回归**：`post_export/tests` **42/42**（新增 `TestBug023VExtremaAnnotation` 4 项：带位置标注/旧 res 不误标/采样序列内位置去“采样点”后缀/CSV 前后一致与缺 extrema 兜底）；`run_error_cases.py` 6/6；`evidence/d5_regression/run_d5_regression.py` 93/93（post_export 套件 42/42）；`evidence/d5_sim_external_model_solver/run_ct.py` **97/97**；修复前后对比与原始输出见 `evidence/d6_bug023/`。
 
 ## 4. 异常用例（至少 3 个，均已覆盖）
 

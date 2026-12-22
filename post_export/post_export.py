@@ -48,6 +48,24 @@ def _write_summary(
             return "{:.{d}f}".format(float(value), d=digits)
         return "—"
 
+    def _v_position_desc(which: str) -> str:
+        """V 极值位置说明（BUG-023）：
+
+        - 位置来自 res.extrema 的可选字段 V_max_x/V_min_x（model_solver D6 起给出）：直接采用，不加“（采样点）”；
+        - 未给出（旧 res.json / 契约 9 字段）：按采样点兜底，保留“（采样点）”后缀；
+        - 极值只存在于突变另一侧、采样序列无法体现（如悬臂自由端集中力 V_min=0）：
+          注明“突变另一侧约定值，README DC-03”，不再把该值错标到采样点 x[argmin(V)]。
+        """
+        in_samples = case.V_max_in_samples if which == "max" else case.V_min_in_samples
+        from_res = case.V_max_x_from_res if which == "max" else case.V_min_x_from_res
+        x_val = case.V_max_x if which == "max" else case.V_min_x
+        if in_samples:
+            suffix = "" if from_res else "（采样点）"
+            return "@ x = {:.2f} m{}".format(x_val, suffix)
+        if from_res:
+            return "@ x = {:.2f} m（突变另一侧约定值，README DC-03）".format(x_val)
+        return "@ 位置未提供（突变另一侧约定值，README DC-03）"
+
     lines = [
         "工况 {} 结果摘要".format(case.case_id),
         "=" * 36,
@@ -60,8 +78,8 @@ def _write_summary(
         "极值（按 docs/data_contract.md v1.0，位置单位 m）：",
         "  M_max     = {} N·m   @ x = {:.2f} m".format(fmt_sci(case.M_max), case.M_max_x),
         "  M_min     = {} N·m   @ x = {:.2f} m".format(fmt_sci(case.M_min), case.M_min_x),
-        "  V_max     = {} N     @ x = {:.2f} m（采样点）".format(fmt_sci(case.V_max), case.V_max_x),
-        "  V_min     = {} N     @ x = {:.2f} m（采样点）".format(fmt_sci(case.V_min), case.V_min_x),
+        "  V_max     = {} N     {}".format(fmt_sci(case.V_max), _v_position_desc("max")),
+        "  V_min     = {} N     {}".format(fmt_sci(case.V_min), _v_position_desc("min")),
         "  w_max     = {} m     @ x = {:.2f} m".format(fmt_sci(case.w_max), case.w_max_x),
         "  sigma_max = {} Pa    @ x = {:.2f} m（采样点）".format(
             fmt_sci(case.sigma_max), case.sigma_max_x
