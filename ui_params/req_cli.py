@@ -15,7 +15,8 @@ D3 界面集成接口（Issue #6 路线 A / R-002、R-003）：
     python ui_params/req_cli.py --case-map out/req.json
 
 退出码：0 成功；2 输入校验失败或文件无法解析/中文编码异常（不写出/不覆盖 req.json）；
-3 写出失败或报告写出失败。
+3 写出失败或报告写出失败（输入校验失败且 --report 写出也失败时返回 3，stderr 同时保留
+校验问题与报告写出错误）。
 
 --spec 冻结口径（v1.0，2026-12-22，马法镇 ↔ 王鹏博）：
   - 输入：UTF-8 JSON 对象（raw form，结构同 presets[*].raw；数值可为数字或数字字符串，
@@ -195,16 +196,18 @@ def main(argv=None) -> int:
                 exit_code=2,
                 issues=[issue],
             )
-            emit_report(report_path, report)
+            if not emit_report(report_path, report):
+                return 3
             return 2
-        # --check 针对已有 req.json：严格口径，与 model_solver/solve.py 入口校验一致
+        # --check 针对已有 req.json：严格口径，入口主要规则与 model_solver/solve.py 一致
         issues = validate(raw, strict=True)
         if issues:
             print_issues(issues, f"{check_path} 校验未通过")
             report = integration.build_report(
                 mode="check", source=str(check_path), ok=False, exit_code=2, issues=issues
             )
-            emit_report(report_path, report)
+            if not emit_report(report_path, report):
+                return 3
             return 2
         req = build_request(raw, strict=True)
         summary = summarize_request(req)
@@ -238,7 +241,8 @@ def main(argv=None) -> int:
                 exit_code=2,
                 issues=[issue],
             )
-            emit_report(report_path, report)
+            if not emit_report(report_path, report):
+                return 3
             return 2
         label = str(spec_path)
 
@@ -249,7 +253,8 @@ def main(argv=None) -> int:
         report = integration.build_report(
             mode="export", source=label, ok=False, exit_code=2, issues=exc.issues
         )
-        emit_report(report_path, report)
+        if not emit_report(report_path, report):
+            return 3
         return 2
 
     try:
