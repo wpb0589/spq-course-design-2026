@@ -1,0 +1,104 @@
+{
+  "uniform": {
+    "case_id": "LC1",
+    "command": "python post_export/post_export.py --res fixtures/res_simple_uniform.json --outdir out/d3_r002/normal/uniform_run1",
+    "exit_code_run1": 0,
+    "exit_code_run2": 0,
+    "files": [
+      {
+        "name": "LC1.csv",
+        "size": 404,
+        "sha256_run1": "6e8e13676abd86eb0002b0e039b8eaa2a2570459f8350e35a974e6521afd99dd",
+        "sha256_run2": "6e8e13676abd86eb0002b0e039b8eaa2a2570459f8350e35a974e6521afd99dd",
+        "identical": true
+      },
+      {
+        "name": "LC1_M.svg",
+        "size": 6071,
+        "sha256_run1": "1d26d3153a700cdda4965c160dc220468c8f6c761969c8346c5f36ba7e1c08d4",
+        "sha256_run2": "1d26d3153a700cdda4965c160dc220468c8f6c761969c8346c5f36ba7e1c08d4",
+        "identical": true
+      },
+      {
+        "name": "LC1_V.svg",
+        "size": 6460,
+        "sha256_run1": "1e8b9a6872b5704d91accde7850bbb3d69bef54f8390f350851c6775eb27f3cd",
+        "sha256_run2": "1e8b9a6872b5704d91accde7850bbb3d69bef54f8390f350851c6775eb27f3cd",
+        "identical": true
+      },
+      {
+        "name": "LC1_sigma.svg",
+        "size": 5754,
+        "sha256_run1": "42e0b06c48222abdc00cfdcfa9d9e64084ca25e3cae66fa603c2bb8a0d299d00",
+        "sha256_run2": "42e0b06c48222abdc00cfdcfa9d9e64084ca25e3cae66fa603c2bb8a0d299d00",
+        "identical": true
+      },
+      {
+        "name": "LC1_summary.txt",
+        "size": 710,
+        "sha256_run1": "97dd3237b6af430ac610658b9bf9537a4ef6051b477ba1835f4da95e831fcbca",
+        "sha256_run2": "97dd3237b6af430ac610658b9bf9537a4ef6051b477ba1835f4da95e831fcbca",
+        "identical": true
+      },
+      {
+        "name": "LC1_w.svg",
+        "size": 5558,
+        "sha256_run1": "fd3ac18c029c51753023df03cf36ade3034adc1101d0b314dd6f27e9cf3e26f4",
+        "sha256_run2": "fd3ac18c029c51753023df03cf36ade3034adc1101d0b314dd6f27e9cf3e26f4",
+        "identical": true
+      }
+    ],
+    "all_byte_identical": true
+  },
+  "midpoint": {
+    "case_id": "LC2",
+    "command": "python post_export/post_export.py --res fixtures/res_simple_midpoint.json --outdir out/d3_r002/normal/midpoint_run1",
+    "exit_code_run1": 0,
+    "exit_code_run2": 0,
+    "files": [
+      {
+        "name": "LC2.csv",
+        "size": 398,
+        "sha256_run1": "a4a486fe5ae6ada85e03bb37cf7c2d1f193a36c8a62b4174d2229e49cf4c07fe",
+        "sha256_run2": "a4a486fe5ae6ada85e03bb37cf7c2d1f193a36c8a62b4174d2229e49cf4c07fe",
+        "identical": true
+      },
+      {
+        "name": "LC2_M.svg",
+        "size": 6071,
+        "sha256_run1": "80d4b277643045b85d800c0144d8d58195433835d51c76679e1c019633f55b56",
+        "sha256_run2": "80d4b277643045b85d800c0144d8d58195433835d51c76679e1c019633f55b56",
+        "identical": true
+      },
+      {
+        "name": "LC2_V.svg",
+        "size": 6802,
+        "sha256_run1": "e2e56dc133aff9e9b4c88b28e0fc7039ba59d98be7968715b1e7ff0147fa2d85",
+        "sha256_run2": "e2e56dc133aff9e9b4c88b28e0fc7039ba59d98be7968715b1e7ff0147fa2d85",
+        "identical": true
+      },
+      {
+        "name": "LC2_sigma.svg",
+        "size": 5754,
+        "sha256_run1": "1cc66995caca0483abba72f31349a93c8a118be1cd92ef1e5396d27cc8b6b0c4",
+        "sha256_run2": "1cc66995caca0483abba72f31349a93c8a118be1cd92ef1e5396d27cc8b6b0c4",
+        "identical": true
+      },
+      {
+        "name": "LC2_summary.txt",
+        "size": 711,
+        "sha256_run1": "42c7eacdbdaa89b063965080831b20c4ddb5b55a6d8e5cb0d3a7ddbea7c9c8f8",
+        "sha256_run2": "42c7eacdbdaa89b063965080831b20c4ddb5b55a6d8e5cb0d3a7ddbea7c9c8f8",
+        "identical": true
+      },
+      {
+        "name": "LC2_w.svg",
+        "size": 5896,
+        "sha256_run1": "70d6b802c98f6043b2c101ab0ab29e92fa9c4bcbce154f2024859f9762bbe671",
+        "sha256_run2": "70d6b802c98f6043b2c101ab0ab29e92fa9c4bcbce154f2024859f9762bbe671",
+        "identical": true
+      }
+    ],
+    "all_byte_identical": true
+  }
+}

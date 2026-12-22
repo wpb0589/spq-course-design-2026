@@ -28,8 +28,22 @@ from post_export.results import PostExportError, load_result_file  # noqa: E402
 from post_export.svg_plot import render_all_plots, render_curve_svg  # noqa: E402
 
 FIXTURE = REPO_ROOT / "fixtures" / "res_simple_uniform.json"
+MIDPOINT_FIXTURE = REPO_ROOT / "fixtures" / "res_simple_midpoint.json"
 TESTCASES = REPO_ROOT / "post_export" / "testcases"
 CLI = REPO_ROOT / "post_export" / "post_export.py"
+
+
+def _expected_names(case_id: str) -> list:
+    return sorted(
+        [
+            "{}.csv".format(case_id),
+            "{}_M.svg".format(case_id),
+            "{}_V.svg".format(case_id),
+            "{}_w.svg".format(case_id),
+            "{}_sigma.svg".format(case_id),
+            "{}_summary.txt".format(case_id),
+        ]
+    )
 
 
 def _fixture_data() -> dict:
@@ -368,6 +382,60 @@ class TestRunExport(unittest.TestCase):
             self.assertEqual(code, 0)
             names = sorted(p.name for p in Path(tmp).iterdir())
             self.assertEqual(names, ["LC1_summary.txt"])
+
+
+class TestD3StabilityConvention(unittest.TestCase):
+    """D3 主窗口对接约定：两个 fixture 的文件名/内容约定与重复运行字节级稳定。"""
+
+    def test_both_fixtures_follow_filename_and_svg_convention(self):
+        for fixture, case_id in ((FIXTURE, "LC1"), (MIDPOINT_FIXTURE, "LC2")):
+            with self.subTest(fixture=fixture.name), tempfile.TemporaryDirectory() as tmp:
+                out = io.StringIO()
+                err = io.StringIO()
+                code = run_export(fixture, tmp, stream=out, err_stream=err)
+                self.assertEqual(code, 0)
+                self.assertEqual(err.getvalue(), "")
+                self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), _expected_names(case_id))
+
+                csv_path = Path(tmp) / "{}.csv".format(case_id)
+                raw_csv = csv_path.read_bytes()
+                self.assertFalse(raw_csv.startswith(b"\xef\xbb\xbf"))
+                rows = list(csv.reader(raw_csv.decode("utf-8").splitlines()))
+                self.assertEqual(rows[0], ["x", "M", "V", "w", "sigma"])
+                self.assertEqual(len(rows) - 1, 11)
+
+                for suffix in ("_M", "_V", "_w", "_sigma"):
+                    svg_raw = (Path(tmp) / "{}{}.svg".format(case_id, suffix)).read_bytes()
+                    self.assertFalse(svg_raw.startswith(b"\xef\xbb\xbf"))
+                    svg_text = svg_raw.decode("utf-8")
+                    root = ET.fromstring(svg_text)
+                    self.assertEqual(root.get("width"), "960")
+                    self.assertEqual(root.get("height"), "540")
+                    self.assertEqual(root.get("viewBox"), "0 0 960 540")
+                    self.assertNotIn("<script", svg_text)
+                    self.assertNotIn("<image", svg_text)
+                    self.assertIn("工况 {}".format(case_id), svg_text)
+                    self.assertIn("关键极值", svg_text)
+
+                summary = (Path(tmp) / "{}_summary.txt".format(case_id)).read_text(encoding="utf-8")
+                self.assertIn("工况 {} 结果摘要".format(case_id), summary)
+                self.assertIn("来源文件：", summary)
+                self.assertIn("x,M,V,w,sigma", summary)
+
+    def test_repeated_runs_are_byte_identical(self):
+        for fixture, case_id in ((FIXTURE, "LC1"), (MIDPOINT_FIXTURE, "LC2")):
+            with self.subTest(fixture=fixture.name):
+                with tempfile.TemporaryDirectory() as tmp1, tempfile.TemporaryDirectory() as tmp2:
+                    self.assertEqual(run_export(fixture, tmp1, stream=io.StringIO(), err_stream=io.StringIO()), 0)
+                    self.assertEqual(run_export(fixture, tmp2, stream=io.StringIO(), err_stream=io.StringIO()), 0)
+                    names = _expected_names(case_id)
+                    self.assertEqual(names, sorted(p.name for p in Path(tmp1).iterdir()))
+                    for name in names:
+                        self.assertEqual(
+                            (Path(tmp1) / name).read_bytes(),
+                            (Path(tmp2) / name).read_bytes(),
+                            msg="{} 两次运行输出不一致".format(name),
+                        )
 
 
 class TestCommandLine(unittest.TestCase):
