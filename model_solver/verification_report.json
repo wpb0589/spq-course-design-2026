@@ -322,7 +322,9 @@
         "V_min": -4.04529e-07,
         "w_max": 0.34722222223,
         "w_max_x": 20.0,
-        "sigma_max": 31250000.00092318
+        "sigma_max": 31250000.00092318,
+        "V_max_x": 0.0,
+        "V_min_x": 20.0
       },
       "error": {
         "reference": "analytic",
