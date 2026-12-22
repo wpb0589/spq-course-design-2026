@@ -1,0 +1,4 @@
+# 提交作者身份归一（git log / git shortlog 等本地统计生效）
+# 马法镇 D1 的 4 个提交误用了未绑定 GitHub 账号 @ma24577 的 noreply 邮箱，
+# 统一映射到其 GitHub 已验证邮箱，便于人工核对与统计合并。
+马法镇 <3367431381@qq.com> <mafazhen@users.noreply.github.com>
