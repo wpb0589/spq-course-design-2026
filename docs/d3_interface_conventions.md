@@ -85,7 +85,7 @@ AppBeamBridge.exe -uismoke out/ui_smoke [-workdir <仓库根目录>]
 
 ```bat
 python -m unittest discover -s tests                       :: 53 项
-python -m unittest discover -s ui_params/tests             :: 53 项
+python -m unittest discover -s ui_params/tests             :: 60 项
 python -m unittest discover -s post_export/tests -t .      :: 31 项
 D:\FastCAE\build_AppBeamBridge\output\bin\AppBeamBridge.exe -nogui -in fixtures/req_simple_uniform.json -out out/res.json
 D:\FastCAE\build_AppBeamBridge\output\bin\AppBeamBridge.exe -uismoke out/ui_smoke
@@ -108,3 +108,4 @@ D:\FastCAE\build_AppBeamBridge\output\bin\AppBeamBridge.exe -uismoke out/ui_smok
 | 版本 | 日期 | 修改人 | 说明 |
 |---|---|---|---|
 | v1.0 | 2026-12-22 | 王鹏博 | 首次汇总三样 D3 接口约定（表单字段/约束、`post_export` 输出、`solve.py` 调用与 `-nogui`/`-uismoke`），供全员及 AI 助手直接查阅 |
+| v1.1 | 2026-12-22 | 王鹏博 | `v1.0` 收尾同步：复验清单 `ui_params` 测试计数 53→60（含 PR #37 `--spec` v1.0 冻结：解析/读取异常统一 `E_INVALID_JSON` 退出码 2、`ui_params/examples/spec_*.json` 示例）；接口约定内容不变 |
