@@ -1,0 +1,15 @@
+{
+  "bridge": {
+    "type": "simply_supported",
+    "L": "20",
+    "b": "0.3",
+    "h": "0.8",
+    "E": "3e10",
+    "nu": "0.2"
+  },
+  "cases": [
+    { "id": "LC1", "name": "全跨均布", "kind": "uniform", "q": "10000" },
+    { "id": "LC2", "name": "跨中集中力", "kind": "point", "P": "100000", "x": "10" }
+  ],
+  "solver": { "method": "analytic", "n_points": "21" }
+}

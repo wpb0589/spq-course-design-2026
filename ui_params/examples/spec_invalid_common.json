@@ -1,0 +1,17 @@
+{
+  "bridge": {
+    "type": "simply_supported",
+    "L": 0,
+    "b": -0.3,
+    "E": 0,
+    "nu": 0.5
+  },
+  "cases": [
+    { "id": "LC1", "name": "全跨均布", "kind": "uniform", "q": 0 },
+    { "id": "LC1", "kind": "point", "P": -100, "x": -1 },
+    { "id": "LC3", "kind": "point", "P": 100 },
+    { "id": "LC4", "kind": "point", "x": 10 },
+    { "kind": "uniform", "q": 100 }
+  ],
+  "solver": { "method": "analytic", "n_points": 101 }
+}
