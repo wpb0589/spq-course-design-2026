@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from ui_params import param_ui, presets, req_cli  # noqa: E402
+from ui_params import form_spec, param_ui, presets, req_cli  # noqa: E402
 from ui_params.validator import (  # noqa: E402
     E_INVALID_LOAD_X,
     E_INVALID_VALUE,
@@ -843,6 +843,177 @@ class TestStrictCheckMatchesSolver(unittest.TestCase):
                 built = build_request(raw)
                 self.assertEqual(built["solver"]["n_points"], 11)
                 self.assertIsInstance(built["solver"]["n_points"], int)
+
+
+class TestD3IntegrationSupport(unittest.TestCase):
+    """D3 主窗口集成支持（Issue #6 路线 A / R-002）：元数据、结构化报告、id→name 映射（R-003）。"""
+
+    def test_form_spec_export_matches_single_source(self):
+        proc = run_cmd(["ui_params/req_cli.py", "--form-spec"])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        data = json.loads(proc.stdout)
+        self.assertEqual(data["schema_version"], "1.0")
+        self.assertEqual(data["bridge_types"], form_spec.BRIDGE_TYPES)
+        self.assertEqual(data["bridge_fields"], form_spec.BRIDGE_FIELDS)
+        self.assertEqual(data["case_kinds"], form_spec.CASE_KINDS)
+        self.assertEqual(data["case_fields"], form_spec.CASE_FIELDS)
+        self.assertEqual(data["solver_methods"], form_spec.SOLVER_METHODS)
+        self.assertEqual(data["solver_limits"], form_spec.SOLVER_LIMITS)
+        self.assertEqual(data["default_preset"], presets.DEFAULT_PRESET)
+        # 连续梁置灰提示、n_points 范围与缺省值必须随元数据下发给 Qt 表单
+        continuous = next(t for t in data["bridge_types"] if t["value"] == "continuous")
+        self.assertFalse(continuous["enabled"])
+        self.assertIn("v1.1", continuous["label"])
+        self.assertEqual(data["solver_limits"]["n_points_min"], 5)
+        self.assertEqual(data["solver_limits"]["n_points_max"], 10001)
+        self.assertEqual(data["solver_limits"]["n_points_default"], 101)
+        self.assertEqual(set(data["presets"]), set(presets.PRESETS))
+        self.assertEqual(data["presets"]["combo"]["raw"], presets.preset_raw("combo"))
+        self.assertIn("validate_export", data["cli"])
+        self.assertIn("case_map", data["cli"])
+        self.assertIn("example", data["raw_form"])
+
+    def test_report_written_on_export_success_and_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            # 表单原始输入（无 schema_version、含未命名工况）仍按宽松表单口径导出
+            raw = base_raw()
+            del raw["schema_version"]
+            raw["cases"].append({"id": "LC2", "kind": "point", "P": 100000.0, "x": 10.0})
+            spec = tmp / "ui_form.json"
+            spec.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+            out = tmp / "req.json"
+            report_path = tmp / "report.json"
+            proc = run_cmd([
+                "ui_params/req_cli.py", "--spec", str(spec), "--out", str(out), "--report", str(report_path),
+            ])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            self.assertTrue(report["ok"])
+            self.assertEqual(report["mode"], "export")
+            self.assertEqual(report["exit_code"], 0)
+            self.assertEqual(report["source"], str(spec))
+            self.assertEqual(report["req_path"], str(out))
+            self.assertEqual(report["issues"], [])
+            self.assertIn("桥型", report["summary"])
+            self.assertEqual(report["case_map"], {"LC1": "全跨均布", "LC2": "LC2"})
+            self.assertEqual(
+                [(c["id"], c["name"], c["display_name"]) for c in report["cases"]],
+                [("LC1", "全跨均布", "全跨均布"), ("LC2", "", "LC2")],
+            )
+            # 主窗口拿到 req.json 后可交给 solve.py，再用 report.case_map 映射结果工况名
+            res_path = tmp / "res.json"
+            solved = run_cmd(["model_solver/solve.py", "--in", str(out), "--out", str(res_path)])
+            self.assertEqual(solved.returncode, 0, solved.stderr)
+            res = json.loads(res_path.read_text(encoding="utf-8"))
+            self.assertTrue(all(r["case_id"] in report["case_map"] for r in res["results"]))
+
+            # 校验失败：report 仍写出（exit_code=2 + 全量 issues），req.json 不生成
+            bad = base_raw()
+            bad["bridge"]["L"] = -5
+            bad["cases"][0]["q"] = 0
+            bad_spec = tmp / "bad_form.json"
+            bad_spec.write_text(json.dumps(bad, ensure_ascii=False), encoding="utf-8")
+            bad_out = tmp / "bad_req.json"
+            bad_report_path = tmp / "bad_report.json"
+            proc = run_cmd([
+                "ui_params/req_cli.py", "--spec", str(bad_spec), "--out", str(bad_out),
+                "--report", str(bad_report_path),
+            ])
+            self.assertEqual(proc.returncode, 2)
+            self.assertFalse(bad_out.exists())
+            report = json.loads(bad_report_path.read_text(encoding="utf-8"))
+            self.assertFalse(report["ok"])
+            self.assertEqual(report["exit_code"], 2)
+            self.assertIsNone(report["req_path"])
+            self.assertIsNone(report["summary"])
+            self.assertEqual(report["case_map"], {})
+            self.assertEqual(report["cases"], [])
+            self.assertEqual(
+                [(i["field"], i["code"]) for i in report["issues"]],
+                [("bridge.L", E_INVALID_VALUE), ("cases[0].q", E_INVALID_VALUE)],
+            )
+            self.assertTrue(all(set(i) == {"field", "code", "message"} for i in report["issues"]))
+
+            # 坏 JSON：report 同样写出 E_INVALID_JSON，不写 req.json
+            malformed = tmp / "bad.json"
+            malformed.write_text("{bad json", encoding="utf-8")
+            malformed_out = tmp / "malformed_req.json"
+            malformed_report = tmp / "malformed_report.json"
+            proc = run_cmd([
+                "ui_params/req_cli.py", "--spec", str(malformed), "--out", str(malformed_out),
+                "--report", str(malformed_report),
+            ])
+            self.assertEqual(proc.returncode, 2)
+            self.assertFalse(malformed_out.exists())
+            report = json.loads(malformed_report.read_text(encoding="utf-8"))
+            self.assertEqual(report["issues"][0]["code"], "E_INVALID_JSON")
+            self.assertEqual(report["exit_code"], 2)
+
+    def test_report_on_check_strict(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            good_report = tmp / "check_ok.json"
+            proc = run_cmd([
+                "ui_params/req_cli.py", "--check", "fixtures/req_simple_uniform.json",
+                "--report", str(good_report),
+            ])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            report = json.loads(good_report.read_text(encoding="utf-8"))
+            self.assertTrue(report["ok"])
+            self.assertEqual(report["mode"], "check")
+            self.assertEqual(report["exit_code"], 0)
+            self.assertEqual(report["req_path"], str(Path("fixtures/req_simple_uniform.json")))
+            self.assertEqual(report["case_map"], {"LC1": "全跨均布"})
+
+            raw = base_raw()
+            del raw["schema_version"]
+            raw["solver"]["n_points"] = 11.0
+            bad_req = tmp / "bad_req.json"
+            bad_req.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+            bad_report = tmp / "check_bad.json"
+            proc = run_cmd([
+                "ui_params/req_cli.py", "--check", str(bad_req), "--report", str(bad_report),
+            ])
+            self.assertEqual(proc.returncode, 2)
+            report = json.loads(bad_report.read_text(encoding="utf-8"))
+            self.assertFalse(report["ok"])
+            self.assertEqual(report["mode"], "check")
+            self.assertEqual(report["exit_code"], 2)
+            self.assertEqual(
+                [(i["field"], i["code"]) for i in report["issues"]],
+                [("schema_version", E_INVALID_VALUE), ("solver.n_points", E_INVALID_VALUE)],
+            )
+
+    def test_case_map_command_for_result_display(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            req = base_raw()
+            req["cases"] = [
+                {"id": "LC1", "name": "全跨均布", "kind": "uniform", "q": 10000.0},
+                {"id": "LC2", "kind": "point", "P": 100000.0, "x": 10.0},
+                {"id": "LC4", "name": " 附加均布 ", "kind": "uniform", "q": 5000.0},
+            ]
+            req_path = tmp / "req.json"
+            req_path.write_text(json.dumps(req, ensure_ascii=False), encoding="utf-8")
+            proc = run_cmd(["ui_params/req_cli.py", "--case-map", str(req_path)])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            data = json.loads(proc.stdout)
+            self.assertTrue(data["ok"])
+            self.assertEqual(data["case_map"], {"LC1": "全跨均布", "LC2": "LC2", "LC4": "附加均布"})
+            self.assertEqual([c["id"] for c in data["cases"]], ["LC1", "LC2", "LC4"])
+            self.assertEqual(data["cases"][2]["kind"], "uniform")
+            self.assertEqual(data["cases"][2]["display_name"], "附加均布")
+
+            # 非法 req.json（缺 schema_version）按严格口径拒绝，stdout 不输出映射
+            bad = base_raw()
+            del bad["schema_version"]
+            bad_path = tmp / "bad_req.json"
+            bad_path.write_text(json.dumps(bad), encoding="utf-8")
+            proc = run_cmd(["ui_params/req_cli.py", "--case-map", str(bad_path)])
+            self.assertEqual(proc.returncode, 2)
+            self.assertEqual(proc.stdout.strip(), "")
+            self.assertIn("E_INVALID_VALUE", proc.stderr)
 
 
 if __name__ == "__main__":

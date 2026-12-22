@@ -105,9 +105,10 @@
 
 | 验证项 | 命令 | 结果 |
 |---|---|---|
-| 模块单元测试（校验规则、CLI、Web 接口、求解器联调） | `python -m unittest discover -s ui_params/tests` | `Ran 47 tests … OK`（D1 基线）；修复 issue #7 后 `Ran 49 tests … OK` |
+| 模块单元测试（校验规则、CLI、Web 接口、求解器联调） | `python -m unittest discover -s ui_params/tests` | `Ran 47 tests … OK`（D1 基线）；修复 issue #7 后 `Ran 49 tests … OK`；D3 集成接口（`--form-spec`/`--report`/`--case-map`）新增 4 项后 `Ran 53 tests … OK` |
 | 仓库基线测试（未改动 `tests/`） | `python -m unittest discover -s tests` | `Ran 11 tests … OK`（D1 基线）；修复 issue #7 后随 `main` 同步为 `Ran 53 tests … OK` |
 | 严格口径一致性（issue #7） | `req_cli.py --check` 分别校验缺 `schema_version` 与 `n_points: 11.0` 的请求 → 对比 `solve.py` | `--check` 退出码 2 报 `E_INVALID_VALUE`；`solve.py` 同样退出码 2 / `E_INVALID_VALUE` |
+| D3 主窗口集成支持（R-002/R-003，详见 `D3_INTEGRATION.md`） | `req_cli.py --form-spec`；`--spec ui_params/examples/d3_form_strings.json --out ... --report ...`；`--case-map ...`；接 `solve.py` 与 `post_export.py` | 元数据与 `form_spec.py` 一致；字符串数值/缺省 `schema_version` 的表单正常规范化导出，报告 `case_map={"LC1":"全跨均布","LC2":"LC2"}`；非法表单退出码 2、不写 `req.json` 且报告逐项给出 `field/code/message`；`case_map` 与 `res.json` 的 `case_id` 对齐 |
 | 预设工况导出并求解（5 个预设） | `python ui_params/req_cli.py --preset <name> --out out/req_x.json` → `python model_solver/solve.py --in out/req_x.json --out out/res_x.json` | 全部退出码 0，`res.ok=true`，各工况 `ok=true` |
 | 非法输入不生成文件 | `python ui_params/req_cli.py --spec ui_params/examples/invalid_multi_errors.json --out out/should_not_exist.json` | 退出码 2，列出 6 项中文问题，文件未生成 |
 | 与只读样例一致 | `python ui_params/req_cli.py --check fixtures/req_simple_uniform.json` | 退出码 0，校验通过 |
