@@ -4,7 +4,7 @@
 
 - 课程要求：见《工程软件过程与质量课程设计要求.pdf》（群文件）
 - 仓库：<https://github.com/wpb0589/spq-course-design-2026>（public；`main` 已启用 `protect-main` 规则集：必须经 PR 合入且至少 1 名**非作者** Approve，禁止删除与强推）
-- 当前基线：`v1.0`（annotated tag，D3 收尾，2026-12-22；主线已合入 D3 集成与证据 PR #24/#25/#29~#38 及 V1.0 证据 PR #41、文档 PR #39/#42，最新 `main` @ `aa31e1e`）；D4 代码评审②（组长主审 16 个 PR + 成员交叉互审 5 条 Review + 复验 Approve 4 次）登记 R-006~R-033（中 6 低 22，Issue #43~#67、#71）：整改 PR #59~#62 已合入，**24 条已复验关闭**（R-006~R-009、R-012、R-014~R-032），R-010/R-011 组长整改 PR #69 待合入，R-013 待马法镇回帖，R-033 待杨喆整改，见 `docs/d4_code_review_record.md`
+- 当前基线：`v1.0`（annotated tag，D3 收尾，2026-12-22；主线已合入 D3 集成与证据 PR #24/#25/#29~#38 及 V1.0 证据 PR #41、文档 PR #39/#42，最新 `main` @ `5da521c`）；D4 代码评审②（组长主审 16 个 PR + 成员交叉互审 5 条 Review + 组长复验 Approve 5 次）登记 R-006~R-033（中 6 低 22，Issue #43~#67、#71）：整改 PR #59~#62、#69、#73 全部合入，**27 条已复验关闭**（R-006~R-012、R-014~R-033；可修复类 27/27），仅 R-013 待马法镇回帖（#50），见 `docs/d4_code_review_record.md`
 - D3 界面结论：**走路线 A（原生 Qt 控件闭环）**。`Tools/Win64.zip` 已用 `git lfs pull` 恢复、`FITKPlotWindow` 已补编成功，但 `GUIFrame`/`GUIWidget` 仍依赖已删除的 Radioss 组件不可编译；主窗口用 Qt 原生控件 + `QSvgWidget` 接入 `ui_params` 与 `post_export`，详见 `plugin_core/README.md` 第 6 节；三样接口约定汇总见 `docs/d3_interface_conventions.md`
 
 ## 快速开始（任何成员克隆后先跑这两条）
@@ -14,7 +14,7 @@ python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/res
 python -m unittest discover -s tests
 ```
 
-第一条按 `docs/data_contract.md` 读请求、写结果（退出码 0 为成功）；第二条应显示 `OK`（58 个用例）。
+第一条按 `docs/data_contract.md` 读请求、写结果（退出码 0 为成功）；第二条应显示 `OK`（60 个用例）。
 
 其他模块测试：
 
@@ -30,12 +30,12 @@ python -m unittest discover -s post_export/tests -t .  :: 38 个用例
 | `model_solver/` 求解器 | 解析解基线 + `beam_fem` 2 节点 Euler-Bernoulli 梁单元有限元内核；V-001~V-003 验证与单元加密收敛报告可复现；工况 id 判重提前到求值前（失败工况亦计入）；仅依赖 Python 标准库，README 已注明 Python ≥ 3.9 与 `python` 在 PATH |
 | `ui_params/` 参数/工况与校验 | 校验核心、CLI、本地 Web 表单、D3 集成接口（`--form-spec` 元数据、`--spec --out --report` 结构化校验导出、`--check --report`、`--case-map`）、`--spec` v1.0 冻结口径（解析/读取异常统一 `E_INVALID_JSON` 退出码 2）、66 项测试已合入（D4 整改 PR #62：`fullmatch`、严格口径空白/null、`--report` 退出码 3、常量单源与 `STRICT_CHECK_DIFF.md`）；`req_cli.py --spec` 供主窗口生成合法 `req.json`；接口说明见 `ui_params/D3_INTEGRATION.md` 与 `ui_params/FORM_ALIGNMENT.md` |
 | `post_export/` 后处理与导出 | 结果读取校验、SVG 曲线与极值标注、CSV 导出、6 类异常用例、38 项测试已合入（D4 整改 PR #60：`ok` 布尔校验、`case_id` 契约校验与路径穿越防护、SVG `aria-label` 转义、`E_WRITE_FAILED` 保留）；稳定调用约定与异常路径证据见 `post_export/README.md` §3.1 与 `post_export/evidence/d3_r002/`；`fastcae/` 为 `FITKPlotWindow` 对接源码（未编译，路线 B 后续可选） |
-| `tests/` 测试与度量 | 58 条自动化用例（接口与集成 10、边界值 16、异常 10、数值正确性 22，覆盖 analytic 与 `beam_fem`）、独立 oracle、批量耗时统计、报告导出（环境行 tag、`--all-suites` 全量口径、通过率 `passed/total`、`args`/`label_source`）与交叉测试模板 v6 已合入（D4 整改 PR #59）；执行证据见 `tests/evidence/` |
-| `plugin_core/` FastCAE 骨架 | `AppBeamBridge` 33 工程 sln 已生成本机可编译 `FITKCore`/`FITKAppFramework`/`AppBeamBridge`；`-nogui` 端到端回归通过（fixtures 输出一致，忽略 `meta.elapsed_ms`）；D3 主窗口（已合入 `main`）按路线 A 落地“参数/工况表单 → `req_cli.py --spec` 校验生成 `req.json` → `BeamRunController` 求解 → 极值表 + M/V/w/sigma SVG 曲线（`QSvgWidget`）+ 导出 CSV”两页闭环，`-uismoke` 自动化冒烟 4 用例（简支均布、悬臂端部集中力、后处理失败 `post_fail`、非法输入拒绝；`runs[].post_rc`、预设取自 `--form-spec` 并核对 `preset_match_spec`，PR #69 待合入），`-nogui` 回归仍与 fixtures 一致 |
-| 文档与评审 | `docs/01` 需求与设计说明书（v0.7）、`docs/质量计划.md`（v0.6）、`docs/d3_interface_conventions.md`（三样接口约定 v1.2）已合入；`docs/02_软件评审报告.md` v0.11：设计评审①结论“有条件通过”，R-001~R-004 均已关闭；D4 代码评审② R-006~R-033 台账已补齐（中 6 低 22），R-006~R-009、R-012、R-014~R-032 共 24 条已复验关闭，R-010/R-011（PR #69 待合入）、R-013（待回帖）、R-033（待整改），第 4 节 4.1~4.3 由主笔马法镇汇总填写，签字栏待各成员本人手签 |
-| 集成与流程 | D2 已完成（Issue #7~#11 全部关闭）；D3 集成（Issue #6）PR #24/#25/#29~#38 已合入，`v1.0` annotated tag 已打；D4 代码评审②登记 R-006~R-033（Issue #43~#67、#71；#53/#58 为交叉评审清单）：整改 PR #59（tests）、#60（post_export）、#61（model_solver）、#62（ui_params）经组长复验 Approve 后已合入（`6835bfa`/`d3df8b9`/`1cc3390`/`aa31e1e`），16 个整改 Issue 已回帖关闭；组长整改 PR #69（R-010/R-011，#47/#48）已提交待非作者 Approve；R-013（#50）待马法镇回帖确认个人总结；R-033（#71，`--all-suites` 失败输出保留）待杨喆 D5 前整改；`v2.0`（D6 末）待打 |
+| `tests/` 测试与度量 | 60 条自动化用例（覆盖 analytic 与 `beam_fem`）、独立 oracle、批量耗时统计、报告导出（环境行 tag、`--all-suites` 全量口径与子套件失败保留 `output_tail`/自动重试、通过率 `passed/total`、`args`/`label_source`）与交叉测试模板 v7 已合入（D4 整改 PR #59、#73）；D5 基线 164/164 与对接口令对接包见 `tests/evidence/d5_*` |
+| `plugin_core/` FastCAE 骨架 | `AppBeamBridge` 33 工程 sln 已生成本机可编译 `FITKCore`/`FITKAppFramework`/`AppBeamBridge`；`-nogui` 端到端回归通过（fixtures 输出一致，忽略 `meta.elapsed_ms`）；D3 主窗口（已合入 `main`）按路线 A 落地“参数/工况表单 → `req_cli.py --spec` 校验生成 `req.json` → `BeamRunController` 求解 → 极值表 + M/V/w/sigma SVG 曲线（`QSvgWidget`）+ 导出 CSV”两页闭环，`-uismoke` 自动化冒烟 4 用例（简支均布、悬臂端部集中力、后处理失败 `post_fail`、非法输入拒绝；`runs[].post_rc`、预设取自 `--form-spec` 并核对 `preset_match_spec`，PR #69 已合入 `cef310e`），`-nogui` 回归仍与 fixtures 一致 |
+| 文档与评审 | `docs/01` 需求与设计说明书（v0.7）、`docs/质量计划.md`（v0.6）、`docs/d3_interface_conventions.md`（三样接口约定 v1.2）已合入；`docs/02_软件评审报告.md` v0.12：设计评审①结论“有条件通过”，R-001~R-004 均已关闭；D4 代码评审② R-006~R-033 台账已补齐（中 6 低 22），**27 条已复验关闭**（R-006~R-012、R-014~R-033；可修复类 27/27），仅 R-013（#50）待马法镇回帖，第 4 节 4.1~4.3 由主笔马法镇汇总填写，签字栏待各成员本人手签 |
+| 集成与流程 | D2 已完成（Issue #7~#11 全部关闭）；D3 集成（Issue #6）PR #24/#25/#29~#38 已合入，`v1.0` annotated tag 已打；D4 代码评审②登记 R-006~R-033（Issue #43~#67、#71；#53/#58 为交叉评审清单）：整改 PR #59（tests）、#60（post_export）、#61（model_solver）、#62（ui_params）、组长整改 #69（R-010/R-011，#47/#48，`cef310e`）、#73（R-033 + D5 基线，#71，`5da521c`）经复验 Approve 后全部合入，16 个整改 Issue 与 #47/#48/#71 已回帖关闭，27/28 已关闭；仅 R-013（#50）待马法镇回帖确认个人总结；`v2.0`（D6 末）待打 |
 
-已知限制：`Tools/Win64.zip` 已恢复、`FITKPlotWindow` 可单独编译，但 `GUIFrame` / `GUIWidget` 仍引用已删除的 Radioss 组件不可编译，`GUIDialog` / `Operators*` 未编译，主窗口为项目自带的 Qt 原生控件实现（路线 A，降级方案）；`continuous` 连续梁返回 `E_UNSUPPORTED_TYPE`（退出码 2）；D4 评审登记 R-006~R-033（中 6 低 22）：24 条已复验关闭，R-010/R-011 待 PR #69 合入，R-013 待马法镇回帖，R-033 待杨喆整改；`post_export/fastcae/FITKPostExportData.cpp` 的 D4 同步改动未在本机编译验证（无 FastCAE 构建树），D5 交叉测试时补编译确认。
+已知限制：`Tools/Win64.zip` 已恢复、`FITKPlotWindow` 可单独编译，但 `GUIFrame` / `GUIWidget` 仍引用已删除的 Radioss 组件不可编译，`GUIDialog` / `Operators*` 未编译，主窗口为项目自带的 Qt 原生控件实现（路线 A，降级方案）；`continuous` 连续梁返回 `E_UNSUPPORTED_TYPE`（退出码 2）；D4 评审登记 R-006~R-033（中 6 低 22）：27 条已复验关闭（可修复类 27/27），仅 R-013 待马法镇回帖；`post_export/fastcae/FITKPostExportData.cpp` 的 D4 同步改动未在本机编译验证（无 FastCAE 构建树），D5 交叉测试时补编译确认。
 
 ## 目录约定
 
@@ -44,8 +44,8 @@ python -m unittest discover -s post_export/tests -t .  :: 38 个用例
 | `docs/data_contract.md` | 组长维护 | **接口契约 v1.0**：`req.json` / `res.json` 字段、单位、符号、错误码，所有模块的唯一依据 |
 | `docs/d3_interface_conventions.md` | 组长维护 | **D3 三样接口约定 v1.0（冻结）**：表单字段/约束以 `ui_params/form_spec.py` 为准、`post_export` 输出文件名与 SVG/CSV 约定、`solve.py` 调用与 `-nogui`/`-uismoke` 约定；全员及 AI 助手以此为准 |
 | `docs/01_需求与设计说明书.md`、`docs/质量计划.md` | 组长统稿 / 编制 | 需求与设计说明书、质量计划（初稿，已提交设计评审①；随后续里程碑更新） |
-| `docs/02_软件评审报告.md` | 马法镇主笔 | 02 软件评审报告：设计评审①记录与 R-xxx 台账（v0.11；R-001~R-004、R-006~R-009、R-012、R-014~R-032 已关闭，R-010/R-011 待 PR #69 合入，R-013/R-033 待收尾；第 4 节 4.1~4.3 由主笔按 `docs/d4_code_review_record.md` 汇总填写，签字待成员本人手签） |
-| `docs/d4_code_review_record.md` | 组长维护 | D4 代码评审②工作记录：评审范围/配对/期限、组长主审 16 个 PR + 配对交叉评审 5 条 Review + 整改复验 Approve 4 次链接、R-006~R-033 台账（28 条：中 6 低 22，24 条已关闭）、过程合规检查与过程质量指标取数（供 02 第 4 节与 04 报告） |
+| `docs/02_软件评审报告.md` | 马法镇主笔 | 02 软件评审报告：设计评审①记录与 R-xxx 台账（v0.12；R-001~R-004、R-006~R-012、R-014~R-033 已关闭，仅 R-013 待马法镇回帖；第 4 节 4.1~4.3 由主笔按 `docs/d4_code_review_record.md` 汇总填写，签字待成员本人手签） |
+| `docs/d4_code_review_record.md` | 组长维护 | D4 代码评审②工作记录：评审范围/配对/期限、组长主审 16 个 PR + 配对交叉评审 5 条 Review + 整改复验 Approve 5 次链接、R-006~R-033 台账（28 条：中 6 低 22，27 条已关闭）、过程合规检查与过程质量指标取数（供 02 第 4 节与 04 报告） |
 | `docs/d1_morning_checklist.md` | 组长维护 | D1 上午操作清单与并行开工验收标准 |
 | `docs/env_setup.md` | 组长维护 | 本地环境准备：Qt 5.14.2、VS Build Tools、FastCAE 源码与子模块 |
 | `docs/collaboration_guide.md` | 组长维护 | 小组协作流程指南（分工、协作流程、分支约定、测试要求；与 Word 版同步） |
@@ -54,7 +54,7 @@ python -m unittest discover -s post_export/tests -t .  :: 38 个用例
 | `plugin_core/` | 王鹏博（组长） | FastCAE 应用 `AppBeamBridge` 骨架、主流程（读 `req.json` → 调 `solve.py` → 读 `res.json`）、`-nogui` 回归、部署/构建脚本与集成打包 |
 | `ui_params/` | 马法镇 | 参数与工况表单/CLI、输入校验与 `req.json` 生成（66 项模块测试） |
 | `post_export/` | 王嘉程 | 结果读取校验、SVG 曲线与极值标注、CSV 导出、运行期异常处理；`fastcae/` 为 `FITKPlotWindow` 对接源码（路线 B 后续可选，38 项模块测试） |
-| `tests/` | 杨喆 | 58 条自动化用例、独立理论解 oracle、批量耗时统计、测试报告导出与交叉测试模板 |
+| `tests/` | 杨喆 | 60 条自动化用例、独立理论解 oracle、批量耗时统计、测试报告导出与交叉测试模板 v7 |
 
 ## 数据流（所有模块通过文件解耦，可并行开发）
 
