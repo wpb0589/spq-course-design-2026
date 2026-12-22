@@ -541,7 +541,7 @@
       },
       "meta": {
         "solver": "beam-fem-eb2-v1",
-        "elapsed_ms": 7,
+        "elapsed_ms": 4,
         "n_points": 101,
         "warnings": [],
         "fem": {

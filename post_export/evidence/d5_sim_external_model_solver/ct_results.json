@@ -5,7 +5,7 @@
     "ct_range": "CT-006~CT-010",
     "date": "2026-12-22",
     "python": "3.13.14",
-    "head": "25fb719",
+    "head": "4b21b0d",
     "v10": "3eaffff",
     "basis": [
       "model_solver/README.md",
@@ -469,10 +469,10 @@
     {
       "ct": "CT-008",
       "id": "CT-008-n10001-grid",
-      "name": "n_points=10001（上限）→ 退出码 0；步长 0.002、末点 20；用时 ≤ 10 s（实测 0.21 s）",
+      "name": "n_points=10001（上限）→ 退出码 0；步长 0.002、末点 20；用时 ≤ 10 s（实测 0.20 s）",
       "ok": true,
       "expect": "len=10001; dx=0.002; 用时 ≤ 10s",
-      "actual": "len=10001 dx=0.002 elapsed=0.21s",
+      "actual": "len=10001 dx=0.002 elapsed=0.20s",
       "cmd": "python model_solver/solve.py --in post_export/evidence/d5_sim_external_model_solver/inputs/ct008_n10001_grid.json --out out/d5_sim_ms/out/ct008_n10001_grid.json",
       "rc": 0,
       "transcript": "transcripts/ct008_n10001_grid.txt",

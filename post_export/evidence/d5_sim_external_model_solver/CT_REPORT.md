@@ -7,7 +7,7 @@
 | 测试人 / 角色 | 王嘉程（模拟外组；第 08 组组内互测） |
 | 被测对象 | `model_solver/solve.py`（CLI：`--in --out [--vtk]`）、`verify_convergence.py`、`model_solver/README.md` 约定的 `beam_fem` / `meta.error` / 收敛输出 |
 | CT 编号段 | **CT-006 ~ CT-010**（D5 模拟外组 CT 表，见 `docs/d5_test_record.md` §4 与 Issue #78；与 `tests/cross_test_checklist.md` 的 CT-001~027 分表互不混用） |
-| 被测基线 | `main @ 448e079`（本证据分支 `test/d5-model-solver-sim-ct`，仅叠加 PR #85 的文档/回归证据与本次证据；**无被测代码改动**）；对照 `v1.0` @ `3eaffff` |
+| 被测基线 | 被测代码 `main @ 448e079`（`model_solver/` 在 `448e079..0f13f68` 无改动）；本分支 `test/d5-model-solver-sim-ct` 已合并 `main @ 0f13f68`，仅叠加 PR #84 的 `model_solver/evidence/` 证据目录、PR #85 文档/回归证据与本次证据，**无被测代码改动**；对照 `v1.0` @ `3eaffff` |
 | 环境 | Windows 11，Python 3.13.14（仅标准库），仓库根目录执行，`out/` 已建 |
 | 判定依据 | `model_solver/README.md`、`docs/data_contract.md` v1.0、`docs/05_操作说明.md`、`python model_solver/solve.py --help`、CLI 中文提示与退出码；已知差异对照 `ui_params/STRICT_CHECK_DIFF.md`（D4 文档化差异，避免把已知分类差异当新缺陷） |
 | 证据目录 | `post_export/evidence/d5_sim_external_model_solver/`：`run_ct.py`（复跑脚本）、`ct_results.json`（97 项逐条：expect/actual/cmd/transcript）、`inputs/`（85 份构造请求）、`outputs/`（88 份关键输出）、`transcripts/`（95 份文件：88 次脚本调用 + 6 份手工探测/对照 + 运行日志） |

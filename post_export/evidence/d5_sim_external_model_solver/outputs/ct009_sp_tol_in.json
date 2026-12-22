@@ -91,7 +91,7 @@
       },
       "meta": {
         "solver": "analytic-stub-v0",
-        "elapsed_ms": 0,
+        "elapsed_ms": 1,
         "n_points": 11,
         "warnings": []
       }

@@ -1,4 +1,4 @@
 $ python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/d5_sim_ms/out/ct006_fixture_vtk.json --vtk out/d5_sim_ms/out/ct006_fixture_vtk.vtk
 [exit code] 0
-[elapsed] 0.18s
+[elapsed] 0.17s
 ----- stdout -----
