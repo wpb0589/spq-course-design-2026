@@ -34,6 +34,8 @@ QString BeamSolverDriver::pythonExecutable()
     return QStringLiteral("python");
 }
 
+const char *BeamSolverDriver::ProgramName = "BeamSolverDriver";
+
 BeamSolverDriver::BeamSolverDriver()
 {
     // 命令固定为 python model_solver/solve.py --in <req.json> --out <res.json>
@@ -44,38 +46,24 @@ BeamSolverDriver::BeamSolverDriver()
 
 int BeamSolverDriver::getProgramType()
 {
-    return 1001;
+    return ProgramType;
 }
 
 QString BeamSolverDriver::getProgramName()
 {
-    return QStringLiteral("BeamBridgePythonSolver");
+    return QString::fromLatin1(ProgramName);
 }
 
-int BeamSolverDriver::run(const QString &reqPath, const QString &resPath, const QString &workDir, int timeoutMs,
-                          QString *standardOutput, QString *standardError, bool *timedOut)
+int BeamSolverDriver::run(int timeoutMs, QString *standardOutput, QString *standardError, bool *timedOut)
 {
     if (standardOutput) standardOutput->clear();
     if (standardError) standardError->clear();
     if (timedOut) *timedOut = false;
-    if (_process == nullptr) return StatusStartFailed;
+    if (_process == nullptr || _inputInfo == nullptr) return StatusStartFailed;
 
     // 内嵌 Python37 的 PYTHONHOME 只给 FastCAE Python 控制台用，外部求解器 python 不能继承
     qunsetenv("PYTHONHOME");
     qunsetenv("PYTHONPATH");
-
-    QStringList args;
-    args << QStringLiteral("model_solver/solve.py")
-         << QStringLiteral("--in") << reqPath
-         << QStringLiteral("--out") << resPath;
-
-    if (_inputInfo != nullptr)
-    {
-        delete _inputInfo;
-        _inputInfo = nullptr;
-    }
-    setInputInfo(new BeamProgramInputInfo(args));
-    setWorkingDirectory(workDir);
 
     QEventLoop loop;
     QTimer timer;

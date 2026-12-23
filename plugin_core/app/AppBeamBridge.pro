@@ -15,6 +15,7 @@ win32{
 
     INCLUDEPATH    +=  ./   \
                        ../   \
+                       ../OperatorsModel \
                        ./fastcae \
                        ../Tools/Win64/SARibbon/include/SARibbon-2.0.1/
 

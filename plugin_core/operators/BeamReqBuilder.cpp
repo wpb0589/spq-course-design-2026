@@ -76,8 +76,29 @@ QJsonObject BeamReqBuilder::toRawJson(const BeamFormData &data)
     return raw;
 }
 
-BeamReqBuildResult BeamReqBuilder::build(const BeamFormData &data, const QString &workDir,
-                                         const QString &rawPath, const QString &reqPath, int timeoutMs)
+bool BeamReqBuilder::writeRawForm(const BeamFormData &data, const QString &workDir, const QString &rawPath, QString *error)
+{
+    const QString absWorkDir = QDir(workDir).absolutePath();
+    const QString absRaw = absoluteToWorkDir(absWorkDir, rawPath);
+    QString err;
+    if (!ensureParentDir(absRaw, &err))
+    {
+        if (error) *error = err;
+        return false;
+    }
+    QFile file(absRaw);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+    {
+        if (error) *error = QStringLiteral("无法写入表单文件 %1：%2").arg(QDir::toNativeSeparators(absRaw), file.errorString());
+        return false;
+    }
+    const QByteArray bytes = QJsonDocument(toRawJson(data)).toJson(QJsonDocument::Indented);
+    file.write(bytes);
+    file.close();
+    return true;
+}
+
+BeamReqBuildResult BeamReqBuilder::runCli(const QString &workDir, const QString &rawPath, const QString &reqPath, int timeoutMs)
 {
     BeamReqBuildResult r;
     r.rawPath = rawPath;
@@ -96,28 +117,20 @@ BeamReqBuildResult BeamReqBuilder::build(const BeamFormData &data, const QString
     }
 
     QString error;
-    if (!ensureParentDir(absRaw, &error) || !ensureParentDir(absReq, &error))
+    if (!ensureParentDir(absReq, &error))
     {
         r.exitCode = 3;
         r.message = error;
         return r;
     }
-
-    // 1. 写原始表单 JSON（UTF-8）
+    if (!QFileInfo::exists(absRaw))
     {
-        QFile file(absRaw);
-        if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
-        {
-            r.exitCode = 3;
-            r.message = QStringLiteral("无法写入表单文件 %1：%2").arg(QDir::toNativeSeparators(absRaw), file.errorString());
-            return r;
-        }
-        const QByteArray bytes = QJsonDocument(toRawJson(data)).toJson(QJsonDocument::Indented);
-        file.write(bytes);
-        file.close();
+        r.exitCode = 3;
+        r.message = QStringLiteral("表单文件不存在: %1").arg(QDir::toNativeSeparators(absRaw));
+        return r;
     }
 
-    // 2. 外部进程：python ui_params/req_cli.py --spec <raw> --out <req>
+    // 外部进程：python ui_params/req_cli.py --spec <raw> --out <req>
     QProcess proc;
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.remove(QStringLiteral("PYTHONHOME"));   // 内嵌 Python37 的 HOME，不能传给外部 Python 3.x
@@ -171,6 +184,22 @@ BeamReqBuildResult BeamReqBuilder::build(const BeamFormData &data, const QString
                         : detail;
     }
     return r;
+}
+
+BeamReqBuildResult BeamReqBuilder::build(const BeamFormData &data, const QString &workDir,
+                                         const QString &rawPath, const QString &reqPath, int timeoutMs)
+{
+    BeamReqBuildResult r;
+    r.rawPath = rawPath;
+    r.reqPath = reqPath;
+    QString error;
+    if (!writeRawForm(data, workDir, rawPath, &error))
+    {
+        r.exitCode = 3;
+        r.message = error;
+        return r;
+    }
+    return runCli(workDir, rawPath, reqPath, timeoutMs);
 }
 
 namespace

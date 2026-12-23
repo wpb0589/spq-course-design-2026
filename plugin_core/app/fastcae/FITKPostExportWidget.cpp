@@ -1,7 +1,9 @@
 #include "FITKPostExportWidget.h"
 
 #include "FITK_Kernel/FITKAppFramework/FITKAppFramework.h"
+#include "FITK_Kernel/FITKAppFramework/FITKComponents.h"
 #include "FITK_Kernel/FITKAppFramework/FITKMessage.h"
+#include "FITK_Component/FITKPlotWindow/FITKPlotWindowsInterface.h"
 #include "FITK_Component/FITKPlotWindow/FITKXYPlotWindow.h"
 #include "FITK_Component/FITKPlotWindow/FITKXYPlotProperty.h"
 #include "FITK_Component/FITKPlotWindow/FITKXYCurveDrawManager.h"
@@ -116,7 +118,19 @@ namespace PostExport
         layout->addWidget(_messageLabel);
 
         // FastCAE FITKPlotWindow 组件：直角坐标曲线窗口
-        _plotWindow = new Plot::FITKXYPlotWindow(this);
+        // 全链路原生：经组件接口 FITKPlotWindowsInterface::getWidget(0) 创建（与 APPRadioss 的曲线对话框一致）
+        _plotWindow = nullptr;
+        if (FITKAPP != nullptr && FITKAPP->getComponents() != nullptr)
+        {
+            Plot::FITKPlotWindowsInterface *plotWindows = FITKAPP->getComponents()
+                ->getComponentTByName<Plot::FITKPlotWindowsInterface>(QStringLiteral("FITKPlotWindowsInterface"));
+            if (plotWindows != nullptr)
+                _plotWindow = dynamic_cast<Plot::FITKXYPlotWindow *>(plotWindows->getWidget(0));
+        }
+        // 非组件环境（独立 Qt 测试等）回退为直接创建
+        if (_plotWindow == nullptr)
+            _plotWindow = new Plot::FITKXYPlotWindow(this);
+        _plotWindow->setParent(this);
         _plotWindow->setMinimumHeight(180);
         layout->addWidget(_plotWindow, 1);
 

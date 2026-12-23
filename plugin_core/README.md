@@ -213,3 +213,64 @@ plugin_core\run_AppBeamBridge.bat
 - `BeamBridgeMainWindow`：参数页套 `QScrollArea` 不再裁剪底部；“① 参数与工况”按钮与标签缩短、工况表列宽固定可横向滚动；结果页改为子页签——**“M / V / w / σ 曲线（FITKPlotWindow）”**（`FITKPostExportWidget` 自带工况/曲线选择、摘要表、导出 CSV）与**“全部工况极值表”**，去掉外层重复的工况/曲线下拉与导出按钮；运行日志移到独立的“③ 运行日志”页；`currentResultCaseId()` 改取 `_plotWidget->currentCaseId()`。
 - `app/fastcae/FITKPostExportWidget.cpp`（副本，`post_export/fastcae/` 原模块未动）：摘要表固定 92 px（两行“数值/位置”可见）、曲线窗口最小高度 360→180，适配停靠面板高度。
 - 复验：`-uismoke` 仍 4/4 `ok=true`，截图更新至 `evidence/b2/uismoke/`；参数页/结果页在 1080×612 下无截断、曲线坐标轴与图例完整显示。
+
+## 9. 全链路原生补齐（2026-12-23 下午，数据 / GUI / Operator / 适配器 / 驱动 / 图表组件）
+
+**背景**：第 8 节完成后，界面已经是 FastCAE 原生工作台，但按 FastCAE 开发文档“个性化代码四部分（数据、GUI、Operator、main）+ 适配器（IO / 可视化）”对照，仍属“框架集成型”：业务逻辑全写在面板类里、没有自定义数据对象、没有走 `FITKOperatorRepo`、没有 IO / 可视化适配器、驱动未注册到 `FITKProgramDriverFactory`、曲线窗口直接 `new FITKXYPlotWindow`。本节把这几层补齐，做到**全链路原生**。第 8.1 节中 `GlobalDataFactory.createOtherData()` 为空表、`BeamBridgeMainWindow` 内直接执行流程、`BeamReqBuilder/BeamRunController/BeamSolverDriver` 放在 `app/` 等描述以本节为准。
+
+### 9.1 目录与职责
+
+`plugin_core/operators/`（部署到 `AppBeamBridge\OperatorsModel\`，编译进 `OperatorsModel.dll`）：
+
+| 文件 | 层次 | 说明 |
+|---|---|---|
+| `BeamData.{h,cpp}` | 数据层 | `class OperatorsModelAPI BeamData : public Core::FITKAbstractDataObject`，`Q_OBJECT`；`getClassName()` 返回 `"BeamData"`；承载表单 `form`、路径 `workDir/reqPath/resPath/outDir`、`req`/`res`（`QJsonObject`）、`lastRunOk/lastPostRc/lastSummary/statusText/logText/switchToResultTab/silentMode`；信号 `dataChanged()`、`logAppended(QString)`、`formUpdated()`；`Register2FITKDataFactory(BEAM, BeamData)` |
+| `BeamJsonIOAdaptor.{h,cpp}` | IO 适配器 | `class BeamJsonIOAdaptor : public Adaptor::FITKAbstractIOAdaptor`，`Target = TargetReq / TargetRes / TargetRaw`；`adaptR()` 读 JSON 写回 `BeamData::req/res`，`adaptW()` 写缩进 JSON；`Register2FITKIOAdaptorFactory(BEAMJSON, BeamData, BeamJsonIOAdaptor)` |
+| `BeamViewAdaptor.{h,cpp}` | 可视化适配器 | `class BeamViewAdaptor : public Adaptor::FITKAbstractViewAdaptor`；`adapt()` 遍历主窗口下全部 `Comp::FITKGraph3DWindowVTK`（前处理 / 后处理两个视图），取最上层渲染器 `getVTKRenderer(getRenderCount()-1)`，先移除上次 actor，再用 VTK 画灰蓝半透明梁体（`vtkCubeSource` bounds `[0,L]×[-b/2,b/2]×[-h/2,h/2]`）与红色挠曲线（`res.results` 首个成功工况 `x/w`，按 `0.15L/max|w|` 缩放），`ResetCamera()` + `reRender()` + `update()`；`Register2FITKViewAdaptorFactory(BeamModel, BeamData, BeamViewAdaptor)` |
+| `OperBeamRun.{h,cpp}` | Operator 层 | `namespace OperModel { class OperBeamRun : public Core::FITKActionOperator }`，`execGUI()` 返回 true、`execProfession()` 按 `_emitter->objectName()` 分发：`actionBeamPresetSimply` / `actionBeamPresetCantilever`（读 `ui_params` 预设 → `BeamData::form` + `formUpdated`）、`actionBeamValidate` / `actionBeamRun`（先经 `QMetaObject::invokeMethod(panel,"syncFormToData")` 取界面当前输入，再执行校验/求解/后处理/可视化）；`Register2FITKOperatorRepo(actionBeamValidate|actionBeamRun|actionBeamPresetSimply|actionBeamPresetCantilever, OperBeamRun)` |
+| `BeamSolverDriver.{h,cpp}` | 驱动层 | 改造：`static const int ProgramType = 1001; static const char *ProgramName = "BeamSolverDriver"`；`Register2FITKProgramDriverFactory(1001, BeamSolverDriver, BeamSolverDriver)`；输入改为由调用方 `setInputInfo(new BeamProgramInputInfo(args))` + `setWorkingDirectory(workDir)`，`run()` 开头剔除 `PYTHONHOME/PYTHONPATH` |
+| `BeamRunController.{h,cpp}` | 流程控制 | 改造：读 `req.json` / 写回 `res.json` 改走 `BeamJsonIOAdaptor`；求解改为 `FITKAPP->getProgramTaskManager()->createProgram(1001, "BeamSolverDriver", info)` 创建驱动（失败时回退直接 `new`），返回的驱动由任务管理器托管不手动 delete |
+| `BeamReqBuilder.{h,cpp}`、`BeamFlowSupport.{h,cpp}` | 工具 | 从 `app/` 迁入并拆分（`writeRawForm` / `runCli` / `build`）；错误码→中文处理建议的纯函数集中到 `BeamFlow` 命名空间 |
+| 导出宏 | — | 跨 DLL 使用的类/函数加 `OperatorsModelAPI`（`Q_DECL_EXPORT/IMPORT`）：`BeamData`、`BeamReqBuilder`、`BeamRunController`、`BeamFlow::*`。**不加导出宏时 `OperatorsModel.lib` 只有 4 KB（无导出），`AppBeamBridge` 链接会报 13 个 LNK2019** |
+
+`plugin_core/app/`（改动）：
+
+| 文件 | 改动 |
+|---|---|
+| `GlobalDataFactory.cpp` | `createOtherData()` 返回 `{ AppFrame::FITKGlobalDT::GDTOther + 1 : new BeamData }`，`BeamData` 经全局数据总线（`FITKAPP->getGlobalData()->getData<BeamData>(GDTOther + 1)`）取用 |
+| `BeamBridgeMainWindow.{h,cpp}` | 改为**纯视图层**：按钮 / `runFlow` / `applyPreset` 一律 `triggerOperator("actionBeamRun|actionBeamValidate|actionBeamPresetSimply|actionBeamPresetCantilever")`（`FITKOperatorRepo::getOperatorT<Core::FITKActionOperator>(key)` → `setEmitter(QAction*)` → `actionTriggered()`）；监听 `BeamData::dataChanged / logAppended / formUpdated` 刷新状态栏、日志、结果区与表单；`public slots: syncFormToData()` 供操作器回读界面输入；不再 include `BeamRunController/BeamSolverDriver/BeamReqBuilder` 的业务实现（只保留 `BeamReqBuilder::loadPresets` 读预设标题） |
+| `fastcae/FITKPostExportWidget.cpp` | 曲线窗口改为经组件接口创建：`FITKAPP->getComponents()->getComponentTByName<Plot::FITKPlotWindowsInterface>("FITKPlotWindowsInterface")->getWidget(0)` → `dynamic_cast<Plot::FITKXYPlotWindow*>`（非组件环境回退 `new`） |
+| `AppBeamBridge.pri` | HEADERS/SOURCES 去掉迁走的 3 个文件 |
+| `AppBeamBridge.pro` | `INCLUDEPATH` 增加 `../OperatorsModel` |
+| `deploy_to_fastcae.bat` | 增加 `operators\*` → `OperatorsModel\` 同步 |
+
+框架侧补丁：`fastcae_patch/OperatorsModel/OperatorsModel.pri`（追加 8 组文件）、`OperatorsModel.pro`（追加 `-lFITKAdaptor -lFITKRenderWindowVTK -lFITKVTKAlgorithm -lFITKPlotWindow` 与 `/utf-8`），见 `fastcae_patch/README.md`。
+
+### 9.2 与 FastCAE 开发文档的对应
+
+| 文档要求 | 本项目实现 |
+|---|---|
+| 数据对象继承 `FITKAbstractDataObject` 并注册 `FITKDataFactory` | `BeamData` + `Register2FITKDataFactory(BEAM, BeamData)`，经 `GlobalDataFactory::createOtherData()` 挂到 `GDTOther + 1` |
+| IO 适配器继承 `FITKAbstractIOAdaptor` 并注册 `FITKIOAdaptorFactory` | `BeamJsonIOAdaptor`（`BEAMJSON` + `BeamData`），主流程读写 `req.json` / `res.json` 与原始表单均经它 |
+| 可视化适配器继承 `FITKAbstractViewAdaptor` 并注册 `FITKViewAdaptorFactory` | `BeamViewAdaptor`（`BeamModel` + `BeamData`），把梁几何与挠曲线画到原生 3D 视图 |
+| Operator 继承 `FITKActionOperator` 并注册 `FITKOperatorRepo`，由 `QAction` 驱动 | `OperBeamRun` 注册 4 个 `actionBeam*`；Ribbon 按钮与面板按钮都走 `ActionEventHandler` / `triggerOperator` |
+| 求解器驱动注册 `FITKProgramDriverFactory`，经 `FITKProgramTaskManager::createProgram` 创建 | `BeamSolverDriver`（type 1001，name `BeamSolverDriver`） |
+| 图表窗口经 `FITKPlotWindowsInterface::getWidget(0)` 创建 | `FITKPostExportWidget` 已改（组件缺失时回退直接 `new`） |
+| 界面只做视图，不承载业务逻辑 | `BeamBridgeMainWindow` 只收集表单、触发操作器、响应 `BeamData` 信号 |
+
+### 9.3 构建要点（踩坑记录）
+
+1. `OperatorsModel` 里的类要给 `AppBeamBridge` 用，必须加 `OperatorsModelAPI` 导出宏（头文件含 `OperatorsModelAPI.h`，`INCLUDEPATH` 已含 `./`），否则 `.lib` 无导出、链接报 LNK2019。
+2. `OperatorsModel.pro` 原无 `/utf-8`，新增文件含中文，MSVC 按代码页 936 编译会把 UTF-8 字节误判成续行符，报一堆 `qvarlengtharray.h` 的 C3254/C2838；加 `msvc { QMAKE_CXXFLAGS += /utf-8 }` 解决。
+3. `OperatorsModel.pri` 的续行列表里不能插空行（空行会截断列表，qmake 生成的 vcxproj 会变成 0 个源文件，构建工具秒退且 rc=0）；新增条目要直接接在最后一项后面。
+4. 新增文件后必须重跑 `Create_BeamBridge_Sln.bat`（qmake 重新生成 vcxproj / moc 规则），再编译 `OperatorsModel`、`AppBeamBridge` 两个工程。
+5. FastCAE 原生 `CentralWidget` 里实际有**两个** 3D 视图（`PreGraphWidget` / `PostGraphWidget`），`findChild` 拿到的第一个不一定是当前可见的那个；`BeamViewAdaptor` 对全部 3D 视图都添加 actor。
+6. `FITKGraph3DWindowVTK::reRender()` 只调 `m_renderWindow->Render()`，在 `QVTKOpenGLNativeWidget` 里还需 `win->update()` 才会刷新到控件帧缓冲。
+7. `xcopy /EXCLUDE:"绝对路径"` 在本机报“无法读取文件”，`apply_patch.bat` 改为 `pushd` 后用相对文件名。
+
+### 9.4 验证记录（2026-12-23 下午，构建机）
+
+- `OperatorsModel` / `AppBeamBridge` 两个工程 Release x64 编译通过（`OperatorsModel.lib` 18 KB，含 `BeamData` 等导出）。
+- `-uismoke out/ui_smoke_b2 -workdir <仓库>`：退出码 0，`ok=true`，4/4 用例通过（`simply_uniform` / `cantilever_tip`：`post_rc=0`、`files_ok=true`、`preset_match_spec=true`；`post_fail`：`post_rc=3`、状态栏“求解成功但后处理失败（退出码 3），详见日志”、`hint_shown=true`；`invalid_input`：`expect_reject=true`、未写 `req.json`、`hint_shown=true`）。截图见 `plugin_core/evidence/fullnative/`：右侧原生 3D 视图出现灰蓝梁体 + 红色挠曲线，曲线页仍由 `FITKPlotWindow` 组件绘制，状态栏“运行成功（退出码 0，耗时 … ms）”。
+- `-nogui -in fixtures/req_simple_uniform.json -out out/res_b2.json`：退出码 0，输出与 `fixtures/res_simple_uniform.json` 完全一致（`identical: True`）。
+- 预设按钮 / Ribbon 按钮 / 面板按钮均经 `OperBeamRun` 操作器执行（`preset_match_spec=true` 说明预设经 `BeamData` → `formUpdated` → 面板表单 → `syncFormToData` 后生成的 `req.json` 与 `presets[key].raw` 一致）。

@@ -7,6 +7,9 @@ DEFINES    +=  OperatorsModel_API
 
 win32{
     QMAKE_CXXFLAGS += /MP
+    msvc {
+        QMAKE_CXXFLAGS += /utf-8
+    }
 }
 
 unix:!mac{ QMAKE_LFLAGS += "-Wl,-rpath,\'\$$ORIGIN/\'" }
@@ -51,6 +54,10 @@ win32{
         -lFITKInterfaceStructuralPost \
         -lGUIGeometryDialog \
         -lFITKRadiossDataIOHDF5 \
+        -lFITKAdaptor \
+        -lFITKRenderWindowVTK \
+        -lFITKVTKAlgorithm \
+        -lFITKPlotWindow \
         -lFITKInterfaceIO \
         -lFITKGeoOCCIOHDF5 \
         -lFITKAbaqusIOINP \
@@ -91,6 +98,10 @@ win32{
         -lFITKInterfaceStructuralPost \
         -lGUIGeometryDialog \
         -lFITKRadiossDataIOHDF5 \
+        -lFITKAdaptor \
+        -lFITKRenderWindowVTK \
+        -lFITKVTKAlgorithm \
+        -lFITKPlotWindow \
         -lFITKInterfaceIO \
         -lFITKGeoOCCIOHDF5 \
         -lFITKAbaqusIOINP \
@@ -142,6 +153,10 @@ unix{
         -lFITKInterfaceStructuralPost \
         -lGUIGeometryDialog \
         -lFITKRadiossDataIOHDF5 \
+        -lFITKAdaptor \
+        -lFITKRenderWindowVTK \
+        -lFITKVTKAlgorithm \
+        -lFITKPlotWindow \
         -lFITKInterfaceIO \
         -lFITKGeoOCCIOHDF5 \
         -lFITKAbaqusIOINP \
