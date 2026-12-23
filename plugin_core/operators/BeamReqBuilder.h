@@ -21,6 +21,16 @@ struct BeamCaseForm
 };
 
 /**
+ * @brief 单个荷载组合（线性叠加）的表单输入：表达式如 LC1*1.0 + LC2*1.0
+ */
+struct BeamCombinationForm
+{
+    QString id;     ///< 组合编号（1~16 位字母/数字/下划线/短横线，不可与工况 id 重复）
+    QString name;   ///< 组合名称（可选）
+    QString expr;   ///< 叠加表达式：工况编号[ * 系数]，多项用 + 连接；系数缺省 1.0
+};
+
+/**
  * @brief 参数/工况表单数据：字段与 ui_params/form_spec.py 一一对应
  */
 struct BeamFormData
@@ -32,6 +42,7 @@ struct BeamFormData
     QString E = QStringLiteral("30000000000");
     QString nu = QStringLiteral("0.2");
     QList<BeamCaseForm> cases;
+    QList<BeamCombinationForm> combinations;   ///< 可选：多工况线性叠加组合
     QString method = QStringLiteral("analytic");
     QString nPoints = QStringLiteral("101");
 };

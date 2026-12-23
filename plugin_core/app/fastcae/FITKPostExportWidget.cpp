@@ -15,6 +15,9 @@
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QJsonValue>
 #include <QLabel>
 #include <QPushButton>
 #include <QTableWidget>
@@ -55,6 +58,31 @@ namespace PostExport
         QString positionText(double x)
         {
             return QStringLiteral("x = %1 m").arg(QString::number(x, 'f', 2));
+        }
+
+        // 工况显示标签：荷载组合（meta.combined=true）追加“组合”标识，普通工况保持原样
+        QString caseSelectorLabel(const CaseData &data)
+        {
+            return data.isCombined() ? QStringLiteral("%1（组合叠加）").arg(data.caseId) : data.caseId;
+        }
+
+        QString caseTitleTag(const CaseData &data)
+        {
+            if (!data.isCombined())
+                return QStringLiteral("工况 %1").arg(data.caseId);
+            QStringList terms;
+            const QJsonArray arr = data.meta.value(QStringLiteral("terms")).toArray();
+            for (const QJsonValue &v : arr)
+            {
+                const QJsonObject obj = v.toObject();
+                const QString cid = obj.value(QStringLiteral("case")).toString();
+                const double factor = obj.value(QStringLiteral("factor")).toDouble(1.0);
+                if (!cid.isEmpty())
+                    terms.append(QStringLiteral("%1×%2").arg(cid, QString::number(factor, 'g', 10)));
+            }
+            if (terms.isEmpty())
+                return QStringLiteral("组合 %1").arg(data.caseId);
+            return QStringLiteral("组合 %1（%2）").arg(data.caseId, terms.join(QStringLiteral(" + ")));
         }
     }
 
@@ -236,7 +264,7 @@ namespace PostExport
         _hasData = true;
         _caseSelector->blockSignals(true);
         for (const CaseData &item : _cases)
-            _caseSelector->addItem(item.caseId);
+            _caseSelector->addItem(caseSelectorLabel(item));
         _caseSelector->setCurrentIndex(0);
         _caseSelector->blockSignals(false);
         _currentCase = 0;
@@ -313,7 +341,8 @@ namespace PostExport
             positionText(ext.M_max_x),
             positionText(ext.M_min_x),
             positionText(ext.w_max_x),
-            positionText(ext.sigma_max_x) + QStringLiteral("（采样点）")
+            positionText(ext.sigma_max_x)
+                + (ext.sigma_max_x_from_res ? QString() : QStringLiteral("（采样点）"))
         };
         for (int col = 0; col < 4; ++col)
         {
@@ -363,9 +392,11 @@ namespace PostExport
 
         const CaseData &data = _cases.at(_currentCase);
         const QString key = _curveSelector->currentData().toString();
-        const QVector<double> *ys = data.series(key);
         const ChartStyle style = chartStyleFor(key);
-        if (!ys || ys->size() != data.x.size() || data.x.isEmpty())
+        // 绘图曲线使用原采样点 + meta.plot_points 关键点（集中力处尖角 / V 突变 / 极值点落线）；
+        // 无 plot_points 时与原采样序列完全一致；导出 CSV 仍用原 x/M/V/w/sigma 数组（契约不变）
+        QVector<double> curveX, curveY;
+        if (!data.curveData(key, &curveX, &curveY) || curveX.isEmpty())
         {
             _plotWindow->updataCanvas();
             return;
@@ -373,7 +404,7 @@ namespace PostExport
 
         if (prop)
         {
-            prop->setTitle(QStringLiteral("%1 · 工况 %2").arg(style.title, data.caseId));
+            prop->setTitle(QStringLiteral("%1 · %2").arg(style.title, caseTitleTag(data)));
             prop->setAxisName(QStringLiteral("位置 x (m)"), style.yLabel);
             prop->setLegendVisible(true);
             prop->setAxisMaxMajor(0, 6);
@@ -385,12 +416,10 @@ namespace PostExport
 
         if (manager)
         {
-            QVector<double> xData = data.x;
-            QVector<double> yData = *ys;
             Plot::FITKXYCurveDrawProp *curve = new Plot::FITKXYCurveDrawProp();
             curve->setColor(style.color);
             const QString curveName = (key == QLatin1String("sigma")) ? QStringLiteral("σ(x)") : QStringLiteral("%1(x)").arg(key);
-            curve->setData(curveName, xData, yData);
+            curve->setData(curveName, curveX, curveY);
             manager->appendGraphObj(curve);
 
             const Extrema &ext = data.extrema;

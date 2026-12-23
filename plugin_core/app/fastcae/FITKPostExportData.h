@@ -26,7 +26,23 @@ namespace PostExport
         double w_max = 0.0;
         double w_max_x = 0.0;
         double sigma_max = 0.0;
-        double sigma_max_x = 0.0;  ///< 采样点位置（|sigma| 最大处，多处取最靠左）
+        double sigma_max_x = 0.0;  ///< 采样点位置（|sigma| 最大处，多处取最靠左；res.extrema 给出时以精确值为准）
+        bool sigma_max_x_from_res = false; ///< sigma_max_x 是否来自 res.extrema 可选字段
+    };
+
+    /**
+     * @brief 可选绘图关键点（res.json 中 results[].meta.plot_points 的一项）
+     *
+     * 求解器在集中力作用点给出左右两侧极限（V 突变）与采样网格外的极值点，
+     * 用于曲线绘制时补入原等距采样曲线，使集中力处弯矩图呈尖角、极值标记落在曲线上。
+     */
+    struct PlotPoint
+    {
+        double x = 0.0;
+        double M = 0.0;
+        double V = 0.0;
+        double w = 0.0;
+        double sigma = 0.0;
     };
 
     /**
@@ -40,12 +56,19 @@ namespace PostExport
         QVector<double> V;
         QVector<double> w;
         QVector<double> sigma;
+        QVector<PlotPoint> plotPoints; ///< meta.plot_points（可选，空表示旧结果/无需补充）
         Extrema extrema;
         QJsonObject meta;
 
         int nPoints() const { return x.size(); }
         bool hasNegativeMoment() const;
+        bool isCombined() const;
         const QVector<double> *series(const QString &key) const;
+        /**
+         * @brief 返回用于绘图的曲线 (x, y)：原采样点 + plot_points 关键点合并（同 x 保留突变两侧）
+         * @return false 表示 key 非法或数据不足
+         */
+        bool curveData(const QString &key, QVector<double> *xs, QVector<double> *ys) const;
     };
 
     /**
