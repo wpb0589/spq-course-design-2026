@@ -103,6 +103,9 @@ void BeamNativeMainWindow::setupBeamRibbon()
     addAction(QStringLiteral("运行求解"), QStringLiteral("actionBeamRun"),
               QStringLiteral("校验 → solve.py 求解 → post_export 后处理 → FITKPlotWindow 展示"),
               [this]() { if (_panel) _panel->runCurrentForm(false); });
+    addAction(QStringLiteral("导入模型"), QStringLiteral("actionBeamImportModel"),
+              QStringLiteral("导入梁桥几何模型文件（*.model.json / req.json）：回填桥梁参数并在原生 3D 视图显示梁体"),
+              [this]() { if (_panel) _panel->importModel(); });
     addAction(QStringLiteral("简支示例"), QStringLiteral("actionBeamPresetSimply"),
               QStringLiteral("载入内置示例：简支梁全跨均布（V-001）"),
               [this]() { if (_panel) _panel->applyPreset(0); });

@@ -169,5 +169,6 @@ bool BeamViewAdaptor::adapt()
         win->update();
         anyOk = true;
     }
+    beam->lastViewOk = anyOk;
     return anyOk;
 }

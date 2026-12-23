@@ -30,6 +30,7 @@ namespace
             "  -out <res.json>     结果文件，默认 out/res.json\n"
             "  -workdir <dir>      仓库根目录（包含 model_solver/solve.py），默认自动查找\n"
             "  -uismoke <dir>      GUI 冒烟回归：自动跑简支均布与悬臂端部集中力两示例，保存截图/报告后退出\n"
+            "  -modelsmoke <dir>   模型导入冒烟回归：导入模型文件 / req.json、校验参数回填与 3D 梁体显示后退出\n"
             "  -help               显示本帮助\n"
             "退出码（-nogui / -uismoke）: 0 成功；2 输入校验或工况计算失败；3 运行/读写异常\n").toUtf8();
         fwrite(help.constData(), 1, static_cast<size_t>(help.size()), stdout);
@@ -72,6 +73,9 @@ int main(int argc, char *argv[])
     app.setProperty("BeamResPath", resPath);
     if (!uiSmokeDir.isEmpty())
         app.setProperty("BeamUiSmokeDir", uiSmokeDir);
+    const QString modelSmokeDir = BeamRunController::optionValue(args, "modelsmoke", QString());
+    if (!modelSmokeDir.isEmpty())
+        app.setProperty("BeamModelSmokeDir", modelSmokeDir);
 
     // 注册程序的主要组件和设置（骨架阶段仅使用 FITK 内核与主流程，不加载 Radioss 组件）
     app.regMainWindowGenerator(new MainWindowGenerator);

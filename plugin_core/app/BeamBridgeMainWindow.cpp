@@ -236,9 +236,12 @@ BeamBridgeMainWindow::BeamBridgeMainWindow(const QString &workDir, const QString
     preset1Btn->setToolTip(QStringLiteral("载入示例：简支梁全跨均布（V-001）"));
     auto *preset2Btn = new QPushButton(QStringLiteral("示例：悬臂集中力"), caseGroup);
     preset2Btn->setToolTip(QStringLiteral("载入示例：悬臂梁自由端集中力（V-003）"));
+    auto *importModelBtn = new QPushButton(QStringLiteral("导入模型…"), caseGroup);
+    importModelBtn->setToolTip(QStringLiteral("导入梁桥几何模型文件（*.model.json / req.json）：回填桥梁参数并在 FastCAE 原生 3D 视图显示梁体"));
     caseButtons->addWidget(addCaseBtn);
     caseButtons->addWidget(delCaseBtn);
     caseButtons->addStretch(1);
+    caseButtons->addWidget(importModelBtn);
     caseButtons->addWidget(preset1Btn);
     caseButtons->addWidget(preset2Btn);
     caseLayout->addLayout(caseButtons);
@@ -335,6 +338,7 @@ BeamBridgeMainWindow::BeamBridgeMainWindow(const QString &workDir, const QString
     connect(delCaseBtn, &QPushButton::clicked, this, &BeamBridgeMainWindow::onRemoveCase);
     connect(preset1Btn, &QPushButton::clicked, this, &BeamBridgeMainWindow::onPresetSimplyUniform);
     connect(preset2Btn, &QPushButton::clicked, this, &BeamBridgeMainWindow::onPresetCantileverTip);
+    connect(importModelBtn, &QPushButton::clicked, this, &BeamBridgeMainWindow::onImportModel);
     connect(reqBtn, &QPushButton::clicked, this, &BeamBridgeMainWindow::onBrowseReq);
     connect(resBtn, &QPushButton::clicked, this, &BeamBridgeMainWindow::onBrowseRes);
     connect(outBtn, &QPushButton::clicked, this, &BeamBridgeMainWindow::onBrowseOutDir);
@@ -372,6 +376,18 @@ BeamBridgeMainWindow::BeamBridgeMainWindow(const QString &workDir, const QString
         QTimer::singleShot(600, this, [this, smokeDir]()
         {
             runUiSmoke(smokeDir);
+        });
+    }
+
+    const QString modelSmokeDir = qApp->property("BeamModelSmokeDir").toString();
+    if (!modelSmokeDir.isEmpty())
+    {
+        _silentMode = true;
+        if (_beam != nullptr)
+            _beam->silentMode = true;
+        QTimer::singleShot(600, this, [this, modelSmokeDir]()
+        {
+            runModelImportSmoke(modelSmokeDir);
         });
     }
 }
@@ -482,6 +498,158 @@ void BeamBridgeMainWindow::onPresetSimplyUniform()
 void BeamBridgeMainWindow::onPresetCantileverTip()
 {
     triggerOperator(QStringLiteral("actionBeamPresetCantilever"));
+}
+
+void BeamBridgeMainWindow::onImportModel()
+{
+    importModel();
+}
+
+bool BeamBridgeMainWindow::importModel(const QString &filePath)
+{
+    if (_beam == nullptr)
+        return false;
+    _beam->silentMode = _silentMode;
+    _beam->pendingImportPath = filePath;
+    triggerOperator(QStringLiteral("actionBeamImportModel"));
+    return _beam->lastImportOk;
+}
+
+bool BeamBridgeMainWindow::runModelImportSmoke(const QString &outDir)
+{
+    _silentMode = true;
+    if (_beam != nullptr)
+        _beam->silentMode = true;
+    const QString absOut = absInWorkDir(outDir);
+    QDir().mkpath(absOut);
+
+    QJsonArray runs;
+    bool allOk = true;
+
+    // 第 1 步：导入梁桥几何模型文件（*.model.json）——几何/材料参数回填，保留当前工况，3D 显示梁体
+    {
+        applyPreset(0);
+        const QString modelRel = QStringLiteral("fixtures/models/cantilever_beam.model.json");
+        const bool importOk = importModel(modelRel);
+        QApplication::processEvents();
+
+        BeamFormData f;
+        if (_beam != nullptr)
+            f = _beam->form;
+        const bool fieldsOk = (f.bridgeType == QStringLiteral("cantilever")
+                               && f.L == QStringLiteral("20") && f.b == QStringLiteral("0.35")
+                               && f.h == QStringLiteral("0.6") && f.E == QStringLiteral("30000000000")
+                               && f.nu == QStringLiteral("0.2") && f.cases.size() == 1
+                               && f.cases.at(0).id == QStringLiteral("LC1"));
+        const bool viewOk = (_beam != nullptr) && _beam->lastViewOk;
+        const QString shotPath = QDir(absOut).absoluteFilePath(QStringLiteral("gui_model_import.png"));
+        { QWidget *top = window(); (top != nullptr ? top : this)->grab().save(shotPath); }
+
+        QJsonObject run;
+        run.insert(QStringLiteral("step"), QStringLiteral("model_file"));
+        run.insert(QStringLiteral("file"), modelRel);
+        run.insert(QStringLiteral("import_ok"), importOk);
+        run.insert(QStringLiteral("fields_ok"), fieldsOk);
+        run.insert(QStringLiteral("view_ok"), viewOk);
+        run.insert(QStringLiteral("model_name"), _beam ? _beam->modelName : QString());
+        run.insert(QStringLiteral("bridge_type"), f.bridgeType);
+        run.insert(QStringLiteral("L"), f.L);
+        run.insert(QStringLiteral("b"), f.b);
+        run.insert(QStringLiteral("h"), f.h);
+        run.insert(QStringLiteral("E"), f.E);
+        run.insert(QStringLiteral("nu"), f.nu);
+        run.insert(QStringLiteral("case_kept"), f.cases.isEmpty() ? QString() : f.cases.at(0).id);
+        run.insert(QStringLiteral("ok"), importOk && fieldsOk && viewOk);
+        run.insert(QStringLiteral("screenshot"), shotPath);
+        allOk = allOk && importOk && fieldsOk && viewOk;
+        runs.append(run);
+    }
+
+    // 第 2 步：导入 req.json（几何 + 工况 + 求解选项）——全部回填并显示梁体
+    {
+        const QString reqRel = QStringLiteral("fixtures/req_simple_midpoint.json");
+        const bool importOk = importModel(reqRel);
+        QApplication::processEvents();
+
+        BeamFormData f;
+        if (_beam != nullptr)
+            f = _beam->form;
+        bool caseOk = false;
+        if (f.cases.size() == 1)
+        {
+            const BeamCaseForm &c = f.cases.at(0);
+            caseOk = (c.id == QStringLiteral("LC2") && c.kind == QStringLiteral("point")
+                      && c.P == QStringLiteral("100000") && c.x == QStringLiteral("10"));
+        }
+        const bool fieldsOk = (f.bridgeType == QStringLiteral("simply_supported")
+                               && f.L == QStringLiteral("20") && f.b == QStringLiteral("0.3")
+                               && f.h == QStringLiteral("0.8") && f.E == QStringLiteral("30000000000")
+                               && f.method == QStringLiteral("analytic") && f.nPoints == QStringLiteral("11")
+                               && caseOk);
+        const bool viewOk = (_beam != nullptr) && _beam->lastViewOk;
+        const QString shotPath = QDir(absOut).absoluteFilePath(QStringLiteral("gui_model_import_req.png"));
+        { QWidget *top = window(); (top != nullptr ? top : this)->grab().save(shotPath); }
+
+        QJsonObject run;
+        run.insert(QStringLiteral("step"), QStringLiteral("req_json"));
+        run.insert(QStringLiteral("file"), reqRel);
+        run.insert(QStringLiteral("import_ok"), importOk);
+        run.insert(QStringLiteral("fields_ok"), fieldsOk);
+        run.insert(QStringLiteral("view_ok"), viewOk);
+        run.insert(QStringLiteral("model_name"), _beam ? _beam->modelName : QString());
+        run.insert(QStringLiteral("case_id"), caseOk ? f.cases.at(0).id : QString());
+        run.insert(QStringLiteral("ok"), importOk && fieldsOk && viewOk);
+        run.insert(QStringLiteral("screenshot"), shotPath);
+        allOk = allOk && importOk && fieldsOk && viewOk;
+        runs.append(run);
+    }
+
+    // 第 3 步：非法模型文件必须被拒绝、给出中文原因且不覆盖当前表单
+    {
+        const QString badRel = QStringLiteral("%1/bad_model.json").arg(outDir);
+        const QString badAbs = absInWorkDir(badRel);
+        {
+            QFile bf(badAbs);
+            if (bf.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            {
+                bf.write("{\"model\":{\"type\":\"continuous\",\"L\":20,\"b\":0.3,\"h\":0.8,\"E\":30000000000}}");
+                bf.close();
+            }
+        }
+        const QString beforeType = _beam ? _beam->form.bridgeType : QString();
+        const QString logBefore = _output->toPlainText();
+        const bool importOk = importModel(badRel);
+        QApplication::processEvents();
+        const QString newLog = _output->toPlainText().mid(logBefore.size());
+        const bool rejected = (!importOk) && newLog.contains(QStringLiteral("导入模型失败"))
+            && newLog.contains(QStringLiteral("不支持的桥型"));
+        const bool unchanged = _beam && (_beam->form.bridgeType == beforeType);
+        QFile::remove(badAbs);
+
+        QJsonObject run;
+        run.insert(QStringLiteral("step"), QStringLiteral("invalid_model"));
+        run.insert(QStringLiteral("file"), badRel);
+        run.insert(QStringLiteral("import_ok"), importOk);
+        run.insert(QStringLiteral("hint_shown"), newLog.contains(QStringLiteral("导入模型失败")));
+        run.insert(QStringLiteral("form_unchanged"), unchanged);
+        run.insert(QStringLiteral("ok"), rejected && unchanged);
+        allOk = allOk && rejected && unchanged;
+        runs.append(run);
+    }
+
+    QJsonObject report;
+    report.insert(QStringLiteral("mode"), QStringLiteral("modelsmoke"));
+    report.insert(QStringLiteral("ok"), allOk);
+    report.insert(QStringLiteral("generated_at"), QDateTime::currentDateTime().toString(Qt::ISODate));
+    report.insert(QStringLiteral("runs"), runs);
+    QFile rf(QDir(absOut).absoluteFilePath(QStringLiteral("model_import_smoke_report.json")));
+    if (rf.open(QIODevice::WriteOnly | QIODevice::Truncate))
+    {
+        rf.write(QJsonDocument(report).toJson(QJsonDocument::Indented));
+        rf.close();
+    }
+    QApplication::exit(allOk ? 0 : 1);
+    return allOk;
 }
 
 void BeamBridgeMainWindow::onAddCase()
@@ -608,10 +776,11 @@ bool BeamBridgeMainWindow::triggerOperator(const QString &key)
         appendLog(QStringLiteral("未找到操作器：%1（请确认 OperatorsModel 已加载）").arg(key));
         return false;
     }
-    QAction *act = new QAction(key, this);
-    act->setObjectName(key);
-    op->setEmitter(act);
+    QAction act(key, this);
+    act.setObjectName(key);
+    op->setEmitter(&act);
     op->actionTriggered();
+    op->setEmitter(nullptr);
     return _lastRunOk;
 }
 
