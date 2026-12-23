@@ -1,8 +1,8 @@
 {
   "module": "post_export / docs/05",
   "task": "D7 终验：05 操作说明与 README 命令一致性 + 逐条实跑",
-  "baseline_head": "86f557a",
-  "main_baseline": "86f557a",
+  "baseline_head": "7ef206b",
+  "main_baseline": "7ef206b",
   "tag_v2_0": "8311882",
   "python": "3.13.14",
   "suite_summary": {
@@ -32,12 +32,15 @@
     "python -m unittest discover -s ui_params/tests",
     "python -m unittest discover -s post_export/tests -t .",
     "python ui_params/req_cli.py --preset combo --out out/req.json",
-    "python ui_params/param_ui.py --port 8765"
+    "python ui_params/param_ui.py --port 8765",
+    "python model_solver/verify_convergence.py --out model_solver/verification_report.json",
+    "python tests/batch_runner.py --repeat 3 --out out/batch_stats.json",
+    "python tests/report_export.py --label V2.0 --repeat 3 --all-suites"
   ],
-  "checks_passed": 39,
-  "checks_total": 39,
+  "checks_passed": 44,
+  "checks_total": 44,
   "fails": [],
-  "transcript_files": 25,
+  "transcript_files": 27,
   "checks": [
     {
       "group": "docs",
@@ -78,6 +81,24 @@
     {
       "group": "docs",
       "name": "README 与 05 逐字一致：python ui_params/param_ui.py --port 8765",
+      "ok": true,
+      "detail": "README=True 05=True"
+    },
+    {
+      "group": "docs",
+      "name": "README 与 05 逐字一致：python model_solver/verify_convergence.py --out model_solver/verification_report.json",
+      "ok": true,
+      "detail": "README=True 05=True"
+    },
+    {
+      "group": "docs",
+      "name": "README 与 05 逐字一致：python tests/batch_runner.py --repeat 3 --out out/batch_stats.json",
+      "ok": true,
+      "detail": "README=True 05=True"
+    },
+    {
+      "group": "docs",
+      "name": "README 与 05 逐字一致：python tests/report_export.py --label V2.0 --repeat 3 --all-suites",
       "ok": true,
       "detail": "README=True 05=True"
     },
@@ -227,9 +248,21 @@
     },
     {
       "group": "aux",
-      "name": "verify_convergence.py 复跑输出报告",
+      "name": "verify_convergence.py（README 命令）复跑，报告与仓库同名文件逐字节一致",
       "ok": true,
-      "detail": "rc=0 keys=['beam', 'cases', 'contract_version', 'generated_by', 'probe_points', 'solver']"
+      "detail": "rc=0 bytes=16919 identical=True keys=['beam', 'cases', 'contract_version', 'generated_by', 'probe_points', 'solver']"
+    },
+    {
+      "group": "aux",
+      "name": "batch_runner.py --repeat 3 --out out/batch_stats.json：4/4 批次通过（100.0%）",
+      "ok": true,
+      "detail": "rc=0 batches=4/4 avg_ms=148.618"
+    },
+    {
+      "group": "aux",
+      "name": "report_export.py --label V2.0 --repeat 3 --all-suites：全量 175 条通过、批量 4/4",
+      "ok": true,
+      "detail": "rc=0 tail=已写出: C:\\Users\\王嘉诚\\WorkBuddy\\2026-12-21-16-16-06\\spq-course-design-2026\\tests\\evidence\\test_report.md"
     },
     {
       "group": "aux",

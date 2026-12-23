@@ -1,0 +1,14 @@
+$ python tests/report_export.py --label V2.0 --repeat 3 --all-suites
+[exit code] 0
+----- stdout -----
+用例 61 条：通过 61，失败 0，错误 0，预期失败 0，通过率 100.0%，耗时 13.79s
+  V-001 analytic 误差  M=0.00e+00  w=4.10e-12  V=0.00e+00  sigma=0.00e+00
+  V-001 beam_fem 误差  M=3.40e-12  w=4.10e-12  V=4.18e-12  sigma=3.40e-12
+  V-002 analytic 误差  M=0.00e+00  w=5.12e-12  V=0.00e+00  sigma=0.00e+00
+  V-002 beam_fem 误差  M=2.61e-12  w=5.12e-12  V=6.53e-12  sigma=2.61e-12
+  V-003 analytic 误差  M=n/a  w=6.40e-13  V=0.00e+00  sigma=0.00e+00
+  V-003 beam_fem 误差  M=n/a  w=2.24e-11  V=4.55e-11  sigma=2.95e-11
+批量耗时：4/4 通过，平均 146.059 ms
+全量回归：ui_params 72（OK）、post_export 42（OK）；合计 175 条
+已写出: C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\tests\evidence\test_report.json
+已写出: C:\Users\王嘉诚\WorkBuddy\2026-12-21-16-16-06\spq-course-design-2026\tests\evidence\test_report.md

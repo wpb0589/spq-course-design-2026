@@ -66,7 +66,7 @@ html, body { margin:0; padding:0; width:%dpx; height:%dpx; overflow:hidden;
 </style></head><body><div class="wrap">
 <div class="title">%s</div><div class="sub">%s</div>
 <div class="body">%s</div>
-<div class="foot"><span>第 08 组 · 王嘉程（后处理、导出与异常提示）· 2026-12-23</span><span>main @ 86f557a（代码基线 v2.0 @ 8311882）</span></div>
+<div class="foot"><span>第 08 组 · 王嘉程（后处理、导出与异常提示）· 2026-12-23</span><span>main @ 7ef206b（代码基线 v2.0 @ 8311882）</span></div>
 </div></body></html>""" % (w, h, bg, esc(title), esc(subtitle), body)
 
 
@@ -91,7 +91,7 @@ def slide1():
              '</div>')
     badges = ('<div style="margin-top:20px;font-size:16px;">'
               '<span class="badge">post_export 42/42</span><span class="badge">全量 175/175</span>'
-              '<span class="badge">D6 交付核验 115/115</span><span class="badge">D7 终验 39/39</span>'
+              '<span class="badge">D6 交付核验 115/115</span><span class="badge">D7 终验 44/44</span>'
               '<span class="badge">异常演示 6/6</span><span class="badge">缺陷 24/24 关闭</span></div>')
     extra = ('<div style="display:flex;gap:14px;margin-top:20px;">'
              '<div class="card" style="flex:1;"><div style="font-size:18px;font-weight:700;color:#7dd3fc;margin-bottom:6px;">契约驱动</div>'
@@ -252,7 +252,7 @@ def slide8():
         card("42/42", "post_export 单测", "含 BUG-023 回归 4 项<br/>run_error_cases 6/6"),
         card("175/175", "全量自动化测试", "tests 61 · ui_params 72<br/>post_export 42（v2.0）"),
         card("115/115", "D6 交付核验", "6 链路 10 工况 + 异常 8 项<br/>非法输入 3 + GUI 4/4"),
-        card("39/39", "D7 终验实跑", "README/05 命令一致 9 项<br/>快速开始 + 全链路 + 异常"),
+        card("44/44", "D7 终验实跑", "README/05 命令一致 12 项<br/>快速开始 + 全链路 + 异常"),
     ]) + '</div>'
     row2 = '<div style="display:flex;gap:14px;margin-top:14px;">' + "".join([
         card("24/24", "缺陷全部关闭", "BUG-001~024（高 0 / 中 6 / 低 18）<br/>BUG-023 / BUG-024 均复验关闭"),
@@ -264,7 +264,7 @@ def slide8():
             '<b style="color:#7dd3fc;">交付与证据：</b>05 操作说明 <code>docs/05_操作说明.md</code> v0.7（D7 终稿，与 README 命令逐字一致）；'
             '后处理模块 <code>post_export/</code>（42 项测试 + 6 异常用例 + 稳定调用约定）；'
             'D5 回归 <code>post_export/evidence/d5_regression/</code>（93/93）；D5 模拟外组 <code>d5_sim_external_model_solver/</code>（CT-006~010，97/97）；'
-            'D6 交付 <code>d6_delivery/</code>（115/115）；D7 终验与答辩截图 <code>d7_final/</code>（39/39 + 8 张截图）；'
+            'D6 交付 <code>d6_delivery/</code>（115/115）；D7 终验与答辩截图 <code>d7_final/</code>（44/44 + 8 张截图）；'
             '主窗口检查 <code>plugin_core/evidence/d6/uismoke/</code>（4/4、hint_shown=true）。</div>')
     steps = ["D1 后处理脚本<br/>SVG/CSV/异常用例", "D3 主窗口接入<br/>R-002 / R-003 证据", "D4 交叉评审<br/>发现 6 条 + 整改 7 测试", "D5 回归与 CT<br/>93/93 · 97/97", "D6 BUG-023 / 交付<br/>42 测试 · 115/115", "D7 05 终稿<br/>答辩截图 · 个人总结"]
     timeline = ('<div style="display:flex;gap:8px;margin-top:16px;">' + "".join(

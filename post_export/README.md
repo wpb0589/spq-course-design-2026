@@ -205,4 +205,4 @@ python post_export/post_export.py --res <res.json> --outdir <dir>
 | 缺陷台账（只读引用） | 累计 BUG-001~BUG-024 共 24 条，**24/24 已关闭**（D6 新增 BUG-024 #94 已由 PR #98 整改并关闭） |
 
 - 07 汇报视频素材：`docs/07_汇报视频素材.md` + `evidence/d6_delivery/video/`（14 张分镜帧、CLI 演示脚本 `run_cli_demo.py`、分镜渲染脚本 `render_frames.py`、`transcripts/`）。
-- 05 操作说明：`docs/05_操作说明.md` v0.6（D6/v2.0 交付定稿：环境与安装 / 快速开始 / 主窗口操作 / 命令行用法 / 异常提示 / 已知限制）。
+- 05 操作说明：`docs/05_操作说明.md` v0.7（D7 终稿/交付终校：与根 README 的 10 条常用命令逐字一致，D7 终验 44/44；环境与安装 / 快速开始 / 主窗口操作 / 命令行用法 / 异常提示 / 已知限制）。

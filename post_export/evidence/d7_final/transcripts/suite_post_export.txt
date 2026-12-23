@@ -4,6 +4,6 @@ $ python -m unittest discover -s post_export/tests -t .
 ----- stderr -----
 ..........................................
 ----------------------------------------------------------------------
-Ran 42 tests in 1.498s
+Ran 42 tests in 0.970s
 
 OK

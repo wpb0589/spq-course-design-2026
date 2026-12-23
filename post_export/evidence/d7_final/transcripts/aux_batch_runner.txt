@@ -1,0 +1,13 @@
+$ python tests/batch_runner.py --repeat 3 --out out/batch_stats.json
+[exit code] 0
+----- stdout -----
+=== 批量工况耗时统计 ===
+批次                          工况     点数      平均ms   退出      结果
+------------------------------------------------------------
+builtin/n_points=11          4     11   153.872    0      OK
+builtin/n_points=101         4    101   148.609    0      OK
+builtin/n_points=501         4    501   149.242    0      OK
+builtin/cantilever           2    101   142.748    0      OK
+------------------------------------------------------------
+批次 4/4 通过 | 通过率 100.0% | 平均 148.618 ms | 范围 142.748~153.872 ms
+统计报告已写出: out\batch_stats.json
