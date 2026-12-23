@@ -258,7 +258,10 @@ BeamBridgeMainWindow::BeamBridgeMainWindow(const QString &workDir, const QString
                                             << QStringLiteral("叠加表达式（如 LC1*1.0 + LC2*1.0）"));
     _comboTable->setSelectionBehavior(QAbstractItemView::SelectRows);
     _comboTable->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    // 前两列按表头/内容自适应宽度（避免“名称 name（可选）”在窄列里与相邻列挤在一起），表达式列占满剩余宽度
     _comboTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
+    _comboTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+    _comboTable->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     _comboTable->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
     _comboTable->horizontalHeader()->setDefaultSectionSize(120);
     _comboTable->verticalHeader()->setVisible(false);
@@ -1398,6 +1401,15 @@ bool BeamBridgeMainWindow::runUiSmoke(const QString &outDir)
             }
         }
         const bool threeCols = (_extremaTable != nullptr) && (_extremaTable->columnCount() == 3);
+        // 表头自适应宽度回归：前两列不小于表头文字所需宽度（修复“名称 name（可选）”与相邻列挤在一起）
+        const QHeaderView *comboHdr = _comboTable != nullptr ? _comboTable->horizontalHeader() : nullptr;
+        const int comboHdrNeed0 = comboHdr != nullptr ? comboHdr->sectionSizeHint(0) : 0;
+        const int comboHdrNeed1 = comboHdr != nullptr ? comboHdr->sectionSizeHint(1) : 0;
+        const bool comboHdrFit = comboHdr != nullptr
+            && comboHdr->sectionSize(0) >= comboHdrNeed0
+            && comboHdr->sectionSize(1) >= comboHdrNeed1
+            && comboHdr->sectionSize(1) >= 96
+            && comboHdr->sectionSize(2) >= 160;
         const bool widgetCombo = (_plotWidget != nullptr)
             && _plotWidget->selectCase(QStringLiteral("COMB1"))
             && (_plotWidget->currentCaseId() == QStringLiteral("COMB1"));
@@ -1414,7 +1426,7 @@ bool BeamBridgeMainWindow::runUiSmoke(const QString &outDir)
         const QString lc2ShotPath = QDir(absOut).absoluteFilePath(QStringLiteral("gui_lc2_point.png"));
         { QWidget *top = window(); (top != nullptr ? top : this)->grab().save(lc2ShotPath); }
         const bool multiOk = flowOk && postRc == 0 && results.size() == 3 && comboOk
-            && lc2PlotOk && comboPlotOk && threeCols && widgetCombo && comboFilesOk && lc2Widget;
+            && lc2PlotOk && comboPlotOk && threeCols && comboHdrFit && widgetCombo && comboFilesOk && lc2Widget;
 
         QJsonObject run;
         run.insert(QStringLiteral("preset"), QStringLiteral("load_combination"));
@@ -1424,6 +1436,14 @@ bool BeamBridgeMainWindow::runUiSmoke(const QString &outDir)
         run.insert(QStringLiteral("case_count"), results.size());
         run.insert(QStringLiteral("table_three_cols"), threeCols);
         run.insert(QStringLiteral("combo_ok"), comboOk);
+        run.insert(QStringLiteral("combo_header_fit"), comboHdrFit);
+        QJsonArray colWidths;
+        colWidths.append(comboHdrNeed0);
+        colWidths.append(comboHdrNeed1);
+        colWidths.append(comboHdr != nullptr ? comboHdr->sectionSize(0) : 0);
+        colWidths.append(comboHdr != nullptr ? comboHdr->sectionSize(1) : 0);
+        colWidths.append(comboHdr != nullptr ? comboHdr->sectionSize(2) : 0);
+        run.insert(QStringLiteral("combo_col_widths"), colWidths);
         run.insert(QStringLiteral("combo_M_max"), comboMMax);
         run.insert(QStringLiteral("combo_M_max_x"), comboMMaxX);
         run.insert(QStringLiteral("combo_w_max"), comboWMax);
