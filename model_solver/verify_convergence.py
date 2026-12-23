@@ -129,7 +129,7 @@ def fmt(value: float) -> str:
 
 def print_report(cases: list[dict]) -> None:
     print("## V-001~V-003 理论解对比（beam_fem，默认 32 单元）\n")
-    print("| 算例 | 指标 | 理论解 | FEM | 相对误差 |")
+    print("| 算例 | 指标 | 理论解 | FEM | 相对误差（按量） |")
     print("|---|---|---:|---:|---:|")
     for c in cases:
         ext = c["fem_extrema"]
@@ -139,11 +139,13 @@ def print_report(cases: list[dict]) -> None:
                 continue
             ref = th[key]
             got = ext[key]
-            scale = max(abs(ref), abs(th.get("M_min", 0.0)), abs(th.get("M_max", 0.0)),
-                        abs(th.get("V_max", 0.0)), abs(th.get("V_min", 0.0)),
-                        abs(th.get("w_max", 0.0)), abs(th.get("sigma_max", 0.0)))
-            rel = abs(got - ref) / scale if scale > 0 else 0.0
-            print(f"| {c['case_id']} | {key} | {ref:.6g} | {got:.6g} | {rel:.3e} |")
+            if ref == 0.0:
+                print(f"| {c['case_id']} | {key} | 0 | {got:.6g} | —（绝对误差 {abs(got - ref):.3e}） |")
+            else:
+                rel = abs(got - ref) / abs(ref)
+                print(f"| {c['case_id']} | {key} | {ref:.6g} | {got:.6g} | {rel:.3e} |")
+    print("\n注：相对误差 = |FEM−理论| / |理论|（按量分别归一，与 `meta.error` 极值口径一致）；")
+    print("    理论值为 0 的项（V-003 的 `M_max`、`V_min`）以绝对误差列示。")
     print("\n## 单元加密收敛数据（探针网格 401 点，相对解析参考解）\n")
     print("| 算例 | 单元数 | h_max | rel_err_w | 相对误差阶 p(w) | rel_err_w_max | rel_err_M_max | rel_err_V_extrema | rel_err_sigma_max |")
     print("|---|---:|---:|---:|---:|---:|---:|---:|---:|")

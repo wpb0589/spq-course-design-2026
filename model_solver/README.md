@@ -15,6 +15,7 @@
 | `verify_d5_numeric.py` | D5 数值正确性验证矩阵：`verification_report.json` 可复现、V-001~V-003（analytic/beam_fem 对闭式解与数组一致性）、`n_points` 5~10001 扫描、集中力位置边界 33 处与非法边界，输出 JSON 报告 |
 | `test_bug023_cantilever_tip.py` | BUG-023（#86）回归单测：悬臂自由端集中力 `cantilever_tip` 的 `V_min` 取值（DC-03）与位置 `V_min_x`、analytic/beam_fem 一致性、非触发工况 fixtures 不变 |
 | `verification_report.json` | `verify_convergence.py` 生成的 V-001~V-003 验证报告样例（供测试报告/汇报引用，可重新生成） |
+| `evidence/` | 证据归档：`d5_numeric/`（116/116 数值矩阵报告、收敛/位置边界图 SVG+PNG 与说明）、`d5_sim_external/post_export/`（D5 模拟外组 CT-011~015 记录、脚本、截图） |
 
 ## 2. 运行环境与依赖
 
@@ -142,6 +143,7 @@ python model_solver/verify_convergence.py --out model_solver/verification_report
 | V-003 悬臂梁自由端集中力 | `M_fixed=-PL`、`w_free=PL³/(3EI)`、`V=P` | ≤ 6e-11 | 4.545e-11（`V_max`） | 5.407e-11 |
 
 口径说明（避免按不同归一方式对不上）：
+- 上表“实测最大相对误差（极值口径）”为逐项 `|FEM−理论|/|理论|` 的最大值；`verify_convergence.py` 控制台“相对误差（按量）”同口径逐项打印（理论值为 0 的 `V-003 M_max/V_min` 列绝对误差），打印值与 `verification_report.json`、`docs/03` §4.2/§10.3 一致；
 - **极值口径**：`verification_report.json` 的 `fem_extrema` 对 `theory`，非零理论项按 `|FEM−理论|/|理论|`；
   理论值为 0 的项（V-003 的 `M_max`、`V_min`）按绝对误差 ≤ 1e-6（浮点舍入量级）；
 - **`meta.error` 点态口径**：`rel_err_V` / `rel_err_M` / `rel_err_sigma` 按参考解数组最大绝对值归一，上界列对两者均成立；
@@ -266,7 +268,7 @@ python model_solver/verify_d5_numeric.py --out out/d5_numeric_report.json
 
 | 类别 | 检查内容 | 判据 | 实测 |
 |---|---|---|---|
-| 报告可复现 | `verify_convergence.py` 重跑对比 `model_solver/verification_report.json` | JSON 与字节均一致 | 1/1（16868 字节逐字节一致） |
+| 报告可复现 | `verify_convergence.py` 重跑对比 `model_solver/verification_report.json` | JSON 与字节均一致 | 1/1（当次 16868 字节逐字节一致；BUG-023 后报告为 16919 字节，2026-12-23 在 `main @ 86f557a` 复跑仍逐字节一致） |
 | V-001~V-003 标准算例 | analytic / beam_fem 对闭式解极值、极值位置；FEM 与 analytic 同网格数组；`meta.error` 与 `meta.convergence` 字段；V-001 收敛阶 | 非零极值相对误差 ≤1e-6、零值绝对误差 ≤1e-6；数组 ≤1e-4；p=4±0.15 | 13/13；analytic 极值 ≤5.12e-12，FEM 极值 ≤4.55e-11，数组 ≤1.90e-7，V-001 p=4.000~4.005 |
 | `n_points` 扫描 | 5/11/33/101/401/1001/10001 × V-001~V-003 × analytic/beam_fem | 退出码 0、数组长度=n_points、端点 0/L、极值与数组判据同上 | 63/63；极值最差 analytic 5.12e-12 / FEM 4.55e-11，数组最差 1.91e-7 |
 | 集中力位置边界 | 简支 16 处、悬臂 17 处：`x=0/1e-12/2e-11/2.1e-11/1e-6/1e-3/0.01/4/10/10.01/19.99/…/L` | 对闭式解与 FEM-analytic 用特征量归一混合容差 ≤1e-6；数组 ≤1e-4；支座容差内零内力严格为 0；`meta.error` <1e-2 且无 `rel_err=1` | 33/33；`meta.error` 按自身极小参考归一最大 **4.624e-3**（悬臂 `x=2.1e-11` 的 w，属极小响应归一放大，README §4.2 已说明），无 `rel_err=1`；容差内全为 0 |
@@ -278,6 +280,7 @@ python model_solver/verify_d5_numeric.py --out out/d5_numeric_report.json
   按“自身极小参考值”归一的相对误差会被放大（如悬臂 `w` 的 `4.6e-3`），故边界判据改用同量纲
   特征量归一的混合容差，并同时记录 `meta.error` 不得出现 100%；
 - 上述为 2026-12-22 D5 集中测试数值专项的求解器侧证据，`out/d5_numeric_report.json` 为本机输出（不入库，可按命令重生成）。
+- D7 定稿复跑（2026-12-23，最终 `main @ 86f557a`）：`verify_d5_numeric.py` 仍 **116/116 PASS**，`verification_report.json` 16919 B 逐字节一致（sha256 `2a74acf5…`）。
 
 ## 10. BUG-023（#86）整改：悬臂自由端集中力 V_min 与位置一致（2026-12-23）
 
@@ -295,7 +298,7 @@ python model_solver/verify_d5_numeric.py --out out/d5_numeric_report.json
   |---|---|---:|---:|---|
   | 悬臂自由端集中力 `cantilever_tip`（`analytic`/`beam_fem`） | 是 | `0.0` | `L`（20.0） | `V_min=0` 只在自由端外侧突变另一侧，位置标到 `x=L` |
   | 其余工况（简支均布/跨中、悬臂均布、悬臂偏心集中力、支座零内力等） | 否 | 不输出 | 不输出 | 序列可体现 V 极值，输出与既有 fixtures 逐字段一致 |
-- `post_export` 已读取可选 `V_max_x`/`V_min_x`（`post_export/results.py`）：修复后 `LC3_summary.txt` 为 `V_min = 0 N @ x = 20.00 m`，`LC3_V.svg` 标注 `V_min = 0 N @ x = 20.00 m`，不再出现 `x = 0.00 m` 的自相矛盾（`（采样点）` 字样与 V 图纵轴范围属 `post_export` 侧展示文案，由协同人王嘉程同步）；
+- `post_export` 已读取可选 `V_max_x`/`V_min_x`（`post_export/results.py`）：修复后 `LC3_summary.txt` 为 `V_min = 0 N @ x = 20.00 m（突变另一侧约定值，README DC-03）`，`LC3_V.svg` 标注 `V_min = 0 N @ x = 20.00 m（突变另一侧约定值，README DC-03）`，不再出现 `x = 0.00 m` 的自相矛盾（`post_export` 侧已由协同人王嘉程 PR #91 同步：摘要/SVG 优先采用 `extrema` 位置字段，不再加“（采样点）”；旧 `res.json` 无该字段时按采样点兜底并注明“位置未提供（突变另一侧约定值，README DC-03）”）；
 - 回归单测：`python model_solver/test_bug023_cantilever_tip.py -v`（覆盖 `analytic`/`beam_fem` 的 `V_min`、`V_min_x`、`V` 序列左极限、非触发工况 fixtures 不变）；
 - 影响范围：`res.json` 仅 `cantilever_tip` 类工况的 `extrema` 新增 2 个可选字段；`V` 数组、`M/w/sigma`、`meta.error/convergence`、既有 fixtures 与 `verification_report.json` 的误差数值均不变（报告因 V-003 的 `fem_extrema` 含新增位置字段已同步重生成，仍可逐字节复现）。
 
@@ -304,3 +307,19 @@ python model_solver/verify_d5_numeric.py --out out/d5_numeric_report.json
 - O-01：输出目录不存在/无法写出时退出码 3，stderr 改为中文可读提示（保留 `errno` 数值，不再暴露 `[Errno 2] No such file...` 英文异常）；请求文件读取失败的中文提示同步整改；
 - O-MS-02：本文 §3 已补「请求文件顶层非对象（`[]`/`"x"`/`5`）同样归 `E_INVALID_JSON`」；
 - O-MS-03：本文 §6 DC-06 已与 §5 表对齐（M/w/σ 极值 ≤ 3.0e-11，`rel_err_V_extrema` 实测 4.545e-11 ≤ 6e-11）。
+
+## 11. D7 定稿核对（2026-12-23，最终 `main @ 86f557a`）
+
+- 数据文件：`model_solver/verification_report.json`（`verify_convergence.py` 生成，16919 B，sha256 `2a74acf5…`）在最终 `main @ 86f557a` 上重跑逐字节一致；`verify_d5_numeric.py` **116/116 PASS**（报告可复现 1/1、标准算例 13/13、`n_points` 63/63、位置边界 33/33、非法边界 6/6）。
+- 打印口径修正：`verify_convergence.py` 控制台“相对误差（按量）”改为逐项 `|FEM−理论|/|理论|`（理论为 0 的 `V-003 M_max/V_min` 列绝对误差），与 `docs/03` §4.2/§10.3 及本文 §5 表口径一致；JSON 字段与字节均未变（16919 B 逐字节一致）。
+- 03 章节映射（交 03 定稿）：见 `output/D7_03报告_工程计算正确性验证_最终稿_黄训涛.md`——图 1 = `model_solver/evidence/d5_numeric/figures/fig1_v001_convergence.png`（V-001 收敛双对数），图 2 = `model_solver/evidence/d5_numeric/figures/fig2_position_boundary.png`（集中力位置边界归一误差）；03 §4.2 主表对应最终稿表 1，§10.3 对应表 2。
+- 复现命令：
+
+```bat
+python model_solver/verify_convergence.py --out out/verification_report.json
+python model_solver/verify_d5_numeric.py --out out/d5_numeric_report.json
+python model_solver/verify_driver_call.py --out out/d3_driver_check.json
+python model_solver/verify_regression.py --out out/d4_solver_regression.json
+```
+
+- 现场演示快速命令（约 3 s，无参数）：`python model_solver/verify_convergence.py`，输出 V-001~V-003 按量相对误差表与 2~64 单元收敛表（关键值：V-001 `rel_err_w=1.901e-07`、收敛阶 `p=4.00`；V-003 `V_max` 相对误差 `4.545e-11`、`M_max` 绝对误差 `4.911e-07`）。
