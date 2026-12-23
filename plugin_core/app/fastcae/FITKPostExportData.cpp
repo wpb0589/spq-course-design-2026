@@ -139,7 +139,38 @@ namespace PostExport
     {
         if (value == 0.0)
             return QStringLiteral("0");
-        return QString::number(value, 'e', digits);
+        if (!std::isfinite(value))
+            return QString::number(value);
+        // 工程习惯：|v| 在 [1e-3, 1e6) 用定点小数（避免 9.1e+05 这类 sci 不易读），其余用科学计数法并规范指数
+        // （2+e+05 → 2e5，8.06e-07；与 post_export/svg_plot.py 的坐标轴刻度口径一致）
+        const double magnitude = std::fabs(value);
+        if (magnitude >= 1e-3 && magnitude < 1e6)
+        {
+            const int maxFrac = digits > 0 ? digits : 2;
+            QString fixed = QString::number(value, 'f', maxFrac);
+            while (fixed.contains(QLatin1Char('.')) && (fixed.endsWith(QLatin1Char('0')) || fixed.endsWith(QLatin1Char('.'))))
+                fixed.chop(1);
+            if (fixed.endsWith(QLatin1Char('.')))
+                fixed.chop(1);
+            return fixed == QStringLiteral("-0") ? QStringLiteral("0") : fixed;
+        }
+        QString sci = QString::number(value, 'e', digits > 0 ? digits : 2);
+        const int ePos = sci.indexOf(QLatin1Char('e'));
+        if (ePos < 0)
+            return sci;
+        QString mant = sci.left(ePos);
+        if (mant.contains(QLatin1Char('.')))
+        {
+            while (mant.endsWith(QLatin1Char('0')))
+                mant.chop(1);
+            if (mant.endsWith(QLatin1Char('.')))
+                mant.chop(1);
+        }
+        bool ok = false;
+        const int expv = sci.mid(ePos + 1).toInt(&ok);
+        if (!ok)
+            return sci;
+        return mant + QLatin1Char('e') + QString::number(expv);
     }
 
     QString ResultLoader::formatErrorObj(const QJsonValue &error)
