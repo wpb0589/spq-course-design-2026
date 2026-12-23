@@ -12,6 +12,11 @@
 | `Create_BeamBridge_Sln.bat` | 生成本机解决方案脚本（VS2022 Build Tools + Qt 5.14.2 + SDK 10.0.26100.0，shadow 目录 `D:\FastCAE\build_AppBeamBridge`） |
 | `deploy_to_fastcae.bat` | 把 `plugin_core` 中维护的源码同步到本机 `D:\FastCAE\FastCAECodeBase\FITK_Apps\AppBeamBridge` |
 | `build_AppBeamBridge.bat` | 构建 `FITKCore` / `FITKAppFramework` / `AppBeamBridge`（Release x64，MSVC v143）并部署 Qt 运行库（含 `Qt5Svg.dll`） |
+| `build_AppBeamBridge_NativeUI.bat` | **B2 原生界面**全量构建：按依赖顺序编译 40 个工程（Kernel/Interface/Component/GUI*/Operators*/GUIFrame/AppBeamBridge），复制预编译库与第三方运行库并 `windeployqt` |
+| `run_AppBeamBridge.bat` | **B2 原生界面**启动器：设置外部 Python、FastCAE 第三方 DLL 的 `PATH` 与内嵌 Python37 的 `PYTHONHOME`，以仓库根为 `-workdir` 启动 exe |
+| `fastcae_patch/` | B2 迁移对 FastCAE 应用树的 5 处框架补丁 + 3 个复制子工程及 `apply_patch.bat`（见 `fastcae_patch/README.md`） |
+| `app/BeamNativeMainWindow.{h,cpp}` | B2 原生主窗口：`GUI::MainWindow` 子类，追加 Ribbon 页“梁桥分析”/面板“梁桥流程”（校验并生成 req.json、运行主流程、两个内置示例）与左侧停靠面板（内嵌 `BeamBridgeMainWindow`） |
+| `app/fastcae/` | `post_export/fastcae/` 的副本（`FITKPostExportWidget`：`FITKXYPlotWindow` 曲线 + 极值标注 + 摘要表 + 导出 CSV），结果页曲线改用该原生绘图组件 |
 
 > 源码以本目录为准，`D:\FastCAE\FastCAECodeBase\FITK_Apps\AppBeamBridge` 是落地副本；改动后执行 `deploy_to_fastcae.bat` 再生成/编译。
 
@@ -142,6 +147,8 @@ D:\FastCAE\build_AppBeamBridge\output\bin\AppBeamBridge.exe -uismoke out/ui_smok
 
 **判定：走路线 A（原生 Qt 控件闭环）；路线 B 记为后续可选。**
 
+> **后续更新（v2.0 交付之后）：已按组长决定执行 B2，把主窗口迁移到 FastCAE 原生界面 `GUI::MainWindow`，结果曲线改用 `FITKPlotWindow`，见第 8 节。** 下面第 6 节保留 D3 当时的判定与理由作为历史记录；第 7 节“明确未做：不接 FITKPlotWindow”的结论同样已被第 8 节取代。
+
 - 已尝试恢复 `Tools`：`Tools` 是嵌套子模块（remote `https://atomgit.com/fastcaecodebase/Tools.git`），在 `FITK_Apps/APPRadioss/Tools` 下执行 `git lfs pull --include="Win64.zip"` 后，`Win64.zip` 恢复为 1,014,768,110 字节实体文件，解压到 `FITK_Apps/AppBeamBridge/Tools/Win64`（约 5.7 GB，含 SARibbon/PythonQt/VTK/VTK942/OCC/qwt/Python37/hdf5）。因 shadow 构建目录下 vcxproj 的相对路径 `../../Tools/Win64/qwt/include` 解析不到，在 `D:\FastCAE\build_AppBeamBridge` 下用 junction 指向 `FITK_Apps\AppBeamBridge\Tools` 后，`FITKPlotWindow` 单独编译链接成功（产出 `FITKPlotWindow.dll/.lib`）。
 - 但 **`GUIFrame` / `GUIWidget` 仍不可编译**：`GUIWidget.pro` 链 `-lFITKRadiossData`，且 `GUIWidget` / `GUIFrame` 约 12 个文件直接引用已从骨架删除的 Radioss 组件（如 `GUITreeWidgetBase`、`ResultTreeWidget`、`MainWindow.cpp`）；`post_export/fastcae/FITKPostExportWidget` 需引入 `post_export/fastcae/post_export.pri` 并补 `-lFITKPlotWindow`，本机未做编译验证。
 - 因此 D3 主窗口不依赖 FastCAE 原生界面框架与 `FITKPlotWindow`：使用 Qt 原生 `QTabWidget` / `QTableWidget` / `QComboBox` / `QSvgWidget` 实现表单、极值表与曲线预览，SVG/CSV 由 `post_export.py` 脚本生成。界面形态为“两页式参数/结果窗口 + 日志区”，与 FastCAE 原生的 Ribbon + 树形工作台不同，答辩与文档中按此如实说明。
@@ -160,3 +167,40 @@ v2.0 改进项从 `plugin_core/` 实际条件选取“异常提示完善 + 可�
 | IMP-04 | 可维护性小清理 | 错误码收集（`errorCodesInText`/`errorCodesInRes`）、建议格式化和后处理建议均提取为纯函数，`runFlow`/`onExportCsv`/`runUiSmoke` 复用 | diff 仅涉及 `plugin_core/` 与 `plugin_core/README.md`；原有 4 个冒烟用例与 `-nogui` 行为不变 |
 
 明确未做（如实说明）：不接 `FITKPlotWindow`（`Tools` 已恢复、`FITKPlotWindow` 可单独编译，但 `GUIFrame`/`GUIWidget` 仍受 Radioss 引用阻断且会牵动已冻结链路，v2.0 保持路线 A，路线 B 记后续可选，见第 6 节）；不做无依据的性能重写。
+
+## 8. B2 原生界面迁移（v2.0 交付之后，组长决定）
+
+**目标**：主窗口不再用项目自带的 `QMainWindow` 当顶层窗口，而是直接继承 FastCAE `GUIFrame::GUI::MainWindow`（`SARibbonMainWindow` + `CentralWidget`/3D 视图 + 左侧 `ControlPanel` + 底部 `MessageTabWidget` + 状态栏），业务面板作为停靠窗口嵌入；曲线从 `QSvgWidget` 静态 SVG 换成 FastCAE 原生 `FITKPlotWindow` 绘图组件。
+
+### 8.1 改动清单（`plugin_core/app/`）
+
+| 文件 | 改动 |
+|---|---|
+| `BeamNativeMainWindow.{h,cpp}`（新） | `class BeamNativeMainWindow : public GUI::MainWindow`：标题“AppBeamBridge — 梁桥受力分析（FastCAE 原生界面）”；构造时先由基类完成原生工作台（Ribbon/控制面板/3D 视图/消息面板），再把 `BeamBridgeMainWindow` 放进左侧 `QDockWidget`“梁桥受力分析（参数 / 工况 / 结果）”；`setupBeamRibbon()` 用 `GUI::SARibbonBarHelper` 追加 Ribbon 页“梁桥分析”→ 面板“梁桥流程”→ 4 个 `QAction`（校验并生成 req.json / 运行主流程 / 示例：简支均布 / 示例：悬臂端部集中力），绑定到 `BeamBridgeMainWindow::runCurrentForm(true/false)` 与 `applyPreset(0/1)`；首次 `showEvent` 按屏幕可用区域放大窗口、压窄左侧原生 `ControlPanel` 并把业务面板撑到约 900 px、切到“梁桥分析”页 |
+| `MainWindowGenerator.cpp` | `genMainWindow()` 返回 `new BeamNativeMainWindow(workDir, reqPath, resPath)` |
+| `GlobalDataFactory.{h,cpp}` | 按原生框架要求提供全局数据对象：`createGeoData()`→`Interface::FITKGeoCommandList`、`createPhysicsData()`→`Radioss::FITKRadiossCase`、`createPostData()`→`Radioss::FITKRadiossPostData`、`createMeshData()`→`nullptr`、`createOtherData()`→空表 |
+| `ComponentFactory.cpp` | 照 `APPRadioss` 注册 16 个组件：`Comp::ConsoleComponent`、`Comp::FITKGraph3DWindowInterface`、`OCC::FITKGeoCompOCCInterface`、`Radioss::FITKRadiossRadIoInterface`、`Radioss::FITKRadiossLSDynaIOInterface`、`Gmsh::FITKMeshGenGmshExecInterface`、`Gmsh::FITKGmshMshIOInterface`、`Plot::FITKPlotWindowsInterface`、`OperModel::OpersModelInterface`、`GUIOper::OperGUIInterface`、`IO::FITKRadiossDataHDF5Interface`、`IO::FITKOCCIOHDF5Interface`、`Nastran::FITKNastranBDFIOInterface`、`AbaqusRadiossDataMapper::FITKAbaqusRadiossDataMapperInterface`、`IO::FITKMeshIOInterface`、`IO::FITKAbaqusINPIO` |
+| `fastcae/`（新） | 从 `post_export/fastcae/` 复制 `FITKPostExportWidget.{h,cpp}`、`post_export.pri`（`FITKXYPlotWindow` 曲线 + 极值单点标注 + 摘要表 + 导出 CSV + 中文提示） |
+| `BeamBridgeMainWindow.{h,cpp}` | 成员 `QSvgWidget *_svgWidget` → `PostExport::FITKPostExportWidget *_plotWidget`；结果页“M / V / w / σ 曲线（FastCAE FITKPlotWindow 原生绘图组件）”；`updateSvgPreview()` 改为：无结果→`clearAll()`，结果路径变化→`loadResult(absRes)`；`-uismoke` 截图改为抓取顶层原生窗口（`window()->grab()`，在独立窗口模式下等价于 `this->grab()`） |
+| `BeamReqBuilder.cpp` / `BeamBridgeMainWindow.cpp` / `BeamSolverDriver.cpp` | 业务子进程（`req_cli.py`、`solve.py`、`post_export.py`）的环境里剔除 `PYTHONHOME`/`PYTHONPATH`：FastCAE 内嵌 Python37 需要 `PYTHONHOME=<Tools\Win64\Python37>`，但外部业务 Python 3.x 继承后会 `SRE module mismatch`；`BeamNativeMainWindow` 构造完成（内嵌 Python 已初始化）后也 `qunsetenv` 一次，`-nogui` 由 `BeamSolverDriver::run` 兜底 |
+| `AppBeamBridge.pro` / `AppBeamBridge.pri` | 加入 `fastcae/post_export.pri`、`BeamNativeMainWindow`；`INCLUDEPATH` 加 `./fastcae` 与 SARibbon 头文件；`Release`/`Debug` 链接 `GUIFrame`、`GUIWidget`、`FITKWidget`、`FITKCompMessageWidget`、`FITKPlotWindow`、`FITKInterface*`、`FITKRadioss*`、`FITKRenderWindowVTK`、`FITKGeoCompOCC`、`FITKGmsh*`、`FITKAdaptor`、`Operators*`、`SARibbonBar` 等 |
+
+框架侧 5 处补丁与 3 个复制子工程见 `fastcae_patch/README.md`。
+
+### 8.2 构建与启动（构建机实测）
+
+```bat
+plugin_core\deploy_to_fastcae.bat
+plugin_core\fastcae_patch\apply_patch.bat
+D:\FastCAE\FastCAECodeBase\FITK_Apps\AppBeamBridge\Create_BeamBridge_Sln.bat
+plugin_core\build_AppBeamBridge_NativeUI.bat
+plugin_core\run_AppBeamBridge.bat
+```
+
+`Create_BeamBridge_Sln.bat` 必须在 `D:\FastCAE\FastCAECodeBase\FITK_Apps\AppBeamBridge` 目录下运行（从 `plugin_core` 运行会找不到 `OperatorsGUI` 等子目录）。`run_AppBeamBridge.bat` 已设置好 `PATH`/`PYTHONHOME` 并以仓库根为 `-workdir`，双击即可打开原生界面（直接双击 exe 会因缺少第三方 DLL 与 `-workdir` 而失败）。
+
+### 8.3 验证记录（2026-12-23，构建机）
+
+- `-uismoke out/ui_smoke_b2`：退出码 0，`ui_smoke_report.json` `ok=true`，4/4 用例通过（`simply_uniform` / `cantilever_tip`：`post_rc=0`、`files_ok=true`、`preset_match_spec=true`；`post_fail`：`post_rc=3`、状态栏“求解成功但后处理失败（退出码 3），详见日志”、`hint_shown=true`；`invalid_input`：`expect_reject=true`、未写 `req.json`、`hint_shown=true`），截图见 `plugin_core/evidence/b2/uismoke/`（原生窗口：Ribbon“梁桥分析”页、左侧“梁桥受力分析”停靠面板、`FITKPlotWindow` 曲线、极值表、日志区、底部 Log/Python 面板）；
+- `-nogui -in fixtures/req_simple_uniform.json`：退出码 0，`out/res.json` 与 `fixtures/res_simple_uniform.json` 逐字段一致（忽略 `meta.elapsed_ms`）；
+- 界面启动：`GUI::MainWindow` 原生工作台完整初始化（Ribbon、控制面板、3D 视图、消息面板、状态栏进度条），启动日志无 `AI Assistant create failed` 报错。

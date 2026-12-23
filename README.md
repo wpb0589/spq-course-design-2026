@@ -6,6 +6,7 @@
 - 仓库：<https://github.com/wpb0589/spq-course-design-2026>（public；`main` 已启用 `protect-main` 规则集：必须经 PR 合入且至少 1 名**非作者** Approve，禁止删除与强推）
 - 当前基线：`v2.0`（annotated tag @ `8311882`，**D6 改进发布版**，2026-12-22）；涵盖 D3 `v1.0`（@ `3eaffff`，144 条）、D4 代码评审②（R-006~R-033 共 28 条 **28/28 已复验关闭**）、D5 集中测试（组内模拟外组互测，非真实第三方；BUG-023 #86 已关闭）与 D6（缺陷 **BUG-001~024 共 24 条、24/24 已关闭（100%）**，高 0 / 中 6 / 低 18；v2.0 改进项见 Issue #93 与 PR #96）。最终全量回归 **175/175**（`tests` 61 / `ui_params` 72 / `post_export` 42）；记录见 `docs/d5_test_record.md` v0.6、`docs/02_软件评审报告.md` v0.18（PR #100 同步最终计数；PR #103 `8bfba8b` 电子签名录入）；`docs/03` v0.6、`docs/04` v0.6 已回填 V2.0 数据（PR #102，`328577d`）；`tests/evidence/test_report.{md,json}` 已在 `v2.0` 上用 `--label V2.0 --repeat 3 --all-suites` 重生成（V1.0 报告另存 `tests/evidence/v1.0_report.{md,json}`）；`docs/05_操作说明.md` v0.6 已合入（PR #97，`30cea93`，D6 交付核验 115/115）；**07 汇报视频按组长决定本次延后、不纳入交付**（`docs/07_汇报视频素材.md` 与 `post_export/evidence/d6_delivery/video/` 素材保留，后续有空再拍）
 - D3 界面结论：**走路线 A（原生 Qt 控件闭环）**。`Tools/Win64.zip` 已用 `git lfs pull` 恢复、`FITKPlotWindow` 已补编成功，但 `GUIFrame`/`GUIWidget` 仍依赖已删除的 Radioss 组件不可编译；主窗口用 Qt 原生控件 + `QSvgWidget` 接入 `ui_params` 与 `post_export`，详见 `plugin_core/README.md` 第 6 节；三样接口约定汇总见 `docs/d3_interface_conventions.md`
+- **界面路线更新（v2.0 交付之后，组长决定走 B2）**：主窗口已迁移到 FastCAE 原生界面 `GUIFrame::GUI::MainWindow`（SARibbon Ribbon 工作台 + 左侧停靠面板 + 3D 视图 + Log/Python 消息面板 + 状态栏），结果曲线改用 FastCAE 原生 `FITKPlotWindow`（`PostExport::FITKPostExportWidget`），“梁桥分析”Ribbon 页提供校验并生成 req.json / 运行主流程 / 两个内置示例；构建与启动用 `plugin_core/build_AppBeamBridge_NativeUI.bat` + `plugin_core/run_AppBeamBridge.bat`，改动清单、框架补丁（`plugin_core/fastcae_patch/`）与 `-uismoke` 4/4、`-nogui` 一致、原生窗口截图证据见 `plugin_core/README.md` 第 8 节与 `plugin_core/evidence/b2/`
 
 ## 快速开始（任何成员克隆后先跑这两条）
 
@@ -85,6 +86,9 @@ python post_export/post_export.py --res fixtures/res_simple_uniform.json --outdi
 :: FastCAE 无界面回归与界面自动化冒烟（需先按 plugin_core/README.md 完成构建）
 D:\FastCAE\build_AppBeamBridge\output\bin\AppBeamBridge.exe -nogui -in fixtures/req_simple_uniform.json -out out/res.json
 D:\FastCAE\build_AppBeamBridge\output\bin\AppBeamBridge.exe -uismoke out/ui_smoke
+
+:: FastCAE 原生界面（B2）：带运行环境（PATH/PYTHONHOME）启动图形工作台，或直接双击
+plugin_core\run_AppBeamBridge.bat
 
 :: 测试、批量耗时与证据报告
 python tests/batch_runner.py --repeat 3 --out out/batch_stats.json

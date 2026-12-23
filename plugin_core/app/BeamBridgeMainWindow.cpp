@@ -33,7 +33,7 @@
 #include <QStandardPaths>
 #include <QSplitter>
 #include <QStatusBar>
-#include <QSvgWidget>
+#include "FITKPostExportWidget.h"
 #include <QTableWidget>
 #include <QTabWidget>
 #include <QTimer>
@@ -387,13 +387,13 @@ BeamBridgeMainWindow::BeamBridgeMainWindow(const QString &workDir, const QString
     _extremaTable->setMinimumWidth(480);
     splitter->addWidget(_extremaTable);
 
-    auto *svgBox = new QGroupBox(QStringLiteral("M / V / w / σ 曲线（post_export 生成 SVG，QSvgWidget 显示）"), splitter);
-    auto *svgLayout = new QVBoxLayout(svgBox);
-    _svgWidget = new QSvgWidget(svgBox);
-    _svgWidget->setMinimumSize(420, 300);
-    _svgWidget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    svgLayout->addWidget(_svgWidget);
-    splitter->addWidget(svgBox);
+    auto *plotBox = new QGroupBox(QStringLiteral("M / V / w / σ 曲线（FastCAE FITKPlotWindow 原生绘图组件）"), splitter);
+    auto *plotLayout = new QVBoxLayout(plotBox);
+    _plotWidget = new PostExport::FITKPostExportWidget(plotBox);
+    _plotWidget->setMinimumSize(420, 300);
+    _plotWidget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    plotLayout->addWidget(_plotWidget);
+    splitter->addWidget(plotBox);
     splitter->setStretchFactor(0, 1);
     splitter->setStretchFactor(1, 1);
     resultLayout->addWidget(splitter, 1);
@@ -659,6 +659,8 @@ int BeamBridgeMainWindow::runPostExport(const QString &resPath, const QString &o
     const QString absOut = absInWorkDir(outDir);
     QProcess proc;
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.remove(QStringLiteral("PYTHONHOME"));   // 内嵌 Python37 的 HOME，不能传给外部 Python 3.x
+    env.remove(QStringLiteral("PYTHONPATH"));
     env.insert(QStringLiteral("PYTHONIOENCODING"), QStringLiteral("utf-8"));
     env.insert(QStringLiteral("PYTHONUTF8"), QStringLiteral("1"));
     proc.setProcessEnvironment(env);
@@ -950,30 +952,30 @@ void BeamBridgeMainWindow::populateResultArea()
         _resultCaseCombo->setCurrentIndex(prevIdx >= 0 ? prevIdx : (okCaseIds.isEmpty() ? -1 : 0));
     }
     _exportCsvButton->setEnabled(!okCaseIds.isEmpty());
-    _svgWidget->setToolTip(QString());
     updateSvgPreview();
 }
 
 void BeamBridgeMainWindow::updateSvgPreview()
 {
-    const QString cid = currentResultCaseId();
-    const QString suffix = _curveCombo->currentData().toString();
-    if (cid.isEmpty() || suffix.isEmpty())
+    if (_plotWidget == nullptr)
+        return;
+    if (_lastResRelPath.isEmpty())
     {
-        _svgWidget->load(QByteArray());
+        _plotWidget->clearAll();
+        _lastLoadedResAbs.clear();
         return;
     }
-    const QString outDir = _lastOutRelDir.isEmpty() ? QStringLiteral("out/post_export") : _lastOutRelDir;
-    const QString svgPath = QDir(absInWorkDir(outDir)).absoluteFilePath(QStringLiteral("%1_%2.svg").arg(cid, suffix));
-    if (QFileInfo::exists(svgPath))
+    const QString resAbs = absInWorkDir(_lastResRelPath);
+    if (!QFileInfo::exists(resAbs))
     {
-        _svgWidget->load(svgPath);
-        _svgWidget->setToolTip(QDir::toNativeSeparators(svgPath));
+        _plotWidget->clearAll();
+        _lastLoadedResAbs.clear();
+        return;
     }
-    else
+    if (resAbs != _lastLoadedResAbs)
     {
-        _svgWidget->load(QByteArray());
-        _svgWidget->setToolTip(QStringLiteral("未找到曲线文件：%1").arg(QDir::toNativeSeparators(svgPath)));
+        _plotWidget->loadResult(resAbs);
+        _lastLoadedResAbs = resAbs;
     }
 }
 
@@ -1092,7 +1094,7 @@ bool BeamBridgeMainWindow::runUiSmoke(const QString &outDir)
         QApplication::processEvents();
 
         const QString shotPath = QDir(absOut).absoluteFilePath(QStringLiteral("gui_%1.png").arg(tag));
-        grab().save(shotPath);
+        { QWidget *top = window(); (top != nullptr ? top : this)->grab().save(shotPath); }
 
         // R-011：预设必须来自 --form-spec，且 req_cli --spec 生成的 req.json 与 presets[key].raw 一致
         const QString presetKey = (i == 0) ? QStringLiteral("simple_uniform") : QStringLiteral("cantilever_tip");
@@ -1170,7 +1172,7 @@ bool BeamBridgeMainWindow::runUiSmoke(const QString &outDir)
         QApplication::processEvents();
 
         const QString shotPath = QDir(absOut).absoluteFilePath(QStringLiteral("gui_post_fail.png"));
-        grab().save(shotPath);
+        { QWidget *top = window(); (top != nullptr ? top : this)->grab().save(shotPath); }
         const QString status = statusBar()->currentMessage();
         const bool rejected = (!flowOk) && postRc != 0 && status.contains(QStringLiteral("后处理失败")) && hintShown;
         QJsonObject run;
@@ -1205,7 +1207,7 @@ bool BeamBridgeMainWindow::runUiSmoke(const QString &outDir)
         const bool rejected = (!built) && (!QFileInfo::exists(absInWorkDir(badReqRel))) && hintShown;
         QApplication::processEvents();
         const QString shotPath = QDir(absOut).absoluteFilePath(QStringLiteral("gui_invalid_input.png"));
-        grab().save(shotPath);
+        { QWidget *top = window(); (top != nullptr ? top : this)->grab().save(shotPath); }
         QJsonObject run;
         run.insert(QStringLiteral("preset"), QStringLiteral("invalid_input"));
         run.insert(QStringLiteral("expect_reject"), true);

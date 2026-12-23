@@ -120,6 +120,8 @@ BeamReqBuildResult BeamReqBuilder::build(const BeamFormData &data, const QString
     // 2. 外部进程：python ui_params/req_cli.py --spec <raw> --out <req>
     QProcess proc;
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.remove(QStringLiteral("PYTHONHOME"));   // 内嵌 Python37 的 HOME，不能传给外部 Python 3.x
+    env.remove(QStringLiteral("PYTHONPATH"));
     env.insert(QStringLiteral("PYTHONIOENCODING"), QStringLiteral("utf-8"));
     env.insert(QStringLiteral("PYTHONUTF8"), QStringLiteral("1"));
     proc.setProcessEnvironment(env);
@@ -237,6 +239,8 @@ bool BeamReqBuilder::loadPresets(const QString &workDir, QList<BeamPreset> *pres
 
     QProcess proc;
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.remove(QStringLiteral("PYTHONHOME"));   // 内嵌 Python37 的 HOME，不能传给外部 Python 3.x
+    env.remove(QStringLiteral("PYTHONPATH"));
     env.insert(QStringLiteral("PYTHONIOENCODING"), QStringLiteral("utf-8"));
     env.insert(QStringLiteral("PYTHONUTF8"), QStringLiteral("1"));
     proc.setProcessEnvironment(env);
