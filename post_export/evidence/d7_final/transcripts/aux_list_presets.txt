@@ -1,0 +1,14 @@
+$ python ui_params/req_cli.py --list-presets
+[exit code] 0
+----- stdout -----
+内置示例工况（--preset）：
+  simple_uniform       简支梁 · 全跨均布（V-001）
+                       与 fixtures/req_simple_uniform.json 同参数：L=20 m，q=10 kN/m，n_points=11
+  simple_midpoint      简支梁 · 跨中集中力（V-002）
+                       与 fixtures/req_simple_midpoint.json 同参数：P=100 kN，x=10 m，n_points=11
+  cantilever_tip       悬臂梁 · 自由端集中力（V-003）
+                       悬臂梁 x=0 固端、x=L 自由端，P=50 kN 作用于 x=20 m，n_points=11
+  cantilever_uniform   悬臂梁 · 全跨均布
+                       悬臂梁 q=8 kN/m，L=20 m，n_points=21
+  combo                简支梁 · 多工况组合（4 个工况）
+                       均布 + 跨中集中力 + 非跨中集中力 + 小均布，演示工况增删与唯一 id

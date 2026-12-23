@@ -1,0 +1,277 @@
+{
+  "module": "post_export / docs/05",
+  "task": "D7 终验：05 操作说明与 README 命令一致性 + 逐条实跑",
+  "baseline_head": "86f557a",
+  "main_baseline": "86f557a",
+  "tag_v2_0": "8311882",
+  "python": "3.13.14",
+  "suite_summary": {
+    "tests": {
+      "ran": 61,
+      "expect": 61,
+      "rc": 0,
+      "ok": true
+    },
+    "ui_params": {
+      "ran": 72,
+      "expect": 72,
+      "rc": 0,
+      "ok": true
+    },
+    "post_export": {
+      "ran": 42,
+      "expect": 42,
+      "rc": 0,
+      "ok": true
+    }
+  },
+  "shared_commands": [
+    "python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/res.json",
+    "python post_export/post_export.py --res fixtures/res_simple_uniform.json --outdir out/post_export",
+    "python -m unittest discover -s tests",
+    "python -m unittest discover -s ui_params/tests",
+    "python -m unittest discover -s post_export/tests -t .",
+    "python ui_params/req_cli.py --preset combo --out out/req.json",
+    "python ui_params/param_ui.py --port 8765"
+  ],
+  "checks_passed": 39,
+  "checks_total": 39,
+  "fails": [],
+  "transcript_files": 25,
+  "checks": [
+    {
+      "group": "docs",
+      "name": "README 与 05 逐字一致：python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/res.json",
+      "ok": true,
+      "detail": "README=True 05=True"
+    },
+    {
+      "group": "docs",
+      "name": "README 与 05 逐字一致：python post_export/post_export.py --res fixtures/res_simple_uniform.json --outdir out/post_export",
+      "ok": true,
+      "detail": "README=True 05=True"
+    },
+    {
+      "group": "docs",
+      "name": "README 与 05 逐字一致：python -m unittest discover -s tests",
+      "ok": true,
+      "detail": "README=True 05=True"
+    },
+    {
+      "group": "docs",
+      "name": "README 与 05 逐字一致：python -m unittest discover -s ui_params/tests",
+      "ok": true,
+      "detail": "README=True 05=True"
+    },
+    {
+      "group": "docs",
+      "name": "README 与 05 逐字一致：python -m unittest discover -s post_export/tests -t .",
+      "ok": true,
+      "detail": "README=True 05=True"
+    },
+    {
+      "group": "docs",
+      "name": "README 与 05 逐字一致：python ui_params/req_cli.py --preset combo --out out/req.json",
+      "ok": true,
+      "detail": "README=True 05=True"
+    },
+    {
+      "group": "docs",
+      "name": "README 与 05 逐字一致：python ui_params/param_ui.py --port 8765",
+      "ok": true,
+      "detail": "README=True 05=True"
+    },
+    {
+      "group": "docs",
+      "name": "05 关键命令存在：python post_export/run_error_cases.py",
+      "ok": true,
+      "detail": "in_05=True"
+    },
+    {
+      "group": "docs",
+      "name": "05 关键命令存在：python post_export/post_export.py --res out/res.json --outdir out/post_export",
+      "ok": true,
+      "detail": "in_05=True"
+    },
+    {
+      "group": "quick",
+      "name": "solve.py 快速开始退出码 0 且静默",
+      "ok": true,
+      "detail": "rc=0 out='' err=''"
+    },
+    {
+      "group": "quick",
+      "name": "out/res.json 与 fixture 逐字段一致（忽略 elapsed_ms）",
+      "ok": true,
+      "detail": "ok=True cases=1 n=11"
+    },
+    {
+      "group": "quick",
+      "name": "post_export.py 快速开始退出码 0、6 文件齐全",
+      "ok": true,
+      "detail": "rc=0 files=['LC1.csv', 'LC1_M.svg', 'LC1_V.svg', 'LC1_sigma.svg', 'LC1_summary.txt', 'LC1_w.svg']"
+    },
+    {
+      "group": "quick",
+      "name": "LC1.csv 表头/行数（12 行=表头+11 数据）",
+      "ok": true,
+      "detail": "header=x,M,V,w,sigma rows=12"
+    },
+    {
+      "group": "quick",
+      "name": "4 张 SVG 合法（960×540 / 无脚本外链）",
+      "ok": true,
+      "detail": "checked 4"
+    },
+    {
+      "group": "quick",
+      "name": "summary 含 6 项极值",
+      "ok": true,
+      "detail": "len=567"
+    },
+    {
+      "group": "suites",
+      "name": "tests 套件 61/61",
+      "ok": true,
+      "detail": "rc=0 ran=61"
+    },
+    {
+      "group": "suites",
+      "name": "ui_params 套件 72/72",
+      "ok": true,
+      "detail": "rc=0 ran=72"
+    },
+    {
+      "group": "suites",
+      "name": "post_export 套件 42/42",
+      "ok": true,
+      "detail": "rc=0 ran=42"
+    },
+    {
+      "group": "chain",
+      "name": "req_cli --preset combo --out out/req.json",
+      "ok": true,
+      "detail": "rc=0 cases=4"
+    },
+    {
+      "group": "chain",
+      "name": "--check 校验通过",
+      "ok": true,
+      "detail": "rc=0 first=[OK] 校验通过：out\\req.json"
+    },
+    {
+      "group": "chain",
+      "name": "--case-map 输出 4 个显示名",
+      "ok": true,
+      "detail": "map={'LC1': '全跨均布', 'LC2': '跨中集中力', 'LC3': '非跨中集中力', 'LC4': '附加均布'}"
+    },
+    {
+      "group": "chain",
+      "name": "solve.py combo 4 工况成功",
+      "ok": true,
+      "detail": "rc=0 results=4"
+    },
+    {
+      "group": "chain",
+      "name": "post_export combo 生成 24 文件",
+      "ok": true,
+      "detail": "rc=0 files=24"
+    },
+    {
+      "group": "chain",
+      "name": "--case LC2 导出 6 文件且 CSV 与全量一致",
+      "ok": true,
+      "detail": "rc=0 files=6 same_csv=True"
+    },
+    {
+      "group": "chain",
+      "name": "combo LC2 CSV 表头/行数/逐格数值与 res.json 一致",
+      "ok": true,
+      "detail": "rows=101 n=101"
+    },
+    {
+      "group": "aux",
+      "name": "命令可运行：model_solver/solve.py --help",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "group": "aux",
+      "name": "命令可运行：post_export/post_export.py --help",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "group": "aux",
+      "name": "命令可运行：ui_params/req_cli.py --help",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "group": "aux",
+      "name": "命令可运行：ui_params/req_cli.py --list-presets",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "group": "aux",
+      "name": "req_cli --form-spec 输出合法 JSON（含 presets）",
+      "ok": true,
+      "detail": "rc=0 keys=['bridge_fields', 'bridge_types', 'case_fields', 'case_kinds', 'cli', 'contract']"
+    },
+    {
+      "group": "aux",
+      "name": "param_ui.py --port 8765 启动且 GET / → HTTP 200",
+      "ok": true,
+      "detail": "status=200 len=38506"
+    },
+    {
+      "group": "aux",
+      "name": "verify_convergence.py 复跑输出报告",
+      "ok": true,
+      "detail": "rc=0 keys=['beam', 'cases', 'contract_version', 'generated_by', 'probe_points', 'solver']"
+    },
+    {
+      "group": "aux",
+      "name": "run_error_cases.py 6/6 通过",
+      "ok": true,
+      "detail": "rc=0 tail=演示结果：全部通过"
+    },
+    {
+      "group": "errors",
+      "name": "E-01 not_exists_res.json",
+      "ok": true,
+      "detail": "rc=2 dir=False files=0 msg=[错误] 结果文件不存在：post_export\\testcases\\not_exists_res.json。请确认求解已完成，或检查结果文件路径是否正确。（E_FILE_NOT_FOUND）"
+    },
+    {
+      "group": "errors",
+      "name": "E-02 bad_json.json",
+      "ok": true,
+      "detail": "rc=2 dir=False files=0 msg=[错误] 结果文件 JSON 格式损坏，无法解析：post_export\\testcases\\bad_json.json（第 8 行第 1 列：Expecting value）。请重新运行求解，或检查文件是否写入完整。（E_INVALID_"
+    },
+    {
+      "group": "errors",
+      "name": "E-03a ok_false.json",
+      "ok": true,
+      "detail": "rc=2 dir=False files=0 msg=[错误] 结果文件标记求解失败（ok=false，错误码 E_INVALID_VALUE：工况 LC2 的跨中集中力位置 x=25.0 超出梁长范围 [0, 20.0]）。请根据错误提示修正输入后重新求解。（E_TOP_LEVEL_NOT_"
+    },
+    {
+      "group": "errors",
+      "name": "E-03b array_length_mismatch.json",
+      "ok": true,
+      "detail": "rc=2 dir=False files=0 msg=[警告] 工况 LC1 数组长度不一致（x=11，M=10，V=11，w=11，sigma=11），无法绘图或导出 CSV，已跳过。"
+    },
+    {
+      "group": "errors",
+      "name": "E-03c case_failed.json",
+      "ok": true,
+      "detail": "rc=2 dir=True files=6 msg=[警告] 工况 LC2 计算失败，已跳过（错误码 E_INVALID_LOAD_X：集中力位置 x=25.0 超出梁长范围 [0, 20.0]）。其余工况继续处理。"
+    },
+    {
+      "group": "errors",
+      "name": "E-04 missing_field.json",
+      "ok": true,
+      "detail": "rc=2 dir=False files=0 msg=[警告] 工况 LC1 缺少字段：sigma，无法绘图或导出 CSV，已跳过。"
+    }
+  ]
+}

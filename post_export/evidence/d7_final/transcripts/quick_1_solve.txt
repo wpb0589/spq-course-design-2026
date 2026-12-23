@@ -1,0 +1,3 @@
+$ python model_solver/solve.py --in fixtures/req_simple_uniform.json --out out/res.json
+[exit code] 0
+----- stdout -----

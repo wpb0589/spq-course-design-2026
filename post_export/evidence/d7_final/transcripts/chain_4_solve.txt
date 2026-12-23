@@ -1,0 +1,3 @@
+$ python model_solver/solve.py --in out/req.json --out out/d7_final/chain/res.json
+[exit code] 0
+----- stdout -----

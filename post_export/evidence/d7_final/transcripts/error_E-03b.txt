@@ -1,0 +1,6 @@
+$ python post_export/post_export.py --res post_export/testcases/array_length_mismatch.json --outdir out/d7_final/errors/E-03b
+[exit code] 2
+----- stdout -----
+----- stderr -----
+[警告] 工况 LC1 数组长度不一致（x=11，M=10，V=11，w=11，sigma=11），无法绘图或导出 CSV，已跳过。
+[警告] 结果文件中没有可用的工况数据，未生成图表与 CSV。

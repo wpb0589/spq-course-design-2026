@@ -1,0 +1,15 @@
+$ python post_export/post_export.py --help
+[exit code] 0
+----- stdout -----
+usage: post_export.py [-h] --res RES [--outdir OUTDIR] [--case CASE]
+                      [--no-plot] [--no-csv]
+
+梁桥结果后处理：读取 res.json，标注极值，导出 CSV 并绘制 M/V/w/sigma 曲线（SVG）。
+
+options:
+  -h, --help       show this help message and exit
+  --res RES        结果文件路径（res.json）
+  --outdir OUTDIR  输出目录（默认 out/post_export）
+  --case CASE      只导出指定 case_id 的工况（默认导出全部）
+  --no-plot        不生成 SVG 图表
+  --no-csv         不生成 CSV
