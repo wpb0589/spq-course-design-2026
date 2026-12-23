@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "name": "简支梁 20m（b=0.3m, h=0.8m）",
+  "model": {
+    "type": "simply_supported",
+    "L": 20.0,
+    "b": 0.3,
+    "h": 0.8,
+    "E": 30000000000.0,
+    "nu": 0.2
+  },
+  "meta": {
+    "author": "SPQ-2026-G08",
+    "note": "梁桥几何模型文件样例：简支梁，x=0 铰支、x=L 滚支；用于 FastCAE 原生界面“导入模型”与 3D 梁体显示"
+  }
+}

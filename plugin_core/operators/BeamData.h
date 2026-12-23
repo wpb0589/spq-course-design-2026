@@ -46,6 +46,13 @@ public:
     int lastPostRc = -1;             ///< 最近一次完整流程 post_export 退出码（未执行为 -1）
     bool switchToResultTab = false;  ///< 完整流程成功后界面是否切到“结果展示”页
 
+    // ---- 模型管理（几何模型文件导入） ----
+    QString pendingImportPath;       ///< 操作器待导入的模型文件路径（-modelsmoke / 程序化调用；为空时弹出文件对话框）
+    QString modelFilePath;           ///< 最近一次成功导入的模型文件路径（相对 workDir 或绝对路径）
+    QString modelName;               ///< 最近一次成功导入的模型名称
+    bool lastImportOk = false;       ///< 最近一次导入是否成功
+    bool lastViewOk = false;         ///< 最近一次可视化适配器（BeamViewAdaptor）是否成功绘制
+
     // ---- 状态栏 ----
     QString statusText;
     bool statusError = false;

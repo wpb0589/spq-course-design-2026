@@ -15,6 +15,7 @@
 
 #include <QApplication>
 #include <QDir>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -81,6 +82,8 @@ bool OperModel::OperBeamRun::execProfession()
         return applyPreset(beam, 0);
     if (action == QLatin1String("actionBeamPresetCantilever"))
         return applyPreset(beam, 1);
+    if (action == QLatin1String("actionBeamImportModel"))
+        return importModel(beam);
 
     // Operator 可以直接访问 UI：让业务面板把当前表单与路径同步到数据对象 BeamData
     if (FITKAPP->getGlobalData() != nullptr)
@@ -149,6 +152,85 @@ bool OperModel::OperBeamRun::applyPreset(BeamData *beam, int index)
         emit beam->formUpdated();
         appendLog(beam, QStringLiteral("已载入示例：简支梁全跨均布 q=10 kN/m（V-001）"));
     }
+    return true;
+}
+
+bool OperModel::OperBeamRun::importModel(BeamData *beam)
+{
+    if (beam == nullptr)
+        return false;
+
+    QWidget *mw = (FITKAPP != nullptr && FITKAPP->getGlobalData() != nullptr) ? FITKAPP->getGlobalData()->getMainWindow() : nullptr;
+    QString filePath = beam->pendingImportPath.trimmed();
+    beam->pendingImportPath.clear();
+
+    if (filePath.isEmpty())
+    {
+        if (beam->silentMode || mw == nullptr)
+        {
+            appendLog(beam, QStringLiteral("导入模型失败：未指定模型文件路径"));
+            beam->lastImportOk = false;
+            setStatus(beam, QStringLiteral("导入模型失败：未指定模型文件"), true);
+            emit beam->dataChanged();
+            return false;
+        }
+        const QString modelDir = QDir(beam->workDir).absoluteFilePath(QStringLiteral("fixtures/models"));
+        const QString startDir = QDir(modelDir).exists() ? modelDir : beam->workDir;
+        filePath = QFileDialog::getOpenFileName(mw,
+                                                QStringLiteral("导入梁桥模型文件（几何/材料参数或 req.json）"),
+                                                startDir,
+                                                QStringLiteral("梁桥模型文件 (*.json);;所有文件 (*)"));
+        if (filePath.isEmpty())
+        {
+            appendLog(beam, QStringLiteral("已取消导入模型"));
+            return false;
+        }
+    }
+
+    const QString absPath = QDir::isAbsolutePath(filePath)
+        ? QDir::cleanPath(filePath)
+        : QDir(beam->workDir).absoluteFilePath(filePath);
+
+    BeamFormData parsed;
+    QString modelName;
+    QString err;
+    if (!BeamReqBuilder::loadModelFile(absPath, beam->form, &parsed, &modelName, &err))
+    {
+        beam->lastImportOk = false;
+        appendLog(beam, QStringLiteral("导入模型失败：%1（%2）").arg(err, QDir::toNativeSeparators(absPath)));
+        setStatus(beam, QStringLiteral("导入模型失败：%1").arg(err.left(120)), true);
+        emit beam->dataChanged();
+        if (!beam->silentMode && mw != nullptr)
+            QMessageBox::warning(mw, QStringLiteral("导入模型失败"), err);
+        return false;
+    }
+
+    beam->form = parsed;
+    beam->modelFilePath = filePath;
+    beam->modelName = modelName;
+    beam->lastImportOk = true;
+    // 模型变化后旧计算结果不再对应当前几何：清空结果，3D 视图只显示新模型梁体
+    beam->res = QJsonObject();
+    beam->lastResRelPath.clear();
+    beam->lastRunOk = false;
+    emit beam->formUpdated();
+
+    const QString typeText = (parsed.bridgeType == QStringLiteral("cantilever"))
+        ? QStringLiteral("悬臂梁") : QStringLiteral("简支梁");
+    appendLog(beam, QStringLiteral("已导入模型：%1（%2，L=%3 m，b=%4 m，h=%5 m，E=%6 Pa，nu=%7），来源：%8")
+                        .arg(modelName, typeText, parsed.L, parsed.b, parsed.h, parsed.E, parsed.nu,
+                             QDir::toNativeSeparators(absPath)));
+
+    // 可视化适配器：把导入的几何模型绘制到 FastCAE 原生 3D 视图（梁体）
+    beam->lastViewOk = false;
+    applyViewAdaptor(beam);
+    if (beam->lastViewOk)
+        appendLog(beam, QStringLiteral("模型已在 FastCAE 原生 3D 视图显示（梁体）"));
+    else
+        appendLog(beam, QStringLiteral("提示：当前无可用 3D 视图，模型仅回填参数"));
+
+    setStatus(beam, QStringLiteral("已导入模型：%1（%2，L=%3 m），3D 梁体已显示").arg(modelName, typeText, parsed.L), false);
+    emit beam->dataChanged();
     return true;
 }
 

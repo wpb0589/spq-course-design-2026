@@ -1,0 +1,43 @@
+{
+    "generated_at": "2026-12-23T15:13:26",
+    "mode": "modelsmoke",
+    "ok": true,
+    "runs": [
+        {
+            "E": "30000000000",
+            "L": "20",
+            "b": "0.35",
+            "bridge_type": "cantilever",
+            "case_kept": "LC1",
+            "fields_ok": true,
+            "file": "fixtures/models/cantilever_beam.model.json",
+            "h": "0.6",
+            "import_ok": true,
+            "model_name": "悬臂梁 20m（b=0.35m, h=0.6m）",
+            "nu": "0.2",
+            "ok": true,
+            "screenshot": "C:/Users/wpb/SPQ-course-design-2026/out/model_smoke_b2/gui_model_import.png",
+            "step": "model_file",
+            "view_ok": true
+        },
+        {
+            "case_id": "LC2",
+            "fields_ok": true,
+            "file": "fixtures/req_simple_midpoint.json",
+            "import_ok": true,
+            "model_name": "req_simple_midpoint",
+            "ok": true,
+            "screenshot": "C:/Users/wpb/SPQ-course-design-2026/out/model_smoke_b2/gui_model_import_req.png",
+            "step": "req_json",
+            "view_ok": true
+        },
+        {
+            "file": "out/model_smoke_b2/bad_model.json",
+            "form_unchanged": true,
+            "hint_shown": true,
+            "import_ok": false,
+            "ok": true,
+            "step": "invalid_model"
+        }
+    ]
+}

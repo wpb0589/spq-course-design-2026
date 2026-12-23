@@ -274,3 +274,39 @@ plugin_core\run_AppBeamBridge.bat
 - `-uismoke out/ui_smoke_b2 -workdir <仓库>`：退出码 0，`ok=true`，4/4 用例通过（`simply_uniform` / `cantilever_tip`：`post_rc=0`、`files_ok=true`、`preset_match_spec=true`；`post_fail`：`post_rc=3`、状态栏“求解成功但后处理失败（退出码 3），详见日志”、`hint_shown=true`；`invalid_input`：`expect_reject=true`、未写 `req.json`、`hint_shown=true`）。截图见 `plugin_core/evidence/fullnative/`：右侧原生 3D 视图出现灰蓝梁体 + 红色挠曲线，曲线页仍由 `FITKPlotWindow` 组件绘制，状态栏“运行成功（退出码 0，耗时 … ms）”。
 - `-nogui -in fixtures/req_simple_uniform.json -out out/res_b2.json`：退出码 0，输出与 `fixtures/res_simple_uniform.json` 完全一致（`identical: True`）。
 - 预设按钮 / Ribbon 按钮 / 面板按钮均经 `OperBeamRun` 操作器执行（`preset_match_spec=true` 说明预设经 `BeamData` → `formUpdated` → 面板表单 → `syncFormToData` 后生成的 `req.json` 与 `presets[key].raw` 一致）。
+
+## 10. 模型管理补齐：几何模型文件导入与显示（2026-12-23 合规整改，任务书 4.2）
+
+**背景**：任务书 4.2 要求“模型管理：实现工程几何模型或网格文件的导入与显示”。B2 之前模型仅由参数表单构造，缺少“文件导入”入口；本次补齐几何模型文件导入链路，不改变求解/后处理与测试计数（175/175）。
+
+### 10.1 改动
+
+| 文件 | 改动 |
+|---|---|
+| `operators/BeamReqBuilder.{h,cpp}` | 新增 `fromModelJson()` / `loadModelFile()`：解析两类文件——① 梁桥几何模型文件 `*.model.json`（`model{name?,type,L,b,h,E,nu}`，也接受顶层 `bridge`/`geometry` 对象）；② `req.json`（`bridge` + `cases` + `solver` 全量回填）。校验桥型（仅 `simply_supported` / `cantilever`）、`L/b/h/E>0`、`0≤nu<0.5`、工况字段与 `x∈[0,L]`、`method`/`n_points` 范围；失败返回中文原因 |
+| `operators/OperBeamRun.{h,cpp}` | 新增 `actionBeamImportModel`（`Register2FITKOperatorRepo`）与 `importModel()`：GUI 下弹 `QFileDialog` 选择 `*.json`（默认定位 `fixtures/models/`），也可由 `BeamData::pendingImportPath` 程序化指定；成功后写 `BeamData::form / modelFilePath / modelName`、发 `formUpdated`、清空旧 `res` 并经 `BeamViewAdaptor` 在原生 3D 视图绘制梁体（`lastViewOk`）；失败给中文原因且不覆盖当前表单 |
+| `operators/BeamData.h` | 新增 `pendingImportPath`、`modelFilePath`、`modelName`、`lastImportOk`、`lastViewOk` |
+| `operators/BeamViewAdaptor.cpp` | `adapt()` 记录 `beam->lastViewOk`（供冒烟断言 3D 显示） |
+| `app/BeamNativeMainWindow.cpp` | Ribbon“梁桥分析 → 梁桥流程”新增动作 **导入模型**（`actionBeamImportModel`） |
+| `app/BeamBridgeMainWindow.{h,cpp}` | 面板工况按钮区新增 **导入模型…** 按钮；新增 `importModel(filePath="")` 与 `-modelsmoke` 冒烟 `runModelImportSmoke()`；`triggerOperator` 改用栈上 `QAction` 并在调用后 `setEmitter(nullptr)`（消除每次点击泄漏一个 QAction） |
+| `app/main.cpp` | 帮助文本与参数解析新增 `-modelsmoke <dir>` |
+| `fixtures/models/*.model.json` | 新增 `simply_supported_beam.model.json`、`cantilever_beam.model.json` 两个几何模型样例 |
+
+### 10.2 模型文件格式
+
+```json
+{
+  "schema_version": "1.0",
+  "name": "悬臂梁 20m（b=0.35m, h=0.6m）",
+  "model": { "type": "cantilever", "L": 20.0, "b": 0.35, "h": 0.6, "E": 30000000000.0, "nu": 0.2 }
+}
+```
+
+也可直接导入 `req.json`（`bridge` 即模型对象，`cases`/`solver` 一并回填）；文件不含 `cases` 时保留当前工况，不含 `solver` 时保留当前求解选项。
+
+### 10.3 验证记录（2026-12-23，构建机）
+
+- `AppBeamBridge.exe -workdir <repo> -modelsmoke out/model_smoke_b2`：退出码 0，`ok=true`，3 步通过——`model_file`（悬臂梁模型：`bridge_type=cantilever`、`L=20`、`b=0.35`、`h=0.6`、`E=30000000000`、`nu=0.2`，保留工况 `LC1`，`view_ok=true`）、`req_json`（`req_simple_midpoint.json`：工况 `LC2` + `n_points=11` 全量回填，`view_ok=true`）、`invalid_model`（`type=continuous` 被拒绝，日志含“不支持的桥型”，表单不变）。截图 `gui_model_import.png` 显示右侧原生 3D 视图的梁体与 Ribbon“导入模型”动作。
+- 回归：`-uismoke out/ui_smoke_check` 仍 4/4 `ok=true`；`-nogui` 输出与 `fixtures/res_simple_uniform.json` 完全一致。
+- 证据：`plugin_core/evidence/model_import/`（`README.md`、`model_import_smoke_report.json`、`gui_model_import.png`、`gui_model_import_req.png`）。
+

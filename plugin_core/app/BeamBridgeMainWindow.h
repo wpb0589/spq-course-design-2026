@@ -47,6 +47,17 @@ public:
      */
     bool runCurrentForm(bool buildOnly);
 
+    /**
+     * @brief 导入梁桥几何模型文件（*.model.json / req.json），经操作器回填参数并在 3D 视图显示梁体
+     * @param filePath 模型文件路径（相对 workDir 或绝对路径）；为空时由操作器弹出文件对话框
+     */
+    bool importModel(const QString &filePath = QString());
+
+    /**
+     * @brief 模型导入冒烟回归（-modelsmoke）：导入模型文件与 req.json，校验表单回填、3D 显示并保存截图/报告
+     */
+    bool runModelImportSmoke(const QString &outDir);
+
     QJsonObject lastReq() const { return _lastReq; }
     QJsonObject lastRes() const { return _lastRes; }
     QString lastSummary() const { return _lastSummary; }
@@ -69,6 +80,7 @@ private slots:
     void onRunClicked();
     void onPresetSimplyUniform();
     void onPresetCantileverTip();
+    void onImportModel();
     void onBrowseReq();
     void onBrowseRes();
     void onBrowseOutDir();

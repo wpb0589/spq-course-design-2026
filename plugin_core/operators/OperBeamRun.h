@@ -16,6 +16,7 @@ namespace OperModel
      *   actionBeamRun            运行主流程（校验 → solve.py 驱动 → 后处理 → 写入 BeamData → 可视化适配器）
      *   actionBeamPresetSimply   载入简支梁全跨均布示例（ui_params/presets.py）
      *   actionBeamPresetCantilever 载入悬臂梁自由端集中力示例
+     *   actionBeamImportModel    导入梁桥几何模型文件（*.model.json / req.json），回填参数并在原生 3D 视图显示梁体
      *
      * 业务逻辑全部在本操作器内完成：读取 BeamData.form / 路径，调用 BeamReqBuilder、BeamRunController
      * （内部经 FITKProgramTaskManager 创建 BeamSolverDriver）、BeamJsonIOAdaptor、BeamViewAdaptor，
@@ -33,6 +34,7 @@ namespace OperModel
     private:
         bool runFlow(BeamData *beam, bool buildOnly);
         bool applyPreset(BeamData *beam, int index);
+        bool importModel(BeamData *beam);
         int runPostExport(BeamData *beam, const QString &resPath, const QString &outDir,
                           QString *stdoutText, QString *stderrText);
         void applyViewAdaptor(BeamData *beam);
@@ -45,6 +47,7 @@ namespace OperModel
     Register2FITKOperatorRepo(actionBeamRun, OperBeamRun);
     Register2FITKOperatorRepo(actionBeamPresetSimply, OperBeamRun);
     Register2FITKOperatorRepo(actionBeamPresetCantilever, OperBeamRun);
+    Register2FITKOperatorRepo(actionBeamImportModel, OperBeamRun);
 }
 
 #endif // !__OPER_BEAM_RUN_H__

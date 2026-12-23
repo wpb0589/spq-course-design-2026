@@ -73,6 +73,24 @@ public:
     static QJsonObject toRawJson(const BeamFormData &data);
 
     /**
+     * @brief 从梁桥几何模型文件内容解析表单（模型管理：几何模型文件导入）
+     *
+     * 支持两种 JSON：
+     *  1) 梁桥几何模型文件：{ "model": { "name"?, "type", "L", "b", "h", "E", "nu"? } }（或 "bridge" / "geometry" 对象）
+     *  2) req.json（含 bridge + cases + solver）：同时回填工况与求解选项
+     * 文件未包含 cases/solver 时保留 fallback 中的对应内容（仅替换几何/材料参数）。
+     * @param modelName 可选输出：模型名称（model.name / name / 文件名）
+     */
+    static bool fromModelJson(const QJsonObject &obj, const BeamFormData &fallback, BeamFormData *out,
+                              QString *modelName = nullptr, QString *error = nullptr);
+
+    /**
+     * @brief 读取并解析模型文件（*.model.json 或 req.json）
+     */
+    static bool loadModelFile(const QString &filePath, const BeamFormData &fallback, BeamFormData *out,
+                              QString *modelName = nullptr, QString *error = nullptr);
+
+    /**
      * @brief 写出原始表单 JSON 并调用 req_cli.py 校验生成 req.json
      * @param rawPath 原始表单 JSON（相对路径按 workDir 解析）
      * @param reqPath 输出 req.json（相对路径按 workDir 解析；校验失败时不覆盖旧文件）
