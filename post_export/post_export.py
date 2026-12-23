@@ -74,6 +74,16 @@ def _write_summary(
             bridge_desc, bridge_type or "—", _num(length), _num(b_val), _num(h_val)
         ),
         "采样点数：{}".format(case.n_points),
+    ]
+    if case.is_combined:
+        lines.append("类型：荷载组合（线性叠加 {}；弹性小变形按叠加原理求解）".format(
+            case.combined_terms_text or "—"
+        ))
+    if case.plot_points:
+        lines.append("绘图关键点：{} 个（集中力突变两侧与采样网格外极值点已补入曲线，CSV 仍为原采样点）".format(
+            len(case.plot_points)
+        ))
+    lines += [
         "",
         "极值（按 docs/data_contract.md v1.0，位置单位 m）：",
         "  M_max     = {} N·m   @ x = {:.2f} m".format(fmt_sci(case.M_max), case.M_max_x),
@@ -81,8 +91,10 @@ def _write_summary(
         "  V_max     = {} N     {}".format(fmt_sci(case.V_max), _v_position_desc("max")),
         "  V_min     = {} N     {}".format(fmt_sci(case.V_min), _v_position_desc("min")),
         "  w_max     = {} m     @ x = {:.2f} m".format(fmt_sci(case.w_max), case.w_max_x),
-        "  sigma_max = {} Pa    @ x = {:.2f} m（采样点）".format(
-            fmt_sci(case.sigma_max), case.sigma_max_x
+        "  sigma_max = {} Pa    @ x = {:.2f} m{}".format(
+            fmt_sci(case.sigma_max),
+            case.sigma_max_x,
+            "" if "sigma_max_x" in case.extrema_from_res else "（采样点）",
         ),
         "",
         "导出文件：",

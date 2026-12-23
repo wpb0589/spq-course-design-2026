@@ -2082,5 +2082,125 @@ class TestStrictSolverDiffMatrix(unittest.TestCase):
         return raw
 
 
+class TestCombinationValidation(unittest.TestCase):
+    """可选荷载组合 combinations（多工况线性叠加）的表单表达式 / req.json 规范化校验。"""
+
+    @staticmethod
+    def _raw():
+        raw = base_raw()
+        raw["cases"].append({"id": "LC2", "name": "偏置集中力", "kind": "point", "P": 100000.0, "x": 7.0})
+        return raw
+
+    def test_expr_parsed_to_terms_and_strict_roundtrip(self):
+        raw = self._raw()
+        raw["combinations"] = [{"id": "COMB1", "name": "基本组合", "expr": "LC1*1.0 + LC2*0.5"}]
+        self.assertEqual(validate_form(raw), [])
+        req = build_request(raw)
+        self.assertEqual(req["combinations"], [{
+            "id": "COMB1", "name": "基本组合",
+            "terms": [{"case": "LC1", "factor": 1.0}, {"case": "LC2", "factor": 0.5}],
+        }])
+        self.assertEqual(validate(req), [])
+        self.assertEqual(build_request(req, strict=True), req)
+        self.assertIn("荷载组合 1 个", validator.summarize_request(req))
+        cmap = integration.case_map(req)
+        self.assertEqual(cmap["COMB1"], "基本组合")
+        self.assertEqual(cmap["LC2"], "偏置集中力")
+
+    def test_terms_form_and_strict_factor_rules(self):
+        raw = self._raw()
+        raw["combinations"] = [{"id": "COMB1", "terms": [
+            {"case": "LC1", "factor": "1.5"}, {"case": "LC2"}]}]
+        req = build_request(raw)
+        self.assertEqual(req["combinations"][0]["terms"], [
+            {"case": "LC1", "factor": 1.5}, {"case": "LC2", "factor": 1.0}])
+        # 严格口径（--check）：req.json 的 factor 必须是 JSON 数值，不接受数字字符串
+        bad = json.loads(json.dumps(req))
+        bad["combinations"][0]["terms"][0]["factor"] = "1.5"
+        self.assertEqual([(i.field, i.code) for i in validate(bad)],
+                         [("combinations[0].terms[0].factor", E_INVALID_VALUE)])
+
+    def test_absent_or_empty_combinations_keeps_req_shape(self):
+        raw = self._raw()
+        self.assertNotIn("combinations", build_request(raw))
+        raw["combinations"] = []
+        self.assertEqual(validate_form(raw), [])
+        self.assertNotIn("combinations", build_request(raw))
+
+    def test_invalid_combinations(self):
+        rows = [
+            ("not_list", "COMB1", False, [("combinations", E_INVALID_VALUE)]),
+            ("item_not_obj", ["COMB1"], False, [("combinations[0]", E_INVALID_VALUE)]),
+            ("missing_id", [{"terms": [{"case": "LC1"}]}], False, [("combinations[0].id", E_MISSING_FIELD)]),
+            ("bad_id", [{"id": "COMB 1", "terms": [{"case": "LC1"}]}], False, [("combinations[0].id", E_INVALID_VALUE)]),
+            ("id_case_dup", [{"id": "LC1", "terms": [{"case": "LC1"}]}], False, [("combinations[0].id", E_INVALID_VALUE)]),
+            ("id_combo_dup", [{"id": "COMB1", "terms": [{"case": "LC1"}]},
+                              {"id": "COMB1", "terms": [{"case": "LC2"}]}], False,
+             [("combinations[1].id", E_INVALID_VALUE)]),
+            ("missing_case_ref", [{"id": "COMB1", "terms": [{"case": "LC9"}]}], False,
+             [("combinations[0].terms[0].case", E_INVALID_VALUE)]),
+            ("empty_terms", [{"id": "COMB1", "terms": []}], False, [("combinations[0].terms", E_MISSING_FIELD)]),
+            ("no_terms_no_expr", [{"id": "COMB1"}], False, [("combinations[0].terms", E_MISSING_FIELD)]),
+            ("bad_name", [{"id": "COMB1", "name": 1, "expr": "LC1"}], False,
+             [("combinations[0].name", E_INVALID_VALUE)]),
+            ("bad_factor", [{"id": "COMB1", "terms": [{"case": "LC1", "factor": "abc"}]}], False,
+             [("combinations[0].terms[0].factor", E_INVALID_VALUE)]),
+            ("empty_expr", [{"id": "COMB1", "expr": "  "}], False, [("combinations[0].expr", E_MISSING_FIELD)]),
+            ("bad_expr_tokens", [{"id": "COMB1", "expr": "LC1*1.0*2"}], False,
+             [("combinations[0].expr", E_INVALID_VALUE)]),
+            ("expr_missing_case", [{"id": "COMB1", "expr": "LC1 + LC9"}], False,
+             [("combinations[0].expr", E_INVALID_VALUE)]),
+            ("expr_bad_factor", [{"id": "COMB1", "expr": "LC1*abc"}], False,
+             [("combinations[0].expr", E_INVALID_VALUE)]),
+            ("strict_rejects_expr_only", [{"id": "COMB1", "expr": "LC1"}], True,
+             [("combinations[0].terms", E_MISSING_FIELD)]),
+        ]
+        for label, combos, strict, expected in rows:
+            with self.subTest(label=label):
+                raw = self._raw()
+                raw["combinations"] = combos
+                got = validate(raw) if strict else validate_form(raw)
+                self.assertEqual([(i.field, i.code) for i in got], expected,
+                                 msg="\n".join(str(i) for i in got))
+                if expected:
+                    with self.assertRaises(ValidationError):
+                        build_request(raw, strict=strict)
+
+    def test_expr_accepts_default_factor_and_various_separators(self):
+        for expr, expected in (
+            ("LC1 + LC2", [{"case": "LC1", "factor": 1.0}, {"case": "LC2", "factor": 1.0}]),
+            ("LC1*2, LC2×0.5", [{"case": "LC1", "factor": 2.0}, {"case": "LC2", "factor": 0.5}]),
+            ("LC2*0.8；LC1*1.2", [{"case": "LC2", "factor": 0.8}, {"case": "LC1", "factor": 1.2}]),
+        ):
+            with self.subTest(expr=expr):
+                raw = self._raw()
+                raw["combinations"] = [{"id": "COMB1", "expr": expr}]
+                req = build_request(raw)
+                self.assertEqual(req["combinations"][0]["terms"], expected)
+
+    def test_cli_spec_with_combinations_and_case_map(self):
+        raw = self._raw()
+        raw["combinations"] = [{"id": "COMB1", "name": "基本组合", "expr": "LC1 + LC2*2"}]
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            raw_p = d / "form.json"
+            req_p = d / "req.json"
+            raw_p.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+            res = run_cmd(["ui_params/req_cli.py", "--spec", str(raw_p), "--out", str(req_p)])
+            self.assertEqual(res.returncode, 0, res.stderr)
+            req = json.loads(req_p.read_text(encoding="utf-8"))
+            self.assertEqual(req["combinations"], [{
+                "id": "COMB1", "name": "基本组合",
+                "terms": [{"case": "LC1", "factor": 1.0}, {"case": "LC2", "factor": 2.0}],
+            }])
+            chk = run_cmd(["ui_params/req_cli.py", "--check", str(req_p)])
+            self.assertEqual(chk.returncode, 0, chk.stderr)
+            cm = run_cmd(["ui_params/req_cli.py", "--case-map", str(req_p)])
+            self.assertEqual(cm.returncode, 0, cm.stderr)
+            data = json.loads(cm.stdout)
+            self.assertEqual(data["case_map"]["COMB1"], "基本组合")
+            self.assertEqual(data["cases"][-1]["kind"], "combination")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

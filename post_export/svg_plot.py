@@ -124,7 +124,13 @@ def _text_width(text: str, font_size: float) -> float:
 
 
 def _bridge_subtitle(case: CaseData, bridge: Optional[Dict[str, Any]]) -> str:
-    parts = ["工况 {}".format(case.case_id)]
+    if case.is_combined:
+        parts = ["荷载组合 {}".format(case.case_id)]
+        terms_text = case.combined_terms_text
+        if terms_text:
+            parts.append("叠加 {}".format(terms_text))
+    else:
+        parts = ["工况 {}".format(case.case_id)]
     if bridge:
         bridge_type = bridge.get("type")
         if bridge_type:
@@ -134,6 +140,8 @@ def _bridge_subtitle(case: CaseData, bridge: Optional[Dict[str, Any]]) -> str:
             if isinstance(value, (int, float)) and not isinstance(value, bool):
                 parts.append("{} = {:.{d}f} m".format(label, float(value), d=digits))
     parts.append("采样点 {}".format(case.n_points))
+    if case.plot_points:
+        parts.append("绘图关键点 +{}".format(len(case.plot_points)))
     return " · ".join(parts)
 
 
@@ -230,8 +238,10 @@ def _render_svg(case: CaseData, field: str, bridge: Optional[Dict[str, Any]]) ->
     color = config["color"]
     fill = config["fill"]
     unit = config["unit"]
-    xs = case.x
-    ys = _series_for(case, field)
+    # 原等距采样点 + meta.plot_points 关键点（集中力突变两侧 / 采样网格外的极值点），
+    # 使弯矩图在集中力处呈真实尖角、剪力图呈陡跳、极值标记落在折线上；
+    # 无 plot_points 时与旧行为完全一致（既有 fixtures / 证据不变）。
+    xs, ys = case.curve_points(field)
     annotations = _annotations_for(case, field, unit)
 
     x_min, x_max = min(xs), max(xs)
