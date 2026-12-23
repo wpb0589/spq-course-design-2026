@@ -1,0 +1,62 @@
+{
+  "generated_at": "2026-12-23 00:04:02",
+  "args": {
+    "cases": null,
+    "repeat": 3,
+    "out": "out/batch_stats.json",
+    "no_out": false
+  },
+  "summary": {
+    "total_batches": 4,
+    "passed_batches": 4,
+    "failed_batches": 0,
+    "pass_rate": 1.0,
+    "total_cases": 14,
+    "avg_ms": 187.438,
+    "min_ms": 182.038,
+    "max_ms": 197.17,
+    "repeat": 3
+  },
+  "details": [
+    {
+      "batch": "builtin/n_points=11",
+      "n_cases": 4,
+      "n_points": 11,
+      "avg_ms": 182.038,
+      "returncode": 0,
+      "ok": true,
+      "n_results": 4,
+      "error_code": null
+    },
+    {
+      "batch": "builtin/n_points=101",
+      "n_cases": 4,
+      "n_points": 101,
+      "avg_ms": 188.492,
+      "returncode": 0,
+      "ok": true,
+      "n_results": 4,
+      "error_code": null
+    },
+    {
+      "batch": "builtin/n_points=501",
+      "n_cases": 4,
+      "n_points": 501,
+      "avg_ms": 197.17,
+      "returncode": 0,
+      "ok": true,
+      "n_results": 4,
+      "error_code": null
+    },
+    {
+      "batch": "builtin/cantilever",
+      "n_cases": 2,
+      "n_points": 101,
+      "avg_ms": 182.052,
+      "returncode": 0,
+      "ok": true,
+      "n_results": 2,
+      "error_code": null
+    }
+  ]
+}

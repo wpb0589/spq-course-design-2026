@@ -23,6 +23,8 @@
 | `evidence/d6_reproduce.md` | D6 / V2.0 可复现命令清单（环境与同步、三套件、V2.0 报告、批量统计、理论算例、BUG/O 项复验、数据→报告章节映射） |
 | `evidence/d6_bug023_verify.txt` | D6 首日 BUG-023 与 O-01 独立复验原始输出（`main @ d754b63`，2026-12-22 17:11：复现链、`extrema` 位置字段、摘要/SVG 标注、`LC3.csv` sha256、O-01 中文提示、TC-061） |
 | `evidence/d6_v2_verify.txt` | D6 V2.0 取数与缺陷/观察项复验原始输出（`v2.0` @ `8311882`，2026-12-22 17:46：三套件 61/72/42、V2.0 报告关键内容、批量统计、收敛阶、BUG-003/004/023/024 与 O-01/O-MS-02/O-MS-03 复验） |
+| `evidence/d6_v2_batch_stats.json` | V2.0 批量统计归档（在 `v2.0` @ `8311882` 上用 `python tests/batch_runner.py --repeat 3 --out out/batch_stats.json` 复跑，2026-12-23 00:04:02；4/4 通过、14 工况，`avg_ms=187.438`、范围 182.038~197.170） |
+| `evidence/d7_final/` | **D7 最终证据归档（v0.7 定稿，2026-12-23）**：`README.md`（归档清单与可复现命令）、`v2.0_test_report.{md,json}`、`v1.0_report.json`、`v2.0_batch_stats.json`（均为原件只读副本）、`defect_ledger.md`（BUG-001~024 清单）、`ct_summary.md`（CT-001~020 + v8-CT 汇总与截图索引）、`ENV.txt`、`SHA256SUMS.txt`、`defense_notes.md`（答辩片段：测试设计/指标对比/缺陷根因） |
 | `cross_test_checklist.md` | 组间交叉测试清单（**v12**，D6 收尾）：5.1 主口径 CT-001~CT-020（Issue #78 §2，各成员本人执行，P 17 / F 1 / 阻塞 2，BUG-023 已关闭）；5.2 补充表 v8-CT-001~CT-027（杨喆脚本化留痕、各成员复核确认，不并列为主表）；模拟外组规则、角色表与 CT 编号段、对接口令、环境要求（含编码/`-X utf8`）、证据要求（3.1）、执行步骤（含 `mkdir out`）、BUG-xxx 登记表（BUG-001~BUG-024，全部关闭）、结论表与沟通记录表 |
 | `README.md` | 本文件：运行方法、测试设计说明、用例清单、缺陷记录 |
 
@@ -327,3 +329,12 @@ python tests/report_export.py
   - 理论算例：V-001~V-003 误差与 V1.0/D5 逐字段一致（analytic ≤6.40e-13、beam_fem ≤2.95e-11、`V_max` 4.55e-11、数组 1.90e-07、p=4.00）；`verify_driver_call.py` 12/12 PASS；`verify_convergence.py` 与 `verification_report.json` 一致。
   - 缺陷/观察项复验：BUG-003（非 ASCII id）→ rc=2 工况级 `E_INVALID_VALUE`、BUG-004（`meta=[1,2]`）→ rc=2 顶层 `E_INVALID_VALUE`，V2.0 不复现；BUG-023 位置标注一致、`LC3.csv` sha256 不变；BUG-024 五类极端输入均 rc=2、无 Traceback、不写 `req.json`；O-01 rc=3 中文 + `errno=2`；O-MS-02/O-MS-03 文档句对齐。原始输出 `tests/evidence/d6_v2_verify.txt`。
   - 报告回填：`docs/03` v0.6（§10 已回填 10.1~10.6）、`docs/04` v0.6（§8 六项指标已回填 8.1~8.4）；清单 `cross_test_checklist.md` **v12**。
+
+## 14. D7 定稿与最终证据归档（2026-12-23）
+
+- **同步与复核**：`main` 已同步至 `86f557a`（含 PR #100/#101/#102/#103/#104/#105，仅文档同步；代码基线仍为 `v2.0` @ `8311882`）。在 `main @ 86f557a` 重跑三套件：`tests` **61/61**、`ui_params` **72/72**、`post_export` **42/42** 均 OK（与 V2.0 报告一致）。
+- **03/04 定稿（v0.7）**：`docs/03_软件测试报告.md` 与 `docs/04_软件质量改进报告.md` 升 v0.7 定稿——补学号 202400202023、D7 定稿基线、测试环境（Windows 11 10.0.26200 x64 / 32 逻辑核 / Python 3.13.14 仅标准库）、§3.1 用例清单（三套件 175 条 + 理论算例 3 + CT 20/27 的类型分布与覆盖重点）、交叉测试清单版本 v12；全部数字与 `tests/evidence/`、`model_solver/verification_report.json`、Issue 台账（23 个 BUG Issue 全部 closed/completed）逐项核对一致。
+- **最终证据归档 `tests/evidence/d7_final/`**：V2.0 报告副本（`v2.0_test_report.{md,json}`，与 `test_report.*` sha256 一致）、V1.0 报告（`v1.0_report.json`）、批量统计副本（`v2.0_batch_stats.json`，与 `d6_v2_batch_stats.json` sha256 一致）、缺陷清单 `defect_ledger.md`、交叉测试汇总 `ct_summary.md`（含截图路径索引）、`ENV.txt`、`SHA256SUMS.txt`、可复现命令 `README.md`、答辩片段 `defense_notes.md`。
+- **答辩片段**：`tests/evidence/d7_final/defense_notes.md`（测试设计 / V1.0→V2.0 六项指标对比 / 缺陷根因分析 / 可能提问速答）。
+- **08 个人工作总结**：`202400202023_杨喆.pdf`（学号_姓名.pdf，仅提交组长打包，不入库）。
+- **数字冻结**：`tests` 61、`ui_params` 72、`post_export` 42 = **175/175（100.0%）**；缺陷 **24/24 关闭（100.0%，高/中 6/6）**；V-001~V-003 误差与 p=4.00 不变；批量耗时 160.630 ms / 归档复跑 187.438 ms（均 4/4 通过）；主口径 CT-001~020 P 17/F 1/阻塞 2、补充表 27/27 P、抽查 4/4。
