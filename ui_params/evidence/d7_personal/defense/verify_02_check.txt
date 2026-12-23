@@ -1,0 +1,10 @@
+# 2) --check 严格复核合法 req.json
+$ python ui_params/req_cli.py --check out\d7_personal\req_simple_uniform.json
+退出码: 0
+
+[stdout]
+[OK] 校验通过：out\d7_personal\req_simple_uniform.json
+     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 1 个；n_points=11；method=analytic
+
+[stderr]
+(空)

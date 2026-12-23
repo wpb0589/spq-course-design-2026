@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>08 个人工作总结 — 马法镇（202400202028）</title>
+<style>
+  @page { size: A4; margin: 13mm 13mm 13mm 13mm; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Microsoft YaHei", "DengXian", "SimSun", sans-serif;
+    font-size: 9.7pt; line-height: 1.56; color: #1c2430;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  a { color: #1a4f8b; text-decoration: none; }
+  .band {
+    background: #1f3a5f; color: #ffffff; padding: 14px 18px 13px 18px;
+    border-radius: 3px 3px 0 0;
+  }
+  .band .kicker { font-size: 8.6pt; letter-spacing: 1.5px; opacity: .88; }
+  .band h1 { margin: 3px 0 1px 0; font-size: 19pt; font-weight: 700; letter-spacing: 1px; }
+  .band .sub { font-size: 9.6pt; opacity: .95; }
+  .meta {
+    width: 100%; border-collapse: collapse; margin: 0 0 12px 0;
+    border: 1px solid #c9d4e2; border-top: none; background: #f4f7fb;
+  }
+  .meta td { padding: 5px 9px; border: 1px solid #d7e0eb; font-size: 9.2pt; vertical-align: top; }
+  .meta td.k { width: 13%; color: #4a5a6e; background: #eaf0f7; font-weight: 600; white-space: nowrap; }
+
+  h2 {
+    font-size: 12.5pt; margin: 15px 0 6px 0; padding: 3px 0 3px 9px;
+    border-left: 4px solid #1f3a5f; color: #1f3a5f; line-height: 1.3;
+    page-break-after: avoid; break-after: avoid;
+  }
+  h3 { font-size: 10.2pt; margin: 9px 0 4px 0; color: #24486f; page-break-after: avoid; break-after: avoid; }
+  p { margin: 4px 0 6px 0; text-align: justify; }
+  ul, ol { margin: 3px 0 6px 0; padding-left: 19px; }
+  li { margin: 2px 0; text-align: justify; }
+  code, .mono {
+    font-family: Consolas, "Courier New", "Microsoft YaHei", monospace;
+    font-size: 8.6pt; background: #f1f4f8; color: #17324f;
+    padding: 0 3px; border-radius: 2px;
+  }
+  table.t {
+    width: 100%; border-collapse: collapse; margin: 5px 0 8px 0;
+    font-size: 8.8pt; page-break-inside: auto;
+  }
+  table.t th {
+    background: #e8eef6; color: #1f3a5f; font-weight: 700;
+    border: 1px solid #c3cfdd; padding: 3.5px 6px; text-align: left; line-height: 1.38;
+  }
+  table.t td { border: 1px solid #d2dae5; padding: 3px 6px; vertical-align: top; line-height: 1.46; }
+  table.t tr { page-break-inside: avoid; break-inside: avoid; }
+  table.t thead { display: table-header-group; }
+  table.t tbody tr:first-child { page-break-before: avoid; }
+  table.t td.c, table.t th.c { text-align: center; }
+  .tag {
+    display: inline-block; padding: 0 5px; border-radius: 2px; font-size: 8pt;
+    font-weight: 600; line-height: 1.5; border: 1px solid transparent;
+  }
+  .ok { background: #e6f3ea; color: #1d6b3a; border-color: #b9dcc5; }
+  .warn { background: #fdf1e3; color: #8a4a10; border-color: #f0d0a8; }
+  .info { background: #e9f0f8; color: #1f3a5f; border-color: #bfd0e4; }
+  .note {
+    background: #f6f8fb; border: 1px solid #d6e0ec; border-left: 3px solid #3f6a9c;
+    padding: 6px 9px; margin: 6px 0 8px 0; font-size: 8.8pt;
+  }
+  .kv { font-size: 8.8pt; }
+  pre {
+    margin: 4px 0 7px 0; padding: 6px 9px; background: #f4f6f9;
+    border: 1px solid #d7dfe9; border-radius: 2px;
+    font-family: Consolas, "Courier New", monospace; font-size: 8.2pt;
+    line-height: 1.55; color: #17324f; white-space: pre-wrap; word-break: break-all;
+    page-break-inside: avoid; break-inside: avoid;
+  }
+  .two { display: flex; gap: 10px; }
+  .two > div { flex: 1; }
+  .small { font-size: 8.2pt; color: #55657a; }
+  .foot { margin-top: 14px; border-top: 1px solid #c9d4e2; padding-top: 5px; font-size: 8pt; color: #66758a; }
+  .pb { page-break-before: always; break-before: page; }
+  .avoid { page-break-inside: avoid; break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<div class="band">
+  <div class="kicker">工程软件过程与质量课程设计 · 第 08 组 · 交付物 08</div>
+  <h1>个人工作总结</h1>
+  <div class="sub">《梁桥受力分析软件开发与质量保障》—— 参数与工况界面（ui_params）、评审记录与边界值测试</div>
+</div>
+<table class="meta">
+  <tr>
+    <td class="k">姓　　名</td><td>马法镇</td>
+    <td class="k">学　　号</td><td>202400202028</td>
+    <td class="k">组　　号</td><td>第 08 组</td>
+  </tr>
+  <tr>
+    <td class="k">角色分工</td>
+    <td colspan="3">独立交付 <code>ui_params/</code>（参数与工况界面、输入校验与 <code>req.json</code> 输出）；质量职责：设计评审记录、边界值测试；主笔 <code>docs/02_软件评审报告.md</code></td>
+    <td class="k">日　　期</td><td>2026-12-23（D7）</td>
+  </tr>
+  <tr>
+    <td class="k">基线说明</td>
+    <td colspan="5">源码与测试基线 <code>v2.0</code>（annotated tag @ <code>8311882</code>）；文档核对基线 <code>main</code> @ <code>386e4bf</code>（2026-12-23，含 PR #107/#108/#109/#110/#111 合入）。本总结仅陈述本人实际参与并可在仓库/Issue/PR 中核对的工作；文中 PR 状态按 2026-12-23 核对时点记录（本总结自身 PR #114 在审时单独注明）。</td>
+  </tr>
+</table>
+
+<h2>1　分工与工作概览</h2>
+<p>本人在第 08 组负责<strong>参数与工况输入模块 <code>ui_params/</code></strong> 的设计、实现、测试与文档，并承担<strong>设计评审记录与边界值测试</strong>职责，主笔 <strong>02 软件评审报告</strong>（<code>docs/02_软件评审报告.md</code>）。课程设计按 D1~D7 推进，本人各阶段主要工作如下：</p>
+<table class="t">
+  <thead>
+  <tr><th style="width:9%">阶段</th><th style="width:47%">主要工作</th><th>可见产出 / 核对入口</th></tr>
+  </thead>
+  <tbody>  <tr><td class="c">D1~D2</td><td>实现 <code>validator.py</code> / <code>form_spec.py</code> / <code>presets.py</code> / <code>req_cli.py</code> / <code>param_ui.py</code> 与本地 Web 表单；整理字段与校验规则清单（U-01~U-28）；草案 02 报告模板；修复 <code>--check</code> 严格口径与 <code>solve.py</code> 不一致（PR #15）</td><td><code>ui_params/</code>；<code>FIELD_RULES.md</code>；<code>docs/02</code> v0.1~v0.5；PR #4/#13/#15/#16</td></tr>
+  <tr><td class="c">D3</td><td>提供主窗口集成接口（<code>--form-spec</code> 表单元数据/预设、<code>--report</code> 结构化报告、<code>--case-map</code> 工况显示名映射）；冻结 <code>--spec</code> v1.0 口径并与组长对齐；补 R-002/R-003 核验证据（4 正常 + 2 异常算例）；修复 BUG-002（PR #35）</td><td><code>integration.py</code>；<code>D3_INTEGRATION.md</code>；<code>FORM_ALIGNMENT.md</code>；<code>evidence/d3_r002_r003/</code>；PR #24/#35/#37/#38/#40</td></tr>
+  <tr><td class="c">D4</td><td>对 <code>post_export/</code> 做交叉互审（PR #14 Request changes、PR #36 Comment）；整改 D4-01~D4-06（<code>id</code> 全匹配、空白 <code>nu</code>/<code>method</code> 严格口径、<code>--report</code> 写失败退出码 3、常量单源、差异矩阵）；汇总代码评审②记录并推进 02 收尾（v0.13）；补救提交作者归属（<code>.mailmap</code> + 核对说明，PR #75）</td><td><code>STRICT_CHECK_DIFF.md</code>；<code>docs/02</code> v0.11~v0.13；PR #62/#75/#76</td></tr>
+  <tr><td class="c">D5</td><td>主窗口表单功能/边界/异常回归 59/59；模拟外组测试主窗口/<code>plugin_core</code>（CT-001~CT-005，组内模拟、非真实第三方），发现并登记 BUG-023（#86）；汇总 02 §5 整改与复验行（v0.14~v0.15）</td><td><code>evidence/d5_form_regression/</code>；<code>evidence/d5_ct_mainwindow/</code>；PR #83/#87</td></tr>
+  <tr><td class="c">D6</td><td>自检发现极端输入健壮性问题并登记 BUG-024（#94）；按“先补红灯回归、再修复”整改（PR #98，<code>ui_params</code> 66→72）；02 v0.16 定稿推进与 v0.17 最终计数同步（PR #99/#100）；确认电子签名（Issue #93）</td><td><code>ui_params/tests/</code>；<code>docs/02</code> v0.16~v0.18；PR #98/#99/#100</td></tr>
+  <tr><td class="c">D7</td><td>02 v0.19 定稿（D7 复核、签字确认状态、修订记录；PR #110 经组长 Approve 合入 <code>45875f8</code>）；配合组长核对 <code>docs/01</code> 参数/工况章节与实现一致（v0.10，PR #111 合入 <code>386e4bf</code>，承接 PR #108 的 v0.9 求解章节核对）；本总结与答辩片段/截图包（PR #114）</td><td><code>docs/02</code> v0.19；<code>docs/01</code> v0.10；<code>ui_params/evidence/d7_personal/</code></td></tr>
+  </tbody>
+</table>
+
+<h2>2　代码与工程交付（<code>ui_params/</code>）</h2>
+<p><code>ui_params/</code> 是五条线中“参数与工况输入”模块，独立运行不依赖求解器与主程序，对外只产出符合 <code>docs/data_contract.md</code> v1.0 的 <code>req.json</code>；校验规则只在 <code>validator.py</code> 维护，界面/命令行/主窗口均调用同一套规则，不重复实现。</p>
+<table class="t">
+  <thead>
+  <tr><th style="width:22%">文件</th><th>职责与最终状态</th></tr>
+  </thead>
+  <tbody>  <tr><td><code>form_spec.py</code></td><td>字段、枚举、默认值与边界（桥型 2 项可用 + 连续梁预留、<code>L</code> 20 / <code>b</code> 0.3 / <code>h</code> 0.8 / <code>E</code> 3e10 / <code>nu</code> 0.2 可省略、<code>n_points</code> 5~10001 默认 101、<code>id</code> 1~16 位）的单一来源，校验常量与 <code>--form-spec</code> 元数据由它派生</td></tr>
+  <tr><td><code>validator.py</code></td><td>两档校验口径：界面/<code>--spec</code> 表单口径（数值可为数字字符串、空白按未填、<code>nu</code> 空白省略）与 <code>--check</code> 严格口径（与 <code>solve.py</code> 入口主要规则对齐）；一次收集全部问题，中文提示 + 字段路径 + 契约错误码</td></tr>
+  <tr><td><code>presets.py</code> / <code>req_cli.py</code></td><td>5 个内置示例工况；命令行入口 <code>--preset/--spec/--out/--report/--check/--form-spec/--case-map/--list-presets</code>，退出码 0 成功 / 2 校验失败或不可解析（不写出、不覆盖） / 3 写出失败</td></tr>
+  <tr><td><code>integration.py</code></td><td>D3 主窗口集成支持：表单元数据（<code>--form-spec</code>）、结构化报告（<code>--report</code>）、<code>id→显示名</code> 映射（<code>--case-map</code>，R-003）</td></tr>
+  <tr><td><code>param_ui.py</code> / <code>web/index.html</code></td><td>本地 Web 表单（仅监听 <code>127.0.0.1</code>）：参数与工况增删、校验高亮、问题清单、<code>req.json</code> 预览与导出</td></tr>
+  <tr><td>文档</td><td><code>FIELD_RULES.md</code>（U-01~U-28 规则与边界值清单）、<code>D3_INTEGRATION.md</code>（§2 为 <code>--spec</code> v1.0 冻结口径）、<code>FORM_ALIGNMENT.md</code>（主窗口表单逐项对齐）、<code>STRICT_CHECK_DIFF.md</code>（与 <code>solve.py</code> 严格口径差异矩阵）、<code>README.md</code></td></tr>
+  <tr><td>测试</td><td><code>tests/test_validator.py</code> <strong>72 项</strong>（由 D2 的 49 项经 60、66 增至 72；D6 新增 6 项极端输入回归），覆盖校验规则、边界值、CLI 退出码、Web 接口、<code>--spec</code> 冻结回归、严格口径与 <code>solve.py</code> 差分矩阵、<code>form_spec</code> 与 <code>validator</code> 单源一致性</td></tr>
+  </tbody>
+</table>
+<p>此外，本人在 D5 形成了两份可复跑的独立证据：<code>ui_params/evidence/d5_form_regression/</code>（按主窗口同一序列化与同一 <code>--spec</code> 命令执行的表单回归 <strong>59/59</strong>：功能 13/13、边界 21/21、异常 19/19、接口健壮性 6/6）与 <code>ui_params/evidence/d5_ct_mainwindow/</code>（模拟外组测试主窗口链路 CT-001~CT-005）。</p>
+
+<h2>3　仓库提交与 PR 记录</h2>
+<h3>3.1 提交统计（截至 <code>origin/main</code> @ <code>386e4bf</code>）</h3>
+<table class="t">
+  <thead>
+  <tr><th style="width:34%">口径</th><th style="width:14%">数量</th><th>说明</th></tr>
+  </thead>
+  <tbody>  <tr><td>本人非合并提交（<code>main</code> 历史）</td><td class="c"><strong>31</strong></td><td>27 个使用绑定邮箱 <code>3367431381@qq.com</code>；4 个为 D1 使用未绑定邮箱 <code>mafazhen@users.noreply.github.com</code> 的历史提交（<code>1c15e20</code>、<code>e0475be</code>、<code>37c169a</code>、<code>14941e3</code>）</td></tr>
+  <tr><td>按不同内容折算</td><td class="c"><strong>27 项</strong></td><td>D1 的 4 项工作在 PR #4（历史邮箱组）与 PR #13（绑定邮箱组，<code>d7288a5</code>、<code>095df4c</code>、<code>86c573f</code>、<code>aa6d724</code>）各有一组内容相同的提交，两组合计 8 个提交、4 项内容；其余 23 个绑定邮箱提交（含 D7 的 <code>06a1ff7</code>、<code>c8764c0</code>）各计 1 项，合计 27 项。归属核对见下方 3.3</td></tr>
+  <tr><td>以合并人身份合入 PR</td><td class="c"><strong>21</strong></td><td>均为非作者评审通过后在 GitHub 上点击 Merge 的 PR（含组长/成员的文档、证据 PR 与本人部分 PR，如 #25、#69、#72、#74、#92、#105 等）</td></tr>
+  <tr><td>发起的 PR</td><td class="c"><strong>20</strong></td><td>已合入 <strong>19</strong> 个（#4、#13、#15、#16、#24、#35、#37、#38、#40、#62、#75、#76、#83、#87、#98、#99、#100、#110、#111）；关闭未合并 1 个（#68，叠层在 <code>docs/d4-code-review</code> 分支上，因 base 前进与 <code>main</code> 冲突未合入，后由本人 PR #76 在 <code>main</code> 上重新落地 v0.13 并合入）；本总结与答辩包 <strong>PR #114</strong> 在审（1 个）</td></tr>
+  </tbody>
+</table>
+<p class="small">说明：本人本机无 Qt 5.14.2 / MSVC / FastCAE 构建树，未编译或修改 <code>plugin_core/</code> C++ 主窗口；主窗口构建、<code>-uismoke</code> 与 GUI 截图由组长在构建机完成，本人仅通过 <code>ui_params/</code> 侧接口与同链路 CLI 验证并如实标注（见第 5 节）。</p>
+
+<h3>3.2 代表性提交（按时间，均可在 GitHub 核对）</h3>
+<table class="t">
+  <thead>
+  <tr><th style="width:9%">提交</th><th style="width:11%">日期</th><th style="width:44%">说明</th><th>对应 PR / 事项</th></tr>
+  </thead>
+  <tbody>  <tr><td><code>d7288a5</code> 等 4 个</td><td>12-21</td><td>feat(ui)：校验核心与 <code>req.json</code> 构建、命令行与本地 Web 表单、47 项测试、字段规则清单（D1 四项工作，绑定邮箱重新提交）</td><td>PR #13（另有 PR #4 历史邮箱组）</td></tr>
+  <tr><td><code>bfc83b3</code></td><td>12-21</td><td>fix(ui)：严格校验口径与 <code>solve.py</code> 对齐，同时保留表单宽松解析</td><td>PR #15（Issue #7）</td></tr>
+  <tr><td><code>cd936e4</code></td><td>12-21</td><td>docs(review)：起草 02 软件评审报告初稿（结构模板）</td><td>PR #16</td></tr>
+  <tr><td><code>baa6584</code></td><td>12-22</td><td>feat(ui)：新增 D3 主窗口集成接口（<code>--form-spec</code> / <code>--report</code> / <code>--case-map</code>）</td><td>PR #24（R-002、R-003）</td></tr>
+  <tr><td><code>f1cc248</code></td><td>12-22</td><td>fix(ui)：严格口径数值字段拒绝数字字符串，与 <code>solve.py</code> 对齐（BUG-002）</td><td>PR #35（Issue #26）</td></tr>
+  <tr><td><code>c3edcc1</code>、<code>f1f3c1d</code>、<code>5668f10</code></td><td>12-22</td><td>冻结 <code>--spec</code> v1.0：解析/读取异常统一 <code>E_INVALID_JSON</code> 退出码 2、不打印 Traceback；补冻结示例与单测（55→60）；记录口径与表单对齐</td><td>PR #37</td></tr>
+  <tr><td><code>d1d52a3</code>、<code>764a00b</code>、<code>f1f3c1d</code></td><td>12-22</td><td>R-002 主窗口链路 4 正常 + 2 异常算例核验、R-003 映射核对与证据索引</td><td>PR #38（Issue #6）</td></tr>
+  <tr><td><code>aeeef01</code>、<code>1797060</code></td><td>12-22</td><td>整改 D4 交叉互审意见 D4-01~D4-06（<code>id</code> 全匹配、空白 <code>nu</code>/<code>method</code>、<code>--report</code> 写失败退出码 3、常量单源、差分矩阵）</td><td>PR #62</td></tr>
+  <tr><td><code>fd9189c</code></td><td>12-22</td><td>补充 <code>.mailmap</code> 与 <code>docs/贡献归属核对说明.md</code>（归一本人的 4 个历史邮箱提交）</td><td>PR #75（Issue #50 / R-013）</td></tr>
+  <tr><td><code>fb0cc2b</code></td><td>12-22</td><td>02 收尾 v0.13：第 4 节代码评审②记录汇总、R 台账、结论与修订记录</td><td>PR #76</td></tr>
+  <tr><td><code>e55b4e2</code></td><td>12-22</td><td>D5 主窗口表单回归 59/59 与 02 §5 整改汇总（v0.14）</td><td>PR #83</td></tr>
+  <tr><td><code>2f65641</code></td><td>12-22</td><td>D5 模拟外组测试主窗口/<code>plugin_core</code> CT-001~CT-005 证据与 BUG-023 登记（含 02 v0.15）</td><td>PR #87（Issue #86）</td></tr>
+  <tr><td><code>3796219</code> → <code>4fb141b</code></td><td>12-22</td><td>BUG-024：先补红灯回归测试（CLI 与 Web 路径），再修复极端数值/超长数字串/深层嵌套 JSON 崩溃并收敛差分矩阵（<code>ui_params</code> 66→72）</td><td>PR #98（Issue #94）</td></tr>
+  <tr><td><code>e177c2c</code>、<code>477d6ff</code></td><td>12-22</td><td>02 v0.16 定稿推进（D6 复评汇总、结论复核、BUG-024 记录）与 v0.17 最终计数同步（175/175）</td><td>PR #99、#100</td></tr>
+  <tr><td><code>06a1ff7</code></td><td>12-23</td><td>docs(d7)：02 软件评审报告 v0.19 定稿——D7 复核（R 33/33、缺陷 24/24、最终 175/175）、签字确认状态与修订记录</td><td>PR #110（合入 <code>45875f8</code>）</td></tr>
+  <tr><td><code>c8764c0</code></td><td>12-23</td><td>docs(d7)：01 需求说明书 v0.10——参数/工况章节与最终实现核对（承接 PR #108 的 v0.9 求解章节核对）</td><td>PR #111（合入 <code>386e4bf</code>）</td></tr>
+  </tbody>
+</table>
+
+<h3>3.3 提交作者归属说明（不回避、不重复计算）</h3>
+<p>D1 的 4 个提交（<code>1c15e20</code>、<code>e0475be</code>、<code>37c169a</code>、<code>14941e3</code>）使用了未绑定 GitHub 账号的邮箱 <code>mafazhen@users.noreply.github.com</code>，导致 GitHub 贡献者接口把它们列为匿名贡献者、账号 <code>@ma24577</code> 的贡献页少计 4 次。该问题在 D4 由组长主审登记为 R-013（Issue #50，低）。处理方式：<strong>不重写 <code>main</code> 历史</strong>（保护规则禁止强推，且改写会使全部下游提交号与评审证据链失效）；在 PR #75 新增 <code>.mailmap</code> 把该邮箱归一到 <code>马法镇 &lt;3367431381@qq.com&gt;</code>，并写 <code>docs/贡献归属核对说明.md</code> 说明原因、核对命令与归属依据；后续所有提交均使用绑定邮箱。上述 31 个提交中已包含 PR #4 与 PR #13 两组内容相同的 D1 提交，本总结在 3.1 中按 27 项不同内容折算，避免把重复提交算作两份工作。</p>
+
+<h3>3.4 评审与他人的参与记录</h3>
+<table class="t">
+  <thead>
+  <tr><th style="width:30%">事项</th><th style="width:14%">数量</th><th>说明</th></tr>
+  </thead>
+  <tbody>  <tr><td>对非本人 PR 提交 Review</td><td class="c">24 个 PR / 25 次</td><td>Approve 22 次（覆盖 21 个 PR，PR #34 两次；含 PR #96 v2.0 主窗口改进项、#105 02 v0.18 双向核对、#69/#72/#74/#79/#92 等）；Request changes 1 次（PR #14，交叉互审 <code>post_export/</code>）；Comment 1 次（PR #36，交叉互审）；对 PR #97 的 1 次 Approve 因作者追加提交被保护规则自动 dismissed</td></tr>
+  <tr><td>配对交叉互审</td><td class="c">1 对</td><td>马法镇 ↔ 王嘉程（<code>ui_params/</code> ↔ <code>post_export/</code>）：本人审王嘉程 PR #14、#36；王嘉程审本人 PR #37、#38（D4 意见 D4-01~D4-06 由本人整改于 PR #62）</td></tr>
+  <tr><td>登记缺陷 Issue</td><td class="c">2 条</td><td>BUG-023（#86，D5 模拟外组测试主窗口 CT-002 发现：悬臂自由端集中力极值表 <code>V_min</code> 与序列/曲线不一致，低，已由黄训涛/王嘉程整改关闭）；BUG-024（#94，D6 自检发现：<code>ui_params</code> 极端输入未捕获异常，低，本人整改、组长复验关闭）</td></tr>
+  <tr><td>Issue / PR 评论</td><td class="c">34 个</td><td>含 Issue #93 电子签名本人确认（comment-7975331039）、Issue #50 R-013 归属确认（comment-7939680241）、Issue #78 D5 回执、Issue #94 BUG-024 复现与整改回帖等</td></tr>
+  </tbody>
+</table>
+
+<h2>4　评审记录与 02 报告主笔工作</h2>
+<h3>4.1 02 软件评审报告（主笔，v0.1 → v0.19）</h3>
+<p><code>docs/02_软件评审报告.md</code> 是本人作为主笔持续维护的文档：从 D1 起草模板（v0.1）到汇总设计评审①记录、代码评审②记录（R-006~R-033 共 28 条）、R 台账与缺陷闭环、结论与签字栏、修订记录，D7 定稿为 v0.19。主要节点：</p>
+<table class="t">
+  <thead>
+  <tr><th style="width:12%">版本</th><th style="width:12%">日期 / PR</th><th>内容要点</th></tr>
+  </thead>
+  <tbody>  <tr><td>v0.1~v0.5</td><td>12-21，PR #16、#40 等</td><td>初稿结构模板 → 设计评审①记录（R-001~R-005，结论“有条件通过”）→ 补 R-002/R-003 收尾证据（v0.8）</td></tr>
+  <tr><td>v0.11~v0.13</td><td>12-22，PR #76</td><td>汇总代码评审②：4.1 基本信息、4.2 记录表（R-006~R-033 共 28 条，中 6 低 22 高 0）、4.3 结论“有条件通过”、整改闭环与遗留风险；R-013 关闭后累计 28/28</td></tr>
+  <tr><td>v0.14~v0.15</td><td>12-22，PR #83、#87</td><td>§5 补 D5 表单回归 59/59、模拟外组 CT-001~CT-005（P2/F1/阻塞 2）与 BUG-023 登记</td></tr>
+  <tr><td>v0.16~v0.17</td><td>12-22，PR #99、#100</td><td>D6 复评汇总、代码评审②结论复核（保持“有条件通过”，不追溯改写）、BUG-024 整改关闭记录；最终计数与验证命令同步（175/175；<code>ui_params</code> 72/72）</td></tr>
+  <tr><td>v0.18</td><td>12-22，PR #103（组长排版）</td><td>签字栏录入 5 名成员本人手写签名（电子签名，<code>docs/signatures/</code>，仅限本报告）；本人于 Issue #93 回帖确认（comment-7975331039）</td></tr>
+  <tr><td><strong>v0.19</strong></td><td>12-23，<strong>PR #110（已合入 <code>45875f8</code>）</strong></td><td>D7 定稿：逐项复核 R-001~R-005 与 R-006~R-033 共 33/33 关闭、缺陷 BUG-001~024 共 24/24 关闭、最终 175/175；如实记录 Issue #93 确认状态（马法镇、黄训涛、王嘉程已确认；<strong>王鹏博、杨喆待本人回帖确认；主笔不代签、不代确认</strong>）；§5 新增“D7 定稿复核”行与 §6 v0.19 修订行</td></tr>
+  </tbody>
+</table>
+<div class="note">评审结论口径：设计评审①与代码评审②均为“有条件通过”，本人作为主笔不改写评审结论；是否转记“通过”由评审组/组长确认（组长在 PR #99 已明确保持“有条件通过”）。签字栏为成员本人手写签名扫描件，本人不代签、不代确认，未确认成员在 Issue #93 中单独列明。</div>
+
+<h3>4.2 设计评审记录与边界值测试</h3>
+<ul>
+  <li><strong>设计评审记录</strong>：按线上异步文档评审方式，把组长预审（R-001~R-005）、各模块独立入口实测、PR #15~#20 评审合入记录与 Issue #7~#11 交付回帖汇总为第 2 节问题记录与第 3 节结论，登记到 02 报告；D3 起把 R-002/R-003 验证证据（<code>ui_params/evidence/d3_r002_r003/</code> 等）逐条归档到台账“验证结果”列。</li>
+  <li><strong>边界值测试设计</strong>：在 <code>FIELD_RULES.md</code> 维护 U-01~U-28 规则与边界值清单，覆盖 <code>L/b/h/E</code> 的 0 与负数、<code>nu</code> 的 0 / 0.5 / 负值 / 留空、<code>q</code> 与 <code>P</code> 的 0 与负值、<code>x</code> 的 0 / <code>L</code> / 越界（<code>E_INVALID_LOAD_X</code>）、<code>id</code> 1 位与 16 位及超长/换行/重复、<code>n_points</code> 4/5/10001/10002 与非整数/布尔、<code>schema_version</code> 缺失/错值、<code>solver.method</code> 空值与未知值、<code>continuous</code> 桥型（<code>E_UNSUPPORTED_TYPE</code>）等。</li>
+  <li><strong>D5 表单回归 59/59</strong>：按主窗口 <code>BeamReqBuilder::toRawJson</code> 同一转换与 <code>req_cli.py --spec</code> 同一命令逐条实跑；每条非法用例预置哨兵 <code>req.json</code>，断言退出码 2、<code>--report</code> 列出全部 <code>(field, code)</code> 且哨兵文件原样保留；合法用例另跑 <code>--check</code> 严格复核，代表用例跑通 <code>solve.py</code> 全链路。</li>
+  <li><strong>D5 模拟外组测试（组内模拟，非真实第三方）</strong>：本人作为“外组”只依据公开文档与 CLI 提示测主窗口/<code>plugin_core</code>（不测本人模块）：CT-001 简支均布 P（34/34）、CT-002 悬臂端部集中力 F（31/32，发现 BUG-023）、CT-005 异常输入 P（10/10）；CT-003 <code>-uismoke</code>、CT-004 <code>-nogui</code> 因本机无 Qt/MSVC 无法执行标“阻塞”，以构建机产物复核（11/11、5/5）并与文档一致。</li>
+</ul>
+
+<h2>5　缺陷整改与最终验证结果</h2>
+<div class="avoid">
+<h3>5.1 本人主责缺陷：BUG-024（#94，低）</h3>
+<table class="t">
+  <thead>
+  <tr><th style="width:16%">环节</th><th>内容</th></tr>
+  </thead>
+  <tbody>  <tr><td>发现</td><td>D6 首日对 <code>ui_params</code> 做极端输入健壮性自检：极大 JSON 整数（如 <code>bridge.L=10**400</code>）、超长数字串（<code>n_points</code> 超过 Python int 转换上限）、超长整数字面量、深层嵌套 JSON 触发未捕获 <code>OverflowError</code>/<code>ValueError</code>/<code>RecursionError</code>（CLI <code>--spec</code>/<code>--check</code> 打印 Traceback、退出码 1、<code>--report</code> 未写出；Web <code>/api/validate</code> 断连），且全角/阿拉伯-印度数字被 <code>\d</code> 误接收为数值</td></tr>
+  <tr><td>整改</td><td>按“先补红灯回归测试（<code>3796219</code>），再修复（<code>4fb141b</code>）”执行：ASCII 数字正则、数值转换溢出保护、JSON 解析异常收敛为 <code>[E_INVALID_JSON]</code> 中文提示退出码 2、<code>_fmt</code> 超长整数截断；<code>STRICT_CHECK_DIFF.md</code> §2.2 行 11~13 收敛为精确断言；<code>ui_params</code> 66→72 项</td></tr>
+  <tr><td>复验</td><td>PR #98 由组长（非作者）Approve 合入 <code>main @ c891b38</code>；组长复验通过并在 #94 回帖关闭（2026-12-22）；<code>main @ c891b38</code> 全量 <code>tests</code> 61 / <code>ui_params</code> 72 / <code>post_export</code> 42 = 175/175</td></tr>
+  <tr><td>反思</td><td>该类输入属异常路径，D1~D5 的表单/边界用例未覆盖；说明边界值测试除业务边界（0、上界、越界）外，还应系统覆盖解析层与数值转换异常（超大数、超深嵌套、非 ASCII 数字、编码异常）。D4 的 D4-01~D4-06 也说明“严格口径与 <code>solve.py</code> 一致”需要差分测试矩阵而不是口头约定</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>5.2 对比与已知遗留</h3>
+<ul>
+  <li><strong>严格口径已知差异（R-025）</strong>：<code>ui_params</code> 严格口径与 <code>solve.py</code> 对非法输入均以退出码 2 拒绝，但错误码/字段分类不同 10 项、<code>project</code>/<code>name</code> 非文本 <code>solve.py</code> 偏宽 2 项；已记录于 <code>STRICT_CHECK_DIFF.md</code>，由 <code>TestStrictSolverDiffMatrix</code> 自动复核。本人未擅自改 <code>solve.py</code>，口径归属待组长与契约负责人确认。</li>
+  <li><strong>环境边界如实说明</strong>：本机无 Qt 5.14.2 / MSVC / FastCAE 构建树，主窗口 GUI 的 <code>-uismoke</code>（4/4）、<code>-nogui</code> 与截图依赖组长构建机；本人在 <code>ui_params</code> 侧用同一命令链与转换规则复刻，并在证据报告中显著区分“同链路实跑产物”与“构建机真实 GUI 截图”。</li>
+  <li><strong>D7 进展与待办</strong>：PR #110（02 v0.19）经组长 Approve 合入 <code>45875f8</code>；PR #111（01 v0.10 参数/工况章节核对）经组长 Approve 合入 <code>386e4bf</code>（承接 PR #108 的 v0.9 求解章节核对）；本个人总结与答辩材料 PR #114 待非作者 Approve 合入；Issue #93 尚待王鹏博、杨喆本人回帖确认电子签名，本人不代确认、不代签。</li>
+</ul>
+
+<h3>5.3 最终验证（本人本地复跑，2026-12-23，<code>02</code> 定稿分支 <code>06a1ff7</code>）</h3>
+<pre>python -m unittest discover -s tests                  # Ran 61 tests  -> OK
+python -m unittest discover -s ui_params/tests        # Ran 72 tests  -> OK
+python -m unittest discover -s post_export/tests -t . # Ran 42 tests  -> OK
+合计 61 + 72 + 42 = 175/175（100%）
+
+python ui_params/req_cli.py --preset simple_uniform \
+       --out out/req.json --report out/req_report.json  # rc=0：生成 req.json 与报告
+python ui_params/req_cli.py --check out/req.json        # rc=0：严格复核通过
+python ui_params/req_cli.py --form-spec                 # 表单元数据 JSON（主窗口建表单用）
+python ui_params/req_cli.py --case-map out/req.json     # id -> 显示名 映射</pre>
+
+<h2>6　不足、经验与改进方向</h2>
+<ol>
+  <li><strong>提交身份</strong>：D1 未先核对 <code>git config user.email</code> 与 GitHub 账号绑定邮箱，造成 4 个提交归属少计，后续靠 <code>.mailmap</code> 与人工核对说明补救；经验是仓库初始化即固定提交邮箱并在提交模板中核对。</li>
+  <li><strong>严格口径一致性</strong>：早期 <code>--check</code> 与 <code>solve.py</code> 各自实现校验，D2~D4 反复出现口径分叉（Issue #7、#26、PR #61、D4-01/02）；后期用单一来源常量、差分矩阵与“严格/表单两档口径”文字化才收敛。若能更早建立两侧对照用例，可减少返工。</li>
+  <li><strong>异常路径测试</strong>：BUG-024 表明输入健壮性不能只测业务边界，还要测解析层与类型转换（极大整数、超长数字、深层嵌套、Unicode 数字、非 UTF-8 文件）；“先写红灯用例再修”的流程（PR #98）值得固化到缺陷整改模板。</li>
+  <li><strong>文档与实现同步</strong>：02 报告与 01 说明书涉及大量跨版本数字（49/60/66/72、168/175、28/28、24/24），靠人工同步容易滞后；本人在 D7 逐项用 GitHub API 核对 Issue/PR 状态后定稿，建议后续把“数字只在一处（脚本输出）维护，文档引用该处”作为约定。</li>
+  <li><strong>环境受限</strong>：本人无法在本地启动 <code>AppBeamBridge.exe</code>，主窗口相关验证依赖构建机证据；已在 D3/D5 证据中注明并经组长复核，但现场演示与答辩时仍需如实说明界面形态与路线 A 降级方案（R-001）。</li>
+</ol>
+
+<h2>7　参考与核对入口</h2>
+<table class="t">
+  <thead>
+  <tr><th style="width:36%">入口</th><th>用途</th></tr>
+  </thead>
+  <tbody>  <tr><td><code>ui_params/</code> 及 <code>ui_params/README.md</code></td><td>模块代码、72 项测试与快速开始</td></tr>
+  <tr><td><code>ui_params/FIELD_RULES.md</code>、<code>STRICT_CHECK_DIFF.md</code>、<code>D3_INTEGRATION.md</code>、<code>FORM_ALIGNMENT.md</code></td><td>字段规则与边界值清单、严格口径差异矩阵、<code>--spec</code> v1.0 冻结口径、主窗口表单对齐</td></tr>
+  <tr><td><code>ui_params/evidence/</code>（<code>d3_r002_r003</code>、<code>d5_form_regression</code>、<code>d5_ct_mainwindow</code>、<code>d7_personal</code>）</td><td>D3/D5/D7 个人证据、脚本与 transcript</td></tr>
+  <tr><td><code>docs/02_软件评审报告.md</code>（v0.19，PR #110 合入 <code>45875f8</code>）</td><td>设计评审①与代码评审②记录、R 台账、缺陷与验证汇总、签字栏</td></tr>
+  <tr><td><code>docs/01_需求与设计说明书.md</code>（v0.10，PR #111 合入 <code>386e4bf</code>）</td><td>需求、架构、模块表、数据流、界面与里程碑；参数/工况章节与实现核对（v0.10）</td></tr>
+  <tr><td><code>docs/贡献归属核对说明.md</code>、<code>.mailmap</code></td><td>D1 历史邮箱提交的归属依据（R-013 / Issue #50）</td></tr>
+  <tr><td>GitHub Issues / PR</td><td>#50、#86、#93、#94、#114；PR #4、#13、#15、#16、#24、#35、#37、#38、#40、#62、#75、#76、#83、#87、#98、#99、#100、#110、#111、#114</td></tr>
+  </tbody>
+</table>
+
+<div class="foot">
+  08 个人工作总结 · 第 08 组 · 马法镇（202400202028） · 2026-12-23 · 源码基线 <code>v2.0</code> @ <code>8311882</code> · 文档基线 <code>main</code> @ <code>386e4bf</code>（2026-12-23）。文中数据均来自仓库实际提交、Issue/PR 记录与本地实跑结果；主窗口 GUI 产物由组长构建机生成，已在相应位置注明。
+</div>
+
+</body>
+</html>
