@@ -52,6 +52,7 @@ public:
     QString modelName;               ///< 最近一次成功导入的模型名称
     bool lastImportOk = false;       ///< 最近一次导入是否成功
     bool lastViewOk = false;         ///< 最近一次可视化适配器（BeamViewAdaptor）是否成功绘制
+    int lastViewCurveCount = 0;      ///< 最近一次 3D 视图中绘制的挠曲线条数（每个成功工况一条）
 
     // ---- 状态栏 ----
     QString statusText;

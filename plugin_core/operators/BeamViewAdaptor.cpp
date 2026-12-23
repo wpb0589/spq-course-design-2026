@@ -45,12 +45,13 @@ namespace
         }
     }
 
-    // 在一个渲染器中添加梁体（灰蓝半透明长方体）与变形后的挠曲线（红色折线）
-    bool addBeamActors(vtkRenderer *ren, double L, double b, double h,
-                       const QJsonObject &res)
+    // 在一个渲染器中添加梁体（灰蓝半透明长方体）与各成功工况变形后的挠曲线
+    // 返回值：实际绘制的挠曲线条数（-1 表示渲染器为空/失败）
+    int addBeamActors(vtkRenderer *ren, double L, double b, double h,
+                      const QJsonObject &res)
     {
         if (ren == nullptr)
-            return false;
+            return -1;
 
         // 1) 梁体（x∈[0,L]，y∈[-b/2,b/2]，z∈[-h/2,h/2]）
         vtkSmartPointer<vtkCubeSource> cube = vtkSmartPointer<vtkCubeSource>::New();
@@ -64,8 +65,34 @@ namespace
         ren->AddActor(body);
         g_beamActors[ren].append(body);
 
-        // 2) 挠曲线（取 res.json 第一个成功工况的 x / w，按最大挠度缩放到约 0.15L 便于观察）
+        // 2) 各成功工况的挠曲线（x / w）：
+        //    - 每个成功工况一条曲线（不再只画第一个），颜色区分（LC1 红、LC2 蓝、LC3 绿…）；
+        //    - 所有工况共用同一缩放系数（按全部成功工况的最大 |w| 映射到约 0.15L），
+        //      这样荷载越大/变形越大的工况曲线越深，便于直接比较。
         const QJsonArray results = res.value(QStringLiteral("results")).toArray();
+        double maxWAll = 0.0;
+        for (const QJsonValue &val : results)
+        {
+            const QJsonObject r = val.toObject();
+            if (!r.value(QStringLiteral("ok")).toBool(false))
+                continue;
+            const QJsonArray ws = r.value(QStringLiteral("w")).toArray();
+            for (int i = 0; i < ws.size(); ++i)
+                maxWAll = qMax(maxWAll, std::fabs(ws.at(i).toDouble()));
+        }
+        const double scale = (maxWAll > 1e-12) ? (0.15 * L / maxWAll) : 0.0;
+
+        static const double kCurveColors[][3] = {
+            {0.86, 0.18, 0.18},   // 红：第 1 个成功工况
+            {0.10, 0.45, 0.85},   // 蓝：第 2 个
+            {0.13, 0.62, 0.32},   // 绿：第 3 个
+            {0.93, 0.55, 0.08},   // 橙：第 4 个
+            {0.55, 0.25, 0.75},   // 紫：第 5 个
+            {0.10, 0.65, 0.68},   // 青：第 6 个
+        };
+        const int kColorCount = int(sizeof(kCurveColors) / sizeof(kCurveColors[0]));
+
+        int drawn = 0;
         for (const QJsonValue &val : results)
         {
             const QJsonObject r = val.toObject();
@@ -75,12 +102,7 @@ namespace
             const QJsonArray ws = r.value(QStringLiteral("w")).toArray();
             const int n = qMin(xs.size(), ws.size());
             if (n < 2)
-                break;
-
-            double maxW = 0.0;
-            for (int i = 0; i < n; ++i)
-                maxW = qMax(maxW, std::fabs(ws.at(i).toDouble()));
-            const double scale = (maxW > 1e-12) ? (0.15 * L / maxW) : 0.0;
+                continue;
 
             vtkSmartPointer<vtkPoints> pts = vtkSmartPointer<vtkPoints>::New();
             vtkSmartPointer<vtkIdList> ids = vtkSmartPointer<vtkIdList>::New();
@@ -100,13 +122,14 @@ namespace
             lineMapper->SetInputData(lineData);
             vtkActor *lineActor = vtkActor::New();
             lineActor->SetMapper(lineMapper);
-            lineActor->GetProperty()->SetColor(0.86, 0.18, 0.18);
-            lineActor->GetProperty()->SetLineWidth(3.0);
+            const double *c = kCurveColors[drawn % kColorCount];
+            lineActor->GetProperty()->SetColor(c[0], c[1], c[2]);
+            lineActor->GetProperty()->SetLineWidth(drawn == 0 ? 3.0 : 2.4);
             ren->AddActor(lineActor);
             g_beamActors[ren].append(lineActor);
-            break;
+            ++drawn;
         }
-        return true;
+        return drawn;
     }
 }
 
@@ -153,6 +176,7 @@ bool BeamViewAdaptor::adapt()
         return false;
 
     bool anyOk = false;
+    int maxCurves = 0;
     for (Comp::FITKGraph3DWindowVTK *win : wins)
     {
         if (win == nullptr)
@@ -162,13 +186,16 @@ bool BeamViewAdaptor::adapt()
         if (ren == nullptr)
             continue;
         clearActors(ren);
-        if (!addBeamActors(ren, L, b, h, beam->res))
+        const int curves = addBeamActors(ren, L, b, h, beam->res);
+        if (curves < 0)
             continue;
         ren->ResetCamera();
         win->reRender();
         win->update();
         anyOk = true;
+        maxCurves = qMax(maxCurves, curves);
     }
     beam->lastViewOk = anyOk;
+    beam->lastViewCurveCount = maxCurves;
     return anyOk;
 }

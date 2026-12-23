@@ -310,3 +310,34 @@ plugin_core\run_AppBeamBridge.bat
 - 回归：`-uismoke out/ui_smoke_check` 仍 4/4 `ok=true`；`-nogui` 输出与 `fixtures/res_simple_uniform.json` 完全一致。
 - 证据：`plugin_core/evidence/model_import/`（`README.md`、`model_import_smoke_report.json`、`gui_model_import.png`、`gui_model_import_req.png`）。
 
+
+## 11. 多工况重跑刷新与 3D 多挠曲线修复（BUG-025，2026-12-23）
+
+**现象**：在工况表“添加工况”加入 `LC2`（集中力 `P=1e6 N, x=2 m`）后点“运行求解”，结果页（“M / V / w / σ 曲线”与摘要表）仍是上一次的结果，右侧原生 3D 视图也始终只有一条红色挠曲线（LC1），看不出 LC2 的影响。
+
+**原因（三处）**：
+
+1. `app/BeamBridgeMainWindow.cpp::updateSvgPreview()` 仅当 `resAbs != _lastLoadedResAbs` 才调用 `_plotWidget->loadResult()`；`res.json` 路径固定为 `out/res.json`，重跑只是覆盖同一文件，路径不变 → 曲线页/摘要表/工况下拉不重载（“全部工况极值表”由 `_lastRes` 直接填充是新的，两处不一致）。
+2. `operators/BeamViewAdaptor.cpp::addBeamActors()` 遍历 `results` 画完**第一个**成功工况就 `break`，且按单工况 `max|w|` 归一化到 `0.15L` → 即使重绘也永远只有 LC1 一条、幅值被拉平。
+3. 附带发现：GUI 默认“请求 req.json”路径为只读样例 `fixtures/req_simple_uniform.json`，每次“运行求解/校验表单”都会把样例覆盖写回（`meta.author` 等被改写），污染受版本控制的 fixture。
+
+**修复**：
+
+| 文件 | 改动 |
+|---|---|
+| `app/BeamBridgeMainWindow.{h,cpp}` | `updateSvgPreview()` 改为按 `路径｜mtime｜大小` 指纹判断是否重载结果（同一 `res.json` 重跑必重载）；重载后调用 `selectCase(previousCase)` 保持原选中工况；`-uismoke` 新增第 5 步 `two_cases_refresh` 回归 |
+| `app/fastcae/FITKPostExportWidget.{h,cpp}` | 新增 `selectCase(caseId)`：按 `case_id` 切换当前工况（重载后恢复选中） |
+| `operators/BeamViewAdaptor.cpp` | 每个成功工况各画一条挠曲线（去掉 `break`），颜色区分（红/蓝/绿/橙/紫/青）；所有工况共用同一缩放系数（按全部成功工况 `max|w|` 映射到 `0.15L`），变形越大曲线越深；返回/记录绘制条数 |
+| `operators/BeamData.h` | 新增 `lastViewCurveCount`（最近一次 3D 视图绘制的挠曲线条数） |
+| `operators/OperBeamRun.cpp` | 求解后日志追加“3D 视图已更新：梁体 + N 条挠曲线（LC1 / LC2；各工况统一缩放、颜色区分）” |
+| `app/main.cpp` | GUI 未指定 `-in` 时默认请求路径改为 `out/req.json`（`-nogui` 默认仍为 `fixtures/req_simple_uniform.json`，只读不写）；帮助文本同步 |
+
+**使用口径**：在工况表中新增/修改工况后，需再点一次“运行求解”（或 Ribbon“运行求解”）才会重新校验、求解并刷新结果页与 3D 视图；同一 `res.json` 重跑会保留原先选中的工况（若仍存在）。
+
+### 11.1 验证记录（2026-12-23，构建机）
+
+- 编译：`OperatorsModel`、`AppBeamBridge`（VS2022 v143 / Qt 5.14.2）通过。
+- `-uismoke out/ui_smoke_fix`：退出码 0，`ok=true`，**5/5**——原 4 步不变，新增 `two_cases_refresh`：先单工况 `LC1` 跑一次（`first_curves=1`），追加 `LC2`（`point, P=1e6 N, x=2 m`）重跑到同一 `res.json`，断言 `case_count=2`、`both_ok=true`、`table_refreshed=true`、`plot_refreshed=true`（曲线页可切到 `LC2`）、`view_curves=2`、`view_two_curves=true`（日志含“2 条挠曲线”）、`lc2_w_max=0.131646 m`（理论/求解约 0.1316 m，`x≈8.51 m`）。
+- 截图 `gui_two_cases.png` 目视：结果页工况下拉为 `LC2`、摘要表 `M_max=1.800e+06 N·m @ x=2.00 m`、`w_max=1.316e-01 m @ x=8.51 m`；右侧 3D 视图同时显示红色（LC1，较浅）与蓝色（LC2，较深）两条挠曲线。
+- 回归：`-modelsmoke out/model_smoke_fix` 3/3 `ok=true`；`-nogui` 输出与 `fixtures/res_simple_uniform.json` 逐字段一致（忽略 `meta.elapsed_ms`）；运行后 `fixtures/` 无改动（`git status` 干净）。
+- 证据：`plugin_core/evidence/fullnative/`（`ui_smoke_report.json` 5 步、`gui_two_cases.png` 等 5 张截图）。

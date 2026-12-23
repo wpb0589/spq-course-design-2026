@@ -42,6 +42,7 @@
 #include <QStatusBar>
 #include "FITKPostExportWidget.h"
 #include <QTableWidget>
+#include <QTableWidgetItem>
 #include <QTabWidget>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -877,20 +878,30 @@ void BeamBridgeMainWindow::updateSvgPreview()
     if (_lastResRelPath.isEmpty())
     {
         _plotWidget->clearAll();
-        _lastLoadedResAbs.clear();
+        _lastLoadedResStamp.clear();
         return;
     }
     const QString resAbs = absInWorkDir(_lastResRelPath);
-    if (!QFileInfo::exists(resAbs))
+    const QFileInfo fi(resAbs);
+    if (!fi.exists())
     {
         _plotWidget->clearAll();
-        _lastLoadedResAbs.clear();
+        _lastLoadedResStamp.clear();
         return;
     }
-    if (resAbs != _lastLoadedResAbs)
+    // 同一路径（如 out/res.json）每次运行都会被重写：必须按 路径+mtime+大小 判断是否重载，
+    // 只比路径会导致新增工况后曲线页/摘要表仍显示上一次的旧结果。
+    const QString stamp = QStringLiteral("%1|%2|%3")
+                              .arg(resAbs)
+                              .arg(fi.lastModified().toMSecsSinceEpoch())
+                              .arg(fi.size());
+    if (stamp != _lastLoadedResStamp)
     {
+        const QString previousCase = _plotWidget->currentCaseId();
         _plotWidget->loadResult(resAbs);
-        _lastLoadedResAbs = resAbs;
+        _lastLoadedResStamp = stamp;
+        if (!previousCase.isEmpty())
+            _plotWidget->selectCase(previousCase);
     }
 }
 
@@ -1084,6 +1095,88 @@ bool BeamBridgeMainWindow::runUiSmoke(const QString &outDir)
         run.insert(QStringLiteral("summary"), _lastSummary);
         run.insert(QStringLiteral("screenshot"), shotPath);
         allOk = allOk && rejected;
+        runs.append(run);
+    }
+
+    // 第 5 步：多工况刷新回归——先单工况（LC1）跑一次，再追加 LC2（集中力 P=1e6 N, x=2 m）
+    // 重跑到同一 res.json：结果页曲线/极值表必须刷新为 2 个工况，3D 视图必须绘制 2 条挠曲线
+    {
+        applyPreset(0);
+        const QString mcReqRel = QStringLiteral("%1/smoke_req_two_cases.json").arg(outDir);
+        const QString mcResRel = QStringLiteral("%1/smoke_res_two_cases.json").arg(outDir);
+        const QString mcPostRel = QStringLiteral("%1/post_two_cases").arg(outDir);
+        _reqEdit->setText(mcReqRel);
+        _resEdit->setText(mcResRel);
+        _outDirEdit->setText(mcPostRel);
+
+        const bool firstOk = runFlow(false);
+        const int firstCurves = (_beam != nullptr) ? _beam->lastViewCurveCount : -1;
+        QApplication::processEvents();
+
+        onAddCase();
+        const int row = _caseTable->rowCount() - 1;
+        if (row >= 0)
+        {
+            if (QTableWidgetItem *idItem = _caseTable->item(row, 0))
+                idItem->setText(QStringLiteral("LC2"));
+            if (QTableWidgetItem *nameItem = _caseTable->item(row, 1))
+                nameItem->setText(QStringLiteral("集中力"));
+            auto *kindCombo = qobject_cast<QComboBox *>(_caseTable->cellWidget(row, 2));
+            if (kindCombo != nullptr)
+                kindCombo->setCurrentIndex(kindCombo->findData(QStringLiteral("point")));
+            if (QTableWidgetItem *qItem = _caseTable->item(row, 3))
+                qItem->setText(QString());
+            if (QTableWidgetItem *pItem = _caseTable->item(row, 4))
+                pItem->setText(QStringLiteral("1000000"));
+            if (QTableWidgetItem *xItem = _caseTable->item(row, 5))
+                xItem->setText(QStringLiteral("2"));
+        }
+        const QString logBefore = _output->toPlainText();
+        const bool secondOk = runFlow(false);
+        const QString newLog = _output->toPlainText().mid(logBefore.size());
+        QApplication::processEvents();
+
+        const QJsonArray results = _lastRes.value(QStringLiteral("results")).toArray();
+        const bool twoResults = (results.size() == 2);
+        bool bothOk = twoResults;
+        double lc2Wmax = 0.0;
+        for (const QJsonValue &v : results)
+        {
+            const QJsonObject r = v.toObject();
+            bothOk = bothOk && r.value(QStringLiteral("ok")).toBool(false);
+            if (r.value(QStringLiteral("case_id")).toString() == QStringLiteral("LC2"))
+                lc2Wmax = r.value(QStringLiteral("extrema")).toObject().value(QStringLiteral("w_max")).toDouble();
+        }
+        const bool tableRefreshed = (_extremaTable != nullptr) && (_extremaTable->columnCount() == 2);
+        const bool plotRefreshed = (_plotWidget != nullptr)
+            && _plotWidget->selectCase(QStringLiteral("LC2"))
+            && (_plotWidget->currentCaseId() == QStringLiteral("LC2"));
+        const int curves = (_beam != nullptr) ? _beam->lastViewCurveCount : -1;
+        const bool viewTwoCurves = (curves == 2) && newLog.contains(QStringLiteral("2 条挠曲线"));
+        const bool lc2Ok = std::fabs(lc2Wmax - 0.131613) < 1e-4;   // 理论/求解 w_max≈0.1316 m（x≈8.51 m）
+        const bool multiOk = firstOk && secondOk && twoResults && bothOk && tableRefreshed && plotRefreshed && viewTwoCurves && lc2Ok;
+
+        const QString shotPath = QDir(absOut).absoluteFilePath(QStringLiteral("gui_two_cases.png"));
+        { QWidget *top = window(); (top != nullptr ? top : this)->grab().save(shotPath); }
+
+        QJsonObject run;
+        run.insert(QStringLiteral("preset"), QStringLiteral("two_cases_refresh"));
+        run.insert(QStringLiteral("ok"), multiOk);
+        run.insert(QStringLiteral("first_ok"), firstOk);
+        run.insert(QStringLiteral("first_curves"), firstCurves);
+        run.insert(QStringLiteral("second_ok"), secondOk);
+        run.insert(QStringLiteral("case_count"), results.size());
+        run.insert(QStringLiteral("both_ok"), bothOk);
+        run.insert(QStringLiteral("table_refreshed"), tableRefreshed);
+        run.insert(QStringLiteral("plot_refreshed"), plotRefreshed);
+        run.insert(QStringLiteral("view_curves"), curves);
+        run.insert(QStringLiteral("view_two_curves"), viewTwoCurves);
+        run.insert(QStringLiteral("lc2_w_max"), lc2Wmax);
+        run.insert(QStringLiteral("lc2_w_ok"), lc2Ok);
+        run.insert(QStringLiteral("req"), mcReqRel);
+        run.insert(QStringLiteral("res"), mcResRel);
+        run.insert(QStringLiteral("screenshot"), shotPath);
+        allOk = allOk && multiOk;
         runs.append(run);
     }
 

@@ -263,6 +263,21 @@ namespace PostExport
         return _cases.at(_currentCase).caseId;
     }
 
+    bool FITKPostExportWidget::selectCase(const QString &caseId)
+    {
+        for (int i = 0; i < _cases.size(); ++i)
+        {
+            if (_cases.at(i).caseId != caseId)
+                continue;
+            if (_caseSelector != nullptr)
+                _caseSelector->setCurrentIndex(i);
+            if (_currentCase != i)
+                onCaseChanged(i);
+            return true;
+        }
+        return false;
+    }
+
     void FITKPostExportWidget::onCaseChanged(int index)
     {
         if (index < 0 || index >= _cases.size())

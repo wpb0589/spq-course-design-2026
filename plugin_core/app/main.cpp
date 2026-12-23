@@ -26,7 +26,7 @@ namespace
             "  AppBeamBridge.exe [选项]\n"
             "选项:\n"
             "  -nogui              无界面运行主流程（读 req.json -> 调 solve.py -> 读 res.json）\n"
-            "  -in <req.json>      请求文件，默认 fixtures/req_simple_uniform.json\n"
+            "  -in <req.json>      请求文件（-nogui 默认 fixtures/req_simple_uniform.json；GUI 未指定时默认 out/req.json，避免覆盖只读样例）\n"
             "  -out <res.json>     结果文件，默认 out/res.json\n"
             "  -workdir <dir>      仓库根目录（包含 model_solver/solve.py），默认自动查找\n"
             "  -uismoke <dir>      GUI 冒烟回归：自动跑简支均布与悬臂端部集中力两示例，保存截图/报告后退出\n"
@@ -65,7 +65,11 @@ int main(int argc, char *argv[])
 
     const QStringList args = QCoreApplication::arguments();
     const QString workDir = BeamRunController::resolveWorkDir(args, QCoreApplication::applicationDirPath());
-    const QString reqPath = BeamRunController::optionValue(args, "in", QStringLiteral("fixtures/req_simple_uniform.json"));
+    // GUI 主流程会把表单校验结果写入“请求 req.json”路径；未显式指定 -in 时默认 out/req.json，
+    // 避免默认路径落在只读样例 fixtures/req_simple_uniform.json 上、一运行就把样例覆盖掉。
+    // （-nogui 默认输入仍为 fixtures/req_simple_uniform.json，见 CommandLineHandler，只读不写。）
+    const QString reqArg = BeamRunController::optionValue(args, "in", QString());
+    const QString reqPath = reqArg.isEmpty() ? QStringLiteral("out/req.json") : reqArg;
     const QString resPath = BeamRunController::optionValue(args, "out", QStringLiteral("out/res.json"));
     const QString uiSmokeDir = BeamRunController::optionValue(args, "uismoke", QString());
     app.setProperty("BeamWorkDir", workDir);

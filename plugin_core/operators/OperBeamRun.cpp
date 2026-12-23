@@ -17,6 +17,7 @@
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMessageBox>
@@ -443,8 +444,22 @@ bool OperModel::OperBeamRun::runFlow(BeamData *beam, bool buildOnly)
         if (poRc != 0)
             appendLog(beam, BeamFlow::postExportFailureHint(BeamFlow::absInWorkDir(workDir, outDirRel)));
 
-        // 可视化适配器：把 BeamData 的梁几何 + 挠曲线渲染到原生 3D 视图
+        // 可视化适配器：把 BeamData 的梁几何 + 各成功工况挠曲线渲染到原生 3D 视图
         applyViewAdaptor(beam);
+        if (beam->lastViewOk && beam->lastViewCurveCount > 0)
+        {
+            QStringList curveIds;
+            const QJsonArray resArr = rr.res.value(QStringLiteral("results")).toArray();
+            for (const QJsonValue &v : resArr)
+            {
+                const QJsonObject r = v.toObject();
+                if (r.value(QStringLiteral("ok")).toBool(false) && r.value(QStringLiteral("x")).toArray().size() >= 2)
+                    curveIds.append(r.value(QStringLiteral("case_id")).toString());
+            }
+            appendLog(beam, QStringLiteral("3D 视图已更新：梁体 + %1 条挠曲线（%2；各工况统一缩放、颜色区分）")
+                                .arg(beam->lastViewCurveCount)
+                                .arg(curveIds.join(QStringLiteral(" / "))));
+        }
         beam->switchToResultTab = (rr.ok && poRc == 0);
     }
     else
