@@ -56,6 +56,8 @@ namespace PostExport
 
         bool hasData() const { return _hasData; }
         QString currentCaseId() const;
+        /** 切换当前工况（按 case_id）；不存在返回 false。重载结果后用于保持原选中工况。 */
+        bool selectCase(const QString &caseId);
         QStringList messageLog() const { return _messages; }
 
     signals:
