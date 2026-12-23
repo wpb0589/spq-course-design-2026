@@ -462,6 +462,338 @@ def solve_fem(bridge: dict, case: dict, n_points: int, n_elements: int = DEFAULT
     return {"x": xs, "M": M, "V": V, "w": w, "sigma": sigma, "extrema": ext, "mesh": mesh}
 
 
+def build_mesh_multi(L: float, n_elem: int, point_pairs: list[tuple[float, float]]
+                     ) -> tuple[list[float], list[tuple[int, float]], list[tuple[int, float, float]]]:
+    """多集中力网格：返回 (nodes, node_loads, internal_loads)。
+
+    point_pairs: [(x, P), ...]；
+    - node_loads: [(节点号, 集中力)]，荷载正好落在节点（或支座/端部）上；
+    - internal_loads: [(单元号, 局部坐标 ξ, 集中力)]，距节点过近（< MIN_INSERT_FRAC·le）
+      无法插点，按单元内一致等效节点力施加并在单元内回代突变。
+    与 build_mesh 共用同一套插入/容差规则，单荷载时等价于 build_mesh。
+    """
+    n_elem = max(1, int(n_elem))
+    nodes = [L * i / n_elem for i in range(n_elem + 1)]
+    tol = support_tol(L)
+    pairs = sorted((float(x), float(P)) for x, P in point_pairs)
+
+    # 先按升序尝试插入所有点（离两端过近的点留给节点/边界处理）
+    for x, _P in pairs:
+        if abs(x) <= tol or abs(x - L) <= tol:
+            continue
+        idx = bisect.bisect_left(nodes, x)
+        if idx < len(nodes) and abs(nodes[idx] - x) <= tol:
+            continue
+        e = idx - 1
+        x0 = nodes[e]
+        le = nodes[e + 1] - x0
+        d_left = x - x0
+        d_right = nodes[e + 1] - x
+        if d_left >= MIN_INSERT_FRAC * le and d_right >= MIN_INSERT_FRAC * le:
+            nodes.insert(idx, x)
+
+    node_loads: list[tuple[int, float]] = []
+    internal_loads: list[tuple[int, float, float]] = []
+    for x, P in pairs:
+        if P == 0.0:
+            continue
+        if abs(x) <= tol:
+            node_loads.append((0, P))
+            continue
+        if abs(x - L) <= tol:
+            node_loads.append((len(nodes) - 1, P))
+            continue
+        idx = bisect.bisect_left(nodes, x)
+        if idx < len(nodes) and abs(nodes[idx] - x) <= tol:
+            node_loads.append((idx, P))
+            continue
+        e = idx - 1
+        x0 = nodes[e]
+        le = nodes[e + 1] - x0
+        internal_loads.append((e, (x - x0) / le, P))
+    return nodes, node_loads, internal_loads
+
+
+def _assemble_terms(bridge: dict, q_total: float, nodes: list[float],
+                    node_loads: list[tuple[int, float]],
+                    internal_loads: list[tuple[int, float, float]]) -> tuple[list[float], float]:
+    """多荷载（均布 q_total + 若干节点/单元内集中力）的总体刚度与等效节点荷载求解。"""
+    I, _ = _section_props(bridge["b"], bridge["h"])
+    EI = bridge["E"] * I
+    nnode = len(nodes)
+    ndof = 2 * nnode
+    bw = BANDWIDTH
+    low = [[0.0] * (bw + 1) for _ in range(ndof)]
+    rhs = [0.0] * ndof
+
+    internal_by_elem: dict[int, list[tuple[float, float]]] = {}
+    for e, xi, P in internal_loads:
+        internal_by_elem.setdefault(e, []).append((xi, P))
+
+    for e in range(nnode - 1):
+        le = nodes[e + 1] - nodes[e]
+        if le <= 0.0:
+            raise FemSolverError(f"第 {e} 个单元长度非正: {le!r}")
+        c = EI / le ** 3
+        le2 = le * le
+        k_local = (
+            (12.0, 6.0 * le, -12.0, 6.0 * le),
+            (6.0 * le, 4.0 * le2, -6.0 * le, 2.0 * le2),
+            (-12.0, -6.0 * le, 12.0, -6.0 * le),
+            (6.0 * le, 2.0 * le2, -6.0 * le, 4.0 * le2),
+        )
+        dofs = (2 * e, 2 * e + 1, 2 * e + 2, 2 * e + 3)
+        for i in range(4):
+            gi = dofs[i]
+            for j in range(4):
+                gj = dofs[j]
+                if gi >= gj:
+                    low[gi][gi - gj] += c * k_local[i][j]
+        if q_total != 0.0:
+            rhs[dofs[0]] += q_total * le / 2.0
+            rhs[dofs[1]] += q_total * le2 / 12.0
+            rhs[dofs[2]] += q_total * le / 2.0
+            rhs[dofs[3]] -= q_total * le2 / 12.0
+        for xi, P in internal_by_elem.get(e, ()):
+            N1, N2, N3, N4 = _shape_funcs(xi, le)
+            rhs[dofs[0]] += P * N1
+            rhs[dofs[1]] += P * N2
+            rhs[dofs[2]] += P * N3
+            rhs[dofs[3]] += P * N4
+
+    for node_idx, P in node_loads:
+        rhs[2 * node_idx] += P
+
+    def fix(d: int) -> None:
+        for j in range(max(0, d - bw), d):
+            low[d][d - j] = 0.0
+        for i in range(d + 1, min(ndof, d + bw + 1)):
+            low[i][i - d] = 0.0
+        low[d][0] = 1.0
+        rhs[d] = 0.0
+
+    btype = bridge["type"]
+    if btype == "simply_supported":
+        fix(0)
+        fix(ndof - 2)
+    elif btype == "cantilever":
+        fix(0)
+        fix(1)
+    else:
+        raise FemSolverError(f"不支持的桥型: {btype}")
+
+    u = _ldlt_solve(ndof, low, rhs, bw)
+    return u, EI
+
+
+def _element_forces_multi(nodes: list[float], u: list[float], EI: float, q_total: float,
+                          internal_loads: list[tuple[int, float, float]]
+                          ) -> list[tuple[float, float, float, float, float, float, list[tuple[float, float]]]]:
+    """多荷载单元端力回代，返回每单元 (x0, le, M_left, M_right, V_left, qe, [(p_a, P), ...])。"""
+    internal_by_elem: dict[int, list[tuple[float, float]]] = {}
+    for e, xi, P in internal_loads:
+        internal_by_elem.setdefault(e, []).append((xi, P))
+
+    elems: list[tuple] = []
+    count = len(nodes) - 1
+    for e in range(count):
+        x0 = nodes[e]
+        x1 = nodes[e + 1]
+        le = x1 - x0
+        le2 = le * le
+        w1 = u[2 * e]
+        th1 = u[2 * e + 1]
+        w2 = u[2 * e + 2]
+        th2 = u[2 * e + 3]
+        c = EI / le ** 3
+        ku_th1 = c * (6.0 * le * w1 + 4.0 * le2 * th1 - 6.0 * le * w2 + 2.0 * le2 * th2)
+        ku_th2 = c * (6.0 * le * w1 + 2.0 * le2 * th1 - 6.0 * le * w2 + 4.0 * le2 * th2)
+
+        qe = q_total if q_total != 0.0 else 0.0
+        feq_th1 = qe * le2 / 12.0
+        feq_th2 = -qe * le2 / 12.0
+        pts: list[tuple[float, float]] = []
+        for xi, P in internal_by_elem.get(e, ()):
+            N1, N2, N3, N4 = _shape_funcs(xi, le)
+            feq_th1 += P * N2
+            feq_th2 += P * N4
+            pts.append((xi * le, P))
+
+        M_left = ku_th1 - feq_th1
+        M_right = feq_th2 - ku_th2
+        V_left = (M_right - M_left + 0.5 * qe * le2 + sum(P * (le - pa) for pa, P in pts)) / le
+        elems.append((x0, le, M_left, M_right, V_left, qe, pts))
+    return elems
+
+
+def _eval_point_multi(elems: list[tuple], nodes: list[float], u: list[float],
+                      W: float, x: float) -> tuple[float, float, float, float]:
+    """多荷载下在坐标 x 处求 (M, V, w, sigma)；节点处剪力取左极限。"""
+    idx = bisect.bisect_left(nodes, x) - 1
+    if idx < 0:
+        idx = 0
+    if idx >= len(elems):
+        idx = len(elems) - 1
+    x0, le, M_left, _M_right, V_left, qe, pts = elems[idx]
+    t = x - x0
+    if t < 0.0:
+        t = 0.0
+    elif t > le:
+        t = le
+    M = M_left + V_left * t - 0.5 * qe * t * t
+    V = V_left - qe * t
+    for p_a, p_P in pts:
+        if t > p_a:
+            M -= p_P * (t - p_a)
+            V -= p_P
+    N1, N2, N3, N4 = _shape_funcs(t / le, le)
+    w = N1 * u[2 * idx] + N2 * u[2 * idx + 1] + N3 * u[2 * idx + 2] + N4 * u[2 * idx + 3]
+    return M, V, w, M / W
+
+
+def compute_extrema_multi(nodes: list[float], u: list[float], elems: list[tuple], W: float,
+                          bridge: dict, node_loads: list[tuple[int, float]]) -> dict:
+    """多荷载（均布 + 若干集中力）在单元多项式上精确求取全梁极值。"""
+    M_cands: list[tuple[float, float]] = []
+    V_cands: list[tuple[float, float]] = []
+    w_cands: list[tuple[float, float]] = []
+
+    def M_at(ele: tuple, t: float) -> float:
+        x0, le, M_left, _M_right, V_left, qe, pts = ele
+        m = M_left + V_left * t - 0.5 * qe * t * t
+        for pa, P in pts:
+            if t > pa:
+                m -= P * (t - pa)
+        return m
+
+    for e, (x0, le, M_left, _M_right, V_left, qe, pts) in enumerate(elems):
+        w1 = u[2 * e]
+        th1 = u[2 * e + 1]
+        w2 = u[2 * e + 2]
+        th2 = u[2 * e + 3]
+
+        # 弯矩候选：端点 + 单元内抛物线顶点（qe≠0）+ 单元内集中力作用点
+        ts = [0.0, le]
+        if qe != 0.0:
+            t_vertex = V_left / qe
+            if 0.0 < t_vertex < le:
+                ts.append(t_vertex)
+        for pa, _P in pts:
+            if 0.0 < pa < le:
+                ts.append(pa)
+        for t in ts:
+            M_cands.append((x0 + t, M_at(elems[e], t)))
+
+        # 剪力候选：单元两端 + 单元内集中力作用点两侧突变
+        V_cands.append((x0, V_left))
+        acc = 0.0
+        for pa, P in sorted(pts):
+            v_before = V_left - qe * pa - acc
+            V_cands.append((x0 + pa, v_before))
+            V_cands.append((x0 + pa, v_before - P))
+            acc += P
+        V_cands.append((x0 + le, V_left - qe * le - acc))
+
+        # 挠度候选：端点 + 转角 θ(ξ)=0 的驻点（θ 为 ξ 的二次式）
+        for xi in (0.0, 1.0):
+            N1, N2, N3, N4 = _shape_funcs(xi, le)
+            wv = N1 * w1 + N2 * th1 + N3 * w2 + N4 * th2
+            w_cands.append((x0 + xi * le, wv))
+        a = (6.0 * w1 + 3.0 * le * th1 - 6.0 * w2 + 3.0 * le * th2) / le
+        b = (-6.0 * w1 - 4.0 * le * th1 + 6.0 * w2 - 2.0 * le * th2) / le
+        c = th1
+        roots: list[float] = []
+        if abs(a) > 1e-14 * max(1.0, abs(b), abs(c)):
+            disc = b * b - 4.0 * a * c
+            if disc >= 0.0:
+                sq = math.sqrt(disc)
+                roots = [(-b - sq) / (2.0 * a), (-b + sq) / (2.0 * a)]
+        elif abs(b) > 1e-14 * max(1.0, abs(c)):
+            roots = [-c / b]
+        for xi in roots:
+            if 0.0 < xi < 1.0:
+                N1, N2, N3, N4 = _shape_funcs(xi, le)
+                wv = N1 * w1 + N2 * th1 + N3 * w2 + N4 * th2
+                w_cands.append((x0 + xi * le, wv))
+
+    # 悬臂梁自由端节点集中力：右侧剪力突变为 V(L-)-P（与单工况 compute_extrema 的 DC-03 口径一致）；
+    # 简支梁端节点为支座，荷载由支座直接承担，不计入右侧突变
+    if bridge["type"] == "cantilever" and elems:
+        last_idx = len(nodes) - 1
+        p_end = sum(P for node_idx, P in node_loads if node_idx == last_idx)
+        if p_end != 0.0:
+            x0_e, le_e, _ml, _mr, v_l, qe_e, pts_e = elems[-1]
+            v_left_end = v_l - qe_e * le_e - sum(P for _pa, P in pts_e)
+            V_cands.append((nodes[-1], v_left_end - p_end))
+
+    M_max, M_max_x = _pick_extreme(M_cands, True)
+    M_min, M_min_x = _pick_extreme(M_cands, False)
+    V_max, V_max_x = _pick_extreme(V_cands, True)
+    V_min, V_min_x = _pick_extreme(V_cands, False)
+    w_max, w_max_x = _pick_extreme(w_cands, True)
+    sigma_max = max(abs(M_max), abs(M_min)) / W
+
+    return {
+        "M_max": M_max, "M_max_x": M_max_x,
+        "M_min": M_min, "M_min_x": M_min_x,
+        "V_max": V_max, "V_max_x": V_max_x,
+        "V_min": V_min, "V_min_x": V_min_x,
+        "w_max": w_max, "w_max_x": w_max_x,
+        "sigma_max": sigma_max,
+    }
+
+
+def solve_fem_terms(bridge: dict, terms: list[dict], n_points: int,
+                    n_elements: int = DEFAULT_N_ELEMENTS) -> dict:
+    """多工况线性叠加的梁单元有限元求解（terms: [{"factor": f, "case": validated_case}, ...]）。
+
+    弹性问题满足线性叠加：荷载 = Σ f·(q 或 P)，组装一次总体方程求解；
+    用于 `combinations`（荷载组合）与叠加结果展示。
+    """
+    L = bridge["L"]
+    I, W = _section_props(bridge["b"], bridge["h"])
+    q_total = 0.0
+    point_pairs: list[tuple[float, float]] = []
+    for term in terms:
+        f = float(term.get("factor", 1.0))
+        case = term["case"]
+        if f == 0.0:
+            continue
+        if case["kind"] == "uniform":
+            q_total += f * float(case["q"])
+        else:
+            point_pairs.append((float(case["x"]), f * float(case["P"])))
+
+    nodes, node_loads, internal_loads = build_mesh_multi(L, n_elements, point_pairs)
+    u, EI = _assemble_terms(bridge, q_total, nodes, node_loads, internal_loads)
+    elems = _element_forces_multi(nodes, u, EI, q_total, internal_loads)
+
+    n = int(n_points)
+    xs = [L * i / (n - 1) for i in range(n)]
+    M, V, w, sigma = [], [], [], []
+    for xi in xs:
+        m_val, v_val, w_val, s_val = _eval_point_multi(elems, nodes, u, W, xi)
+        M.append(m_val)
+        V.append(v_val)
+        w.append(w_val)
+        sigma.append(s_val)
+
+    ext = compute_extrema_multi(nodes, u, elems, W, bridge, node_loads)
+    elems_len = [nodes[i + 1] - nodes[i] for i in range(len(nodes) - 1)]
+    mesh = {
+        "element": "EB2-Hermite",
+        "n_nodes": len(nodes),
+        "n_elements": len(elems),
+        "n_dofs": 2 * len(nodes),
+        "h_max": max(elems_len) if elems_len else 0.0,
+        "h_min": min(elems_len) if elems_len else 0.0,
+        "load_points": len(point_pairs),
+        "nodal_loads": len(node_loads),
+        "internal_loads": len(internal_loads),
+    }
+    return {"x": xs, "M": M, "V": V, "w": w, "sigma": sigma, "extrema": ext, "mesh": mesh}
+
+
 def _rel_error(err: float, scale: float) -> float:
     if scale > 0.0:
         return err / scale

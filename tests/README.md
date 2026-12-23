@@ -338,3 +338,15 @@ python tests/report_export.py
 - **答辩片段**：`tests/evidence/d7_final/defense_notes.md`（测试设计 / V1.0→V2.0 六项指标对比 / 缺陷根因分析 / 可能提问速答）。
 - **08 个人工作总结**：`202400202023_杨喆.pdf`（学号_姓名.pdf，仅提交组长打包，不入库）。
 - **数字冻结**：`tests` 61、`ui_params` 72、`post_export` 42 = **175/175（100.0%）**；缺陷 **24/24 关闭（100.0%，高/中 6/6）**；V-001~V-003 误差与 p=4.00 不变；批量耗时 160.630 ms / 归档复跑 187.438 ms（均 4/4 通过）；主口径 CT-001~020 P 17/F 1/阻塞 2、补充表 27/27 P、抽查 4/4。
+
+## 15. 多工况荷载组合与集中力绘图关键点回归（2026-12-23，`TestCombinationAndPlotPoints` 7 条）
+
+- `tests/test_contract.py` 新增 `TestCombinationAndPlotPoints`（7 条，黑盒 CLI + 测试内独立闭式理论公式，不读取求解器输出当期望）：
+  1. `test_offcenter_point_load_plot_points`：简支梁 `P=100000 N, x=7 m`（`n_points=11`，网格 0,2,…,20 不含 7）——`x/M/V/w/sigma` 仍 11 点等距；`extrema` 与 `oracle.simply_point_extrema` 一致（`M_max=455000 @7`、`w_max_x≈9.183346`）；`meta.plot_points` 含 `x=7` 左/右两条（`M=455000`，`V=65000/-35000`）与 `w_max` 点；`sigma_max_x=7`。
+  2. `test_aligned_grid_point_load_has_no_plot_points`：全跨均布与 `x=10` 跨中集中力的关键点均在网格上，不输出 `plot_points` / `sigma_max_x`（兼容既有 fixtures）。
+  3. `test_combination_analytic_linear_superposition`：`COMB1=LC1+LC2` 数组逐点等于闭式叠加；`extrema` `M_max=910000 @7`、`M_min=0`、`V_max=165000`、`V_min=-135000`、`w_max≈0.0925178 @9.65`（测试内黄金分割独立求极大）；`meta.solver=superposition-v1/combined/base_solver/terms`；`plot_points` 含 `x=7` 的 `V=95000/-5000` 与 `w_max` 点。
+  4. `test_combination_factors_and_fem`：系数 `0.5/2.0` 正确（`M_max=1.1375e6`、`V_max=180000`、`V_min=-120000`）；`beam_fem` 组合与解析叠加一致（`M_max≈910000`、`V_max≈165000`、`V_min≈-135000`、`w_max≈0.0925`，`base_solver=beam-fem-eb2-v1`、`meta.error`、`plot_points`）。
+  5. `test_combination_cantilever_superposition`：悬臂梁 `q=5000 + 端部 P=50000`（analytic/FEM）`M_min=-2e6@0`、`V_max=150000`、`V_min=0@20`（端部右侧约定）、`w_max=0.607638889@20`。
+  6. `test_combination_validation_errors`：引用不存在工况/重复 id（工况名或组合名）/空 terms/非数值 factor/`combinations` 非数组 → 退出码 2、`ok=false`、`E_INVALID_VALUE` 或 `E_MISSING_FIELD`、`results=[]`。
+  7. `test_combination_base_case_failure`：`LC2` 越界失败 → `LC1 ok`、`LC2 E_INVALID_LOAD_X`、`COMB1 ok=false / E_COMBINATION_BASE_FAILED`、退出码 2。
+- 当前全量（`main` + 本轮改动）：`tests` **68/68**、`ui_params` **78/78**、`post_export` **45/45** = **191/191**（原 175 条不变、全部通过；V1.0/V2.0/D7 历史归档中的 175 为当时口径）。
