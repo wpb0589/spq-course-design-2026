@@ -331,11 +331,12 @@ namespace PostExport
             return;
         const CaseData &data = _cases.at(_currentCase);
         const Extrema &ext = data.extrema;
+        // 摘要表数值用工程记数（|v|∈[1e-3,1e6) 定点、其余规范指数），保留 6 位有效数字（w_max 0.0925178、sigma 2.84368e7）
         const QStringList values = {
-            ResultLoader::formatSci(ext.M_max, 4),
-            ResultLoader::formatSci(ext.M_min, 4),
-            ResultLoader::formatSci(ext.w_max, 4),
-            ResultLoader::formatSci(ext.sigma_max, 4)
+            ResultLoader::formatSci(ext.M_max, 6),
+            ResultLoader::formatSci(ext.M_min, 6),
+            ResultLoader::formatSci(ext.w_max, 6),
+            ResultLoader::formatSci(ext.sigma_max, 6)
         };
         const QStringList positions = {
             positionText(ext.M_max_x),
