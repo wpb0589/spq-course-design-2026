@@ -1,7 +1,7 @@
 # D7 最终证据归档（v0.7 定稿，2026-12-23）
 
 > 用途：`docs/03_软件测试报告.md`（v0.7 定稿）与 `docs/04_软件质量改进报告.md`（v0.7 定稿）所引用关键证据的集中归档，供交付检查与答辩复核。
-> 定稿基线：`v2.0` annotated tag @ `8311882`；D7 定稿 `main` @ `86f557a`（其后 PR #101/#103/#104/#105 仅文档同步，代码与 `v2.0` 相同）。
+> 定稿基线：`v2.0` annotated tag @ `8311882`；D7 定稿 `main` @ `386e4bf`（PR #100~#111 仅文档/说明与验证脚本打印口径同步，求解与测试代码及 `verification_report.json` 与 `v2.0` 相同）。
 > 原则：所有数值只来自脚本实际运行输出，不手工填写；本目录文件为对应原始证据的**只读副本**（原件路径见下表），`SHA256SUMS.txt` 用于核对一致性。
 
 ## 1. 归档文件清单
@@ -16,6 +16,7 @@
 | `ENV.txt` | 环境与版本快照（OS/Python/CPU/git 提交/tag/文件哈希） | 本目录生成 |
 | `SHA256SUMS.txt` | 本目录归档文件 SHA256 校验和 | 本目录生成 |
 | `defense_notes.md` | 答辩片段（测试设计、指标对比、缺陷根因分析）与可能提问要点 | 本目录编写 |
+| `verification_final_note.md` | 黄训涛《03 报告「工程计算正确性验证」最终稿》交付说明原件（2026-12-23，D7）：最终稿文件清单、表数据逐位一致结论、基线 `main @ 86f557a` 复核（`verification_report.json` 16919 B、sha256 `2a74acf5…`、`verify_d5_numeric.py` 116/116、`verify_regression.py` 5/5、`verify_driver_call.py` 12/12）、PR #107 打印口径与表 3 表头更正；对应 03 §4.2 D7 定稿附注与图 1/图 2（`model_solver/evidence/d5_numeric/figures/`） | 交付说明原件（黄训涛→杨喆，2026-12-23） |
 
 ## 2. 可复现命令（仓库根目录，Windows + Python 3.13.14，仅标准库）
 
