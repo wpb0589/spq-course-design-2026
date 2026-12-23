@@ -5,13 +5,15 @@
     python post_export/evidence/d7_final/run_d7_verify.py
 
 核验内容：
-  1. 命令一致性：README.md 与 docs/05_操作说明.md 的 7 条关键命令逐字一致
+  1. 命令一致性：README.md 与 docs/05_操作说明.md 的 10 条关键命令逐字一致
+     （求解、收敛验证、后处理、三套测试、combo 预设、Web 表单、batch_runner、report_export）
   2. 快速开始（README）：solve fixtures -> out/res.json；post_export fixture -> out/post_export
   3. 三套测试：tests 61 / ui_params 72 / post_export 42 = 175/175
   4. 命令行全链路（README 常用命令）：req_cli --preset combo --out out/req.json -> --check
      -> --case-map -> solve.py -> post_export.py（24 文件）-> --case LC2（6 文件、CSV 一致）
   5. 辅助入口：--help / --list-presets / --form-spec；param_ui.py --port 8765（HTTP 200）；
-     run_error_cases.py 6/6；verify_convergence.py
+     run_error_cases.py 6/6；verify_convergence.py（与仓库报告逐字节一致）；
+     batch_runner.py（4/4 批次）；report_export.py（全量 175 条）
   6. 异常用例 E-01~E-04 直调（6 项）：退出码 2、中文提示、无 Traceback、不产出非法文件
 
 产出：out/d7_final/（链式输出，已 gitignore）；本目录 verify_results.json 与 transcripts/（可复跑）。
@@ -108,6 +110,9 @@ def main():
         "python -m unittest discover -s post_export/tests -t .",
         "python ui_params/req_cli.py --preset combo --out out/req.json",
         "python ui_params/param_ui.py --port 8765",
+        "python model_solver/verify_convergence.py --out model_solver/verification_report.json",
+        "python tests/batch_runner.py --repeat 3 --out out/batch_stats.json",
+        "python tests/report_export.py --label V2.0 --repeat 3 --all-suites",
     ]
     for c in shared_cmds:
         add("docs", "README 与 05 逐字一致：" + c, (c in readme) and (c in doc05),
@@ -262,14 +267,44 @@ def main():
         f.write("HTTP probe: status=%s page_len=%d contains_梁桥=%s\n" % (status, len(page), "梁桥" in page))
     add("aux", "param_ui.py --port 8765 启动且 GET / → HTTP 200", web_ok, web_detail)
 
-    rc, out, err = run("aux_verify_convergence", ["model_solver/verify_convergence.py", "--out", WORK_REL + "/verification_report.json"])
-    vr_p = os.path.join(WORK, "verification_report.json")
+    # verify_convergence（README 常用命令逐字；运行前后备份/恢复受版本控制的同名报告文件）
+    vr_repo = os.path.join(ROOT, "model_solver/verification_report.json")
+    vr_orig = open(vr_repo, "rb").read() if os.path.exists(vr_repo) else b""
+    rc, out, err = run("aux_verify_convergence", ["model_solver/verify_convergence.py", "--out", "model_solver/verification_report.json"])
+    vr_new = open(vr_repo, "rb").read() if os.path.exists(vr_repo) else b""
     try:
-        vr = json.load(io.open(vr_p, encoding="utf-8"))
+        vr = json.loads(vr_new.decode("utf-8"))
     except Exception:
         vr = {}
-    add("aux", "verify_convergence.py 复跑输出报告", rc == 0 and os.path.exists(vr_p) and len(vr) > 0,
-        "rc=%d keys=%s" % (rc, sorted(vr.keys())[:6]))
+    same_vr = bool(vr_orig) and vr_new == vr_orig
+    if vr_orig:
+        open(vr_repo, "wb").write(vr_orig)   # 恢复，保持工作树干净
+    add("aux", "verify_convergence.py（README 命令）复跑，报告与仓库同名文件逐字节一致", rc == 0 and len(vr) > 0 and same_vr,
+        "rc=%d bytes=%d identical=%s keys=%s" % (rc, len(vr_new), same_vr, sorted(vr.keys())[:6]))
+
+    # batch_runner（README 常用命令逐字）
+    rc, out, err = run("aux_batch_runner", ["tests/batch_runner.py", "--repeat", "3", "--out", "out/batch_stats.json"])
+    bs_p = os.path.join(ROOT, "out/batch_stats.json")
+    try:
+        bs = json.load(io.open(bs_p, encoding="utf-8"))
+    except Exception:
+        bs = {}
+    bs_sum = bs.get("summary", {})
+    add("aux", "batch_runner.py --repeat 3 --out out/batch_stats.json：4/4 批次通过（100.0%）",
+        rc == 0 and bs_sum.get("total_batches") == 4 and bs_sum.get("passed_batches") == 4 and "通过率 100.0%" in out,
+        "rc=%d batches=%s/%s avg_ms=%s" % (rc, bs_sum.get("passed_batches"), bs_sum.get("total_batches"), bs_sum.get("avg_ms")))
+
+    # report_export（README 常用命令逐字；默认写 tests/evidence/test_report.{json,md}，运行前备份、运行后恢复）
+    ev_paths = [os.path.join(ROOT, "tests/evidence/test_report.json"), os.path.join(ROOT, "tests/evidence/test_report.md")]
+    ev_orig = {p: (open(p, "rb").read() if os.path.exists(p) else b"") for p in ev_paths}
+    rc, out, err = run("aux_report_export", ["tests/report_export.py", "--label", "V2.0", "--repeat", "3", "--all-suites"], timeout=600)
+    for p, b in ev_orig.items():
+        if b:
+            open(p, "wb").write(b)
+    ok_rep = (rc == 0 and "已写出" in out and "合计 175 条" in out and "通过率 100.0%" in out
+              and "ui_params 72" in out and "post_export 42" in out and "批量耗时：4/4 通过" in out)
+    add("aux", "report_export.py --label V2.0 --repeat 3 --all-suites：全量 175 条通过、批量 4/4",
+        ok_rep, "rc=%d tail=%s" % (rc, ((out.strip().splitlines() or [""])[-1])[:110]))
 
     # run_error_cases
     rc, out, err = run("aux_run_error_cases", ["post_export/run_error_cases.py", "--outdir", WORK_REL + "/error_demo"])
