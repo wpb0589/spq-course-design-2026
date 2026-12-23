@@ -35,6 +35,6 @@ python -m unittest discover -s post_export/tests -t .
 
 ## 口径与边界说明
 
-- **提交统计**：截至 `origin/main` @ `86f557a`，本人非合并提交 29 个（25 个绑定邮箱 + 4 个 D1 历史邮箱提交；PR #4 与 PR #13 各含一组内容相同的 4 个 D1 提交，按不同内容折算 25 项）；以合并人身份合入 PR 21 个；发起 PR 20 个（已合入 17、关闭未合并 1、D7 在审 2：PR #110、#111）；对 24 个非本人 PR 提交 Review 25 次。核对方法：`git log origin/main --no-merges --format='%h|%an|%ae|%s'`、GitHub API `/pulls`、`/issues`、`/reviews`。
+- **提交统计**：截至 `origin/main` @ `386e4bf`，本人非合并提交 31 个（27 个绑定邮箱 + 4 个 D1 历史邮箱提交；PR #4 与 PR #13 各含一组内容相同的 4 个 D1 提交，按不同内容折算 27 项）；以合并人身份合入 PR 21 个；发起 PR 20 个（已合入 19、关闭未合并 1、在审 1：PR #114）；对 24 个非本人 PR 提交 Review 25 次。核对方法：`git log origin/main --no-merges --format='%h|%an|%ae|%s'`、GitHub API `/pulls`、`/issues`、`/reviews`。
 - **GUI 证据**：`defense/01`~`04` 为构建机产物，仅复制展示，未在本机生成；`defense/07` 为同链路渲染面板，不是 `AppBeamBridge.exe` 窗口截图。
-- **在审事项**：PR #110（02 v0.19）、PR #111（01 v0.9 参数/工况章节核对）截至本包整理时为 open，待非作者 Approve 合入；Issue #93 电子签名本人确认已回帖（comment-7975331039），王鹏博、杨喆待本人回帖确认，主笔不代签、不代确认。
+- **在审事项**：PR #110（02 v0.19）已合入 `45875f8`；PR #111（01 v0.10 参数/工况章节核对，承接 #108 的 v0.9 求解章节核对）已合入 `386e4bf`；本证据包 PR #114 截至整理时为 open，待非作者 Approve 合入；Issue #93 电子签名本人确认已回帖（comment-7975331039），王鹏博、杨喆待本人回帖确认，主笔不代签、不代确认。
