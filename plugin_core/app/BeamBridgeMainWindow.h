@@ -7,6 +7,7 @@
 
 #include "BeamReqBuilder.h"
 
+class BeamData;
 class QComboBox;
 class QLabel;
 class QLineEdit;
@@ -17,13 +18,14 @@ class QTableWidget;
 class QTabWidget;
 
 /**
- * @brief AppBeamBridge 主窗口（D3 集成，Issue #6 / R-002）
+ * @brief AppBeamBridge 业务面板（FastCAE 原生界面停靠面板，全链路原生）
  *
- * “参数与工况”页：原生 Qt 表单（字段与 ui_params/form_spec.py 对齐）→ 外部进程
- *   `python ui_params/req_cli.py --spec out/ui_form.json --out <req.json>` 校验并生成 req.json；
- * “运行主流程”：复用 BeamRunController 调用 solve.py → 读取 res.json；
- * “结果展示”页：极值表（含 req.json 的 id→name 映射）、M/V/w/sigma 曲线（FastCAE 原生
- *   FITKPlotWindow 绘图组件 PostExport::FITKPostExportWidget 展示）与“导出当前工况 CSV”按钮。
+ * 视图层（View）：只负责表单控件、极值表、FITKPlotWindow 曲线与日志展示；
+ * 业务逻辑全部交给 FastCAE Operator 层（OperModel::OperBeamRun，注册名 actionBeamRun /
+ * actionBeamValidate / actionBeamPresetSimply / actionBeamPresetCantilever）：
+ *  - 按钮与 Ribbon 动作都触发操作器；
+ *  - 操作器通过数据对象 BeamData（FITKAbstractDataObject，全局数据 GDTOther+1）读写表单/结果；
+ *  - 本面板监听 BeamData::dataChanged / logAppended / formUpdated 刷新界面。
  * 本类作为业务面板由 BeamNativeMainWindow（GUI::MainWindow）嵌入左侧停靠区；
  * 无界面端到端回归仍由 CommandLineHandler（-nogui）提供，行为不变。
  */
@@ -41,7 +43,7 @@ public:
     void applyPreset(int index);
 
     /**
-     * @brief 以当前表单执行“校验并生成 req.json”（buildOnly=true）或完整主流程
+     * @brief 以当前表单执行“校验并生成 req.json”（buildOnly=true）或完整主流程（经操作器）
      */
     bool runCurrentForm(bool buildOnly);
 
@@ -56,6 +58,10 @@ public:
      */
     bool runUiSmoke(const QString &outDir);
 
+public slots:
+    /** 把当前表单控件与路径同步到 BeamData（由操作器经 Qt 元对象调用，或按钮触发前调用） */
+    void syncFormToData();
+
 private slots:
     void onAddCase();
     void onRemoveCase();
@@ -68,13 +74,17 @@ private slots:
     void onBrowseOutDir();
     void onBridgeTypeChanged(int index);
 
+    // 数据对象 BeamData 的信号槽（Operator -> Data -> View）
+    void onBeamDataChanged();
+    void onBeamLogAppended(const QString &text);
+    void onBeamFormUpdated();
+
 private:
     BeamFormData collectForm() const;
     void setForm(const BeamFormData &data);
     void appendLog(const QString &text);
     bool runFlow(bool buildOnly);
-    int runPostExport(const QString &resPath, const QString &outDir, const QString &caseFilter,
-                      QString *stdoutText, QString *stderrText);
+    bool triggerOperator(const QString &key);
     void populateResultArea();
     void updateSvgPreview();
     QString caseName(const QString &caseId) const;
@@ -83,11 +93,13 @@ private:
 
     QString _workDir;
     bool _silentMode = false;
+    BeamData *_beam = nullptr;
 
     // 预设数据（来源 ui_params/presets.py，经 req_cli.py --form-spec 读取；失败时回退内置）
     QList<BeamPreset> _presets;
     bool _presetsFromSpec = false;
 
+    // 最近一次运行结果（由 BeamData 同步而来，供界面与 -uismoke 读取）
     QJsonObject _lastReq;
     QJsonObject _lastRes;
     QString _lastResRelPath;

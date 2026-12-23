@@ -1,8 +1,14 @@
 #include "BeamBridgeMainWindow.h"
-#include "BeamRunController.h"
-#include "BeamSolverDriver.h"
+#include "BeamData.h"
+#include "BeamFlowSupport.h"
+
+#include "FITK_Kernel/FITKAppFramework/FITKAppFramework.h"
+#include "FITK_Kernel/FITKAppFramework/FITKGlobalData.h"
+#include "FITK_Kernel/FITKCore/FITKOperatorRepo.h"
+#include "FITK_Kernel/FITKCore/FITKActionOperator.h"
 
 #include <QAbstractItemView>
+#include <QAction>
 #include <QApplication>
 #include <QComboBox>
 #include <QDateTime>
@@ -143,95 +149,13 @@ namespace
         return label;
     }
 
-    // ---- v2.0 改进项（D6）：契约错误码 -> 中文处理建议，集中维护避免提示文案散落 ----
-
-    QString errorCodeHint(const QString &code)
-    {
-        if (code == QLatin1String("E_INVALID_JSON"))
-            return QStringLiteral("请求/结果文件不是合法 JSON 对象，请在页面①重新校验生成 req.json 后重试");
-        if (code == QLatin1String("E_MISSING_FIELD"))
-            return QStringLiteral("缺少必填字段，请对照页面①的字段规则补齐后重新校验");
-        if (code == QLatin1String("E_INVALID_VALUE"))
-            return QStringLiteral("字段取值不符合约束（如 L/b/h/E≤0、nu 越界、q/P≤0、id 重复或非法），请按页面①规则修正");
-        if (code == QLatin1String("E_INVALID_LOAD_X"))
-            return QStringLiteral("集中力位置须满足 0 ≤ x ≤ L，请修正集中力荷载的 x");
-        if (code == QLatin1String("E_UNSUPPORTED_TYPE"))
-            return QStringLiteral("连续梁为 v1.1 预留，请选择简支梁或悬臂梁");
-        if (code == QLatin1String("E_SOLVER_ERROR"))
-            return QStringLiteral("求解器内部错误，请查看日志中 solve.py 的错误输出");
-        if (code == QLatin1String("E_WRITE_FAILED"))
-            return QStringLiteral("结果或后处理文件写出失败，请检查输出路径是否存在且目录可写");
-        return QString();
-    }
-
-    // 从文本（req_cli.py 的问题清单或 solve.py 摘要）提取去重后的契约错误码
-    QStringList errorCodesInText(const QString &text)
-    {
-        QStringList codes;
-        static const QRegularExpression re(QStringLiteral("\\[(E_[A-Z_]+)\\]"));
-        auto it = re.globalMatch(text);
-        while (it.hasNext())
-        {
-            const QString code = it.next().captured(1);
-            if (!code.isEmpty() && !codes.contains(code))
-                codes.append(code);
-        }
-        return codes;
-    }
-
-    // 从 res.json 的顶层 error 与失败工况 error 提取去重后的错误码
-    QStringList errorCodesInRes(const QJsonObject &res)
-    {
-        QStringList codes;
-        auto add = [&codes](const QString &code)
-        {
-            if (!code.isEmpty() && !codes.contains(code))
-                codes.append(code);
-        };
-        add(res.value(QStringLiteral("error")).toObject().value(QStringLiteral("code")).toString());
-        const QJsonArray results = res.value(QStringLiteral("results")).toArray();
-        for (const QJsonValue &v : results)
-        {
-            const QJsonObject r = v.toObject();
-            if (!r.value(QStringLiteral("ok")).toBool(false))
-                add(r.value(QStringLiteral("error")).toObject().value(QStringLiteral("code")).toString());
-        }
-        return codes;
-    }
-
-    // 组装“处理建议：...”行；无可用映射时返回空串
-    QString formatErrorHints(const QStringList &codes)
-    {
-        QStringList hints;
-        for (const QString &code : codes)
-        {
-            const QString hint = errorCodeHint(code);
-            if (!hint.isEmpty())
-                hints << QStringLiteral("[%1] %2").arg(code, hint);
-        }
-        if (hints.isEmpty())
-            return QString();
-        return QStringLiteral("处理建议：%1").arg(hints.join(QStringLiteral("；")));
-    }
-
-    // 后处理 / 导出失败时的定位建议（输出目录指向已存在文件是 -uismoke post_fail 的典型场景）
-    QString postExportFailureHint(const QString &absOutDir)
-    {
-        const QFileInfo outInfo(absOutDir);
-        if (outInfo.exists() && !outInfo.isDir())
-        {
-            return QStringLiteral("处理建议：输出目录 %1 已是已存在文件，请改为不存在的目录或可写目录后重试")
-                .arg(QDir::toNativeSeparators(absOutDir));
-        }
-        return QStringLiteral("处理建议：请检查后处理输出目录 %1 是否可创建/可写，并查看 post_export 日志后重试")
-            .arg(QDir::toNativeSeparators(absOutDir));
-    }
 }
 
 BeamBridgeMainWindow::BeamBridgeMainWindow(const QString &workDir, const QString &reqPath, const QString &resPath,
                                            QWidget *parent)
     : QMainWindow(parent), _workDir(QDir(workDir).absolutePath())
 {
+    setObjectName(QStringLiteral("BeamBridgePanel"));
     setWindowTitle(QStringLiteral("AppBeamBridge — 梁桥受力分析（FastCAE）"));
     resize(1180, 800);
 
@@ -421,13 +345,30 @@ BeamBridgeMainWindow::BeamBridgeMainWindow(const QString &workDir, const QString
     if (!_presetsFromSpec)
         appendLog(QStringLiteral("提示：读取 ui_params 预设失败，回退内置示例值：%1").arg(presetError));
 
+    // 绑定 FastCAE 数据对象 BeamData（全局数据 GDTOther+1，由 GlobalDataFactory 创建）
+    if (FITKAPP != nullptr && FITKAPP->getGlobalData() != nullptr)
+        _beam = FITKAPP->getGlobalData()->getData<BeamData>(AppFrame::FITKGlobalDT::GDTOther + 1);
+    if (_beam != nullptr)
+    {
+        _beam->workDir = _workDir;
+        _beam->reqPath = reqPath;
+        _beam->resPath = resPath;
+        _beam->outDir = _outDirEdit->text().trimmed();
+        connect(_beam, &BeamData::dataChanged, this, &BeamBridgeMainWindow::onBeamDataChanged);
+        connect(_beam, &BeamData::logAppended, this, &BeamBridgeMainWindow::onBeamLogAppended);
+        connect(_beam, &BeamData::formUpdated, this, &BeamBridgeMainWindow::onBeamFormUpdated);
+    }
+
     // 默认载入简支梁全跨均布示例
     applyPreset(0);
+    syncFormToData();
 
     const QString smokeDir = qApp->property("BeamUiSmokeDir").toString();
     if (!smokeDir.isEmpty())
     {
         _silentMode = true;
+        if (_beam != nullptr)
+            _beam->silentMode = true;
         QTimer::singleShot(600, this, [this, smokeDir]()
         {
             runUiSmoke(smokeDir);
@@ -527,51 +468,20 @@ const BeamPreset *BeamBridgeMainWindow::presetByKey(const QString &key) const
 
 void BeamBridgeMainWindow::applyPreset(int index)
 {
-    const QString key = (index == 1) ? QStringLiteral("cantilever_tip") : QStringLiteral("simple_uniform");
-    if (const BeamPreset *preset = presetByKey(key))
-    {
-        setForm(preset->form);
-        appendLog(QStringLiteral("已载入预设（来源 ui_params/presets.py）：%1").arg(preset->title));
-        return;
-    }
-
-    // 回退：--form-spec 读取失败时使用内置示例值（与 ui_params/presets.py 保持一致，修改需同步）
-    BeamFormData data;
-    if (index == 1)
-    {
-        data.bridgeType = QStringLiteral("cantilever");
-        BeamCaseForm c;
-        c.id = QStringLiteral("LC3");
-        c.name = QStringLiteral("自由端集中力");
-        c.kind = QStringLiteral("point");
-        c.P = QStringLiteral("50000");
-        c.x = QStringLiteral("20");
-        data.cases.append(c);
-        setForm(data);
-        appendLog(QStringLiteral("已载入示例：悬臂梁自由端集中力 P=50 kN @ x=20 m（V-003，x=0 固端、x=L 自由端）"));
-    }
-    else
-    {
-        data.bridgeType = QStringLiteral("simply_supported");
-        BeamCaseForm c;
-        c.id = QStringLiteral("LC1");
-        c.name = QStringLiteral("全跨均布");
-        c.kind = QStringLiteral("uniform");
-        c.q = QStringLiteral("10000");
-        data.cases.append(c);
-        setForm(data);
-        appendLog(QStringLiteral("已载入示例：简支梁全跨均布 q=10 kN/m（V-001）"));
-    }
+    // 预设由操作器 OperBeamRun（actionBeamPresetSimply / actionBeamPresetCantilever）完成：
+    // 操作器读 ui_params 预设写入数据对象 BeamData，再经 formUpdated 信号回填本面板表单。
+    triggerOperator(index == 1 ? QStringLiteral("actionBeamPresetCantilever")
+                               : QStringLiteral("actionBeamPresetSimply"));
 }
 
 void BeamBridgeMainWindow::onPresetSimplyUniform()
 {
-    applyPreset(0);
+    triggerOperator(QStringLiteral("actionBeamPresetSimply"));
 }
 
 void BeamBridgeMainWindow::onPresetCantileverTip()
 {
-    applyPreset(1);
+    triggerOperator(QStringLiteral("actionBeamPresetCantilever"));
 }
 
 void BeamBridgeMainWindow::onAddCase()
@@ -632,58 +542,7 @@ void BeamBridgeMainWindow::appendLog(const QString &text)
 
 QString BeamBridgeMainWindow::absInWorkDir(const QString &path) const
 {
-    if (path.isEmpty())
-        return QString();
-    if (QDir::isAbsolutePath(path))
-        return QDir::cleanPath(path);
-    return QDir(_workDir).absoluteFilePath(path);
-}
-
-int BeamBridgeMainWindow::runPostExport(const QString &resPath, const QString &outDir, const QString &caseFilter,
-                                        QString *stdoutText, QString *stderrText)
-{
-    if (stdoutText) stdoutText->clear();
-    if (stderrText) stderrText->clear();
-
-    const QString absRes = absInWorkDir(resPath);
-    const QString absOut = absInWorkDir(outDir);
-    QProcess proc;
-    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    env.remove(QStringLiteral("PYTHONHOME"));   // 内嵌 Python37 的 HOME，不能传给外部 Python 3.x
-    env.remove(QStringLiteral("PYTHONPATH"));
-    env.insert(QStringLiteral("PYTHONIOENCODING"), QStringLiteral("utf-8"));
-    env.insert(QStringLiteral("PYTHONUTF8"), QStringLiteral("1"));
-    proc.setProcessEnvironment(env);
-    proc.setWorkingDirectory(_workDir);
-    proc.setProcessChannelMode(QProcess::SeparateChannels);
-
-    QStringList args;
-    args << QStringLiteral("post_export/post_export.py")
-         << QStringLiteral("--res") << absRes
-         << QStringLiteral("--outdir") << absOut;
-    if (!caseFilter.isEmpty())
-        args << QStringLiteral("--case") << caseFilter;
-
-    proc.start(BeamSolverDriver::pythonExecutable(), args);
-    if (!proc.waitForStarted(15000))
-    {
-        if (stderrText)
-            *stderrText = QStringLiteral("无法启动后处理进程（python 不可用）：%1").arg(proc.errorString());
-        return 3;
-    }
-    if (!proc.waitForFinished(120000))
-    {
-        proc.kill();
-        proc.waitForFinished(3000);
-        if (stderrText)
-            *stderrText = QStringLiteral("后处理进程超时（120000 ms）");
-        return 3;
-    }
-    if (stdoutText) *stdoutText = QString::fromUtf8(proc.readAllStandardOutput()).trimmed();
-    if (stderrText) *stderrText = QString::fromUtf8(proc.readAllStandardError()).trimmed();
-    if (proc.exitStatus() != QProcess::NormalExit)
-        return 3;
-    return proc.exitCode();
+    return BeamFlow::absInWorkDir(_workDir, path);
 }
 
 bool BeamBridgeMainWindow::runCurrentForm(bool buildOnly)
@@ -693,155 +552,67 @@ bool BeamBridgeMainWindow::runCurrentForm(bool buildOnly)
 
 bool BeamBridgeMainWindow::runFlow(bool buildOnly)
 {
-    const QString reqCli = QDir(_workDir).absoluteFilePath(QStringLiteral("ui_params/req_cli.py"));
-    const QString solvePy = QDir(_workDir).absoluteFilePath(QStringLiteral("model_solver/solve.py"));
-    const QString postPy = QDir(_workDir).absoluteFilePath(QStringLiteral("post_export/post_export.py"));
-    if (!QFileInfo::exists(reqCli) || !QFileInfo::exists(solvePy) || !QFileInfo::exists(postPy))
+    syncFormToData();
+    triggerOperator(buildOnly ? QStringLiteral("actionBeamValidate") : QStringLiteral("actionBeamRun"));
+    return _lastRunOk;
+}
+
+void BeamBridgeMainWindow::syncFormToData()
+{
+    if (_beam == nullptr)
+        return;
+    _beam->workDir = _workDir;
+    _beam->form = collectForm();
+    _beam->reqPath = _reqEdit->text().trimmed();
+    _beam->resPath = _resEdit->text().trimmed();
+    _beam->outDir = _outDirEdit->text().trimmed();
+    _beam->silentMode = _silentMode;
+}
+
+void BeamBridgeMainWindow::onBeamLogAppended(const QString &text)
+{
+    appendLog(text);
+}
+
+void BeamBridgeMainWindow::onBeamFormUpdated()
+{
+    if (_beam == nullptr)
+        return;
+    setForm(_beam->form);
+}
+
+void BeamBridgeMainWindow::onBeamDataChanged()
+{
+    if (_beam == nullptr)
+        return;
+    _lastReq = _beam->req;
+    _lastRes = _beam->res;
+    _lastResRelPath = _beam->lastResRelPath;
+    _lastOutRelDir = _beam->outDir;
+    _lastRunOk = _beam->lastRunOk;
+    _lastPostRc = _beam->lastPostRc;
+    _lastSummary = _beam->lastSummary;
+
+    statusBar()->setStyleSheet(_beam->statusError ? QStringLiteral("color:#b00020;") : QString());
+    statusBar()->showMessage(_beam->statusText);
+    populateResultArea();
+    if (_beam->switchToResultTab && _tabs != nullptr)
+        _tabs->setCurrentIndex(1);
+}
+
+bool BeamBridgeMainWindow::triggerOperator(const QString &key)
+{
+    Core::FITKActionOperator *op = Core::FITKOperatorRepo::getInstance()->getOperatorT<Core::FITKActionOperator>(key);
+    if (op == nullptr)
     {
-        const QString msg = QStringLiteral("工作目录缺少 ui_params/req_cli.py、model_solver/solve.py 或 post_export/post_export.py：%1（请用 -workdir 指定仓库根目录）").arg(QDir::toNativeSeparators(_workDir));
-        appendLog(msg);
-        statusBar()->setStyleSheet(QStringLiteral("color:#b00020;"));
-        statusBar()->showMessage(msg.left(140));
-        if (!_silentMode)
-            QMessageBox::warning(this, QStringLiteral("工作目录无效"), msg);
+        appendLog(QStringLiteral("未找到操作器：%1（请确认 OperatorsModel 已加载）").arg(key));
         return false;
     }
-
-    const QString reqRel = _reqEdit->text().trimmed();
-    const QString resRel = _resEdit->text().trimmed();
-    if (reqRel.isEmpty() || resRel.isEmpty())
-    {
-        const QString msg = QStringLiteral("请填写 req.json 与 res.json 输出路径。");
-        appendLog(msg);
-        if (!_silentMode)
-            QMessageBox::warning(this, QStringLiteral("路径不完整"), msg);
-        return false;
-    }
-
-    // v2.0 改进：Python 环境预检——缺少解释器时给中文指引，不把 QProcess 英文错误直接抛给用户
-    if (QStandardPaths::findExecutable(QStringLiteral("python")).isEmpty()
-        && QStandardPaths::findExecutable(QStringLiteral("python3")).isEmpty())
-    {
-        const QString msg = QStringLiteral("未找到 Python 解释器：请安装 Python 3.9+ 并将 python 加入 PATH 后重试。");
-        appendLog(msg);
-        statusBar()->setStyleSheet(QStringLiteral("color:#b00020;"));
-        statusBar()->showMessage(QStringLiteral("未找到 Python 解释器，请检查 PATH"));
-        if (!_silentMode)
-            QMessageBox::warning(this, QStringLiteral("缺少 Python 环境"), msg);
-        return false;
-    }
-    _lastPostRc = -1;
-
-    const BeamFormData form = collectForm();
-    QApplication::setOverrideCursor(Qt::WaitCursor);
-
-    appendLog(QString());
-    appendLog(QStringLiteral("== 1/3 校验输入并生成 req.json（python ui_params/req_cli.py --spec out/ui_form.json --out %1）==").arg(reqRel));
-    const BeamReqBuildResult br = BeamReqBuilder::build(form, _workDir, QStringLiteral("out/ui_form.json"), reqRel);
-    if (!br.ok)
-    {
-        const QString detail = br.stderrText.isEmpty() ? br.message : br.stderrText;
-        appendLog(detail);
-        // v2.0 改进：按问题清单中的契约错误码追加中文处理建议（E_UNSUPPORTED_TYPE / E_INVALID_VALUE 等）
-        const QString hint = formatErrorHints(errorCodesInText(detail));
-        if (!hint.isEmpty())
-            appendLog(hint);
-        _lastRunOk = false;
-        _lastSummary = br.message;
-        QApplication::restoreOverrideCursor();
-        statusBar()->setStyleSheet(QStringLiteral("color:#b00020;"));
-        statusBar()->showMessage(QStringLiteral("输入校验失败（退出码 %1），未生成 req.json").arg(br.exitCode));
-        if (!_silentMode)
-        {
-            QMessageBox::warning(this, QStringLiteral("输入校验失败"),
-                                 QStringLiteral("输入未通过 ui_params 校验，未生成 req.json（请修正后重试）：\n\n%1").arg(detail));
-        }
-        return false;
-    }
-    appendLog(br.stdoutText.isEmpty() ? br.message : br.stdoutText);
-
-    if (buildOnly)
-    {
-        _lastRunOk = true;
-        _lastSummary = br.stdoutText.isEmpty() ? br.message : br.stdoutText;
-        QApplication::restoreOverrideCursor();
-        statusBar()->setStyleSheet(QString());
-        statusBar()->showMessage(QStringLiteral("校验通过，已生成 %1（退出码 0）").arg(reqRel));
-        return true;
-    }
-
-    appendLog(QString());
-    appendLog(QStringLiteral("== 2/3 运行求解（python model_solver/solve.py --in %1 --out %2）==").arg(reqRel, resRel));
-    BeamRunController controller;
-    const BeamRunResult rr = controller.run(reqRel, resRel, _workDir);
-    _lastReq = rr.req;
-    _lastRes = rr.res;
-    _lastResRelPath = resRel;
-    _lastRunOk = rr.ok;
-    _lastSummary = rr.summary;
-    appendLog(rr.summary);
-    // v2.0 改进：求解失败时按 res.json 中的契约错误码追加中文处理建议（含失败工况）
-    if (!rr.ok)
-    {
-        const QString solveHint = formatErrorHints(errorCodesInRes(rr.res));
-        if (!solveHint.isEmpty())
-            appendLog(solveHint);
-    }
-
-    QString outDirRel = _outDirEdit->text().trimmed();
-    if (outDirRel.isEmpty())
-        outDirRel = QStringLiteral("out/post_export");
-    _lastOutRelDir = outDirRel;
-
-    if (!rr.res.isEmpty())
-    {
-        if (!rr.ok)
-            appendLog(QStringLiteral("求解未完全成功（退出码 %1）：%2；仍尝试展示成功工况").arg(rr.exitCode).arg(rr.message));
-        appendLog(QString());
-        appendLog(QStringLiteral("== 3/3 后处理导出（python post_export/post_export.py --res %1 --outdir %2）==").arg(resRel, outDirRel));
-        QString poOut, poErr;
-        const int poRc = runPostExport(resRel, outDirRel, QString(), &poOut, &poErr);
-        _lastPostRc = poRc;
-        if (!poOut.isEmpty())
-            appendLog(poOut);
-        if (!poErr.isEmpty())
-            appendLog(poErr);
-        appendLog(QStringLiteral("后处理退出码: %1").arg(poRc));
-        // v2.0 改进：后处理失败时给出定位建议（输出目录为已存在文件 / 不可写）
-        if (poRc != 0)
-            appendLog(postExportFailureHint(absInWorkDir(outDirRel)));
-
-        populateResultArea();
-        if (rr.ok && poRc == 0)
-            _tabs->setCurrentIndex(1);
-    }
-    else
-    {
-        _lastReq = rr.req;
-        populateResultArea();
-    }
-
-    QApplication::restoreOverrideCursor();
-    // 完整流程成功 = 求解成功 且 后处理退出码为 0（R-010 / BUG-009）
-    const bool postOk = rr.res.isEmpty() || (_lastPostRc == 0);
-    const bool flowOk = rr.ok && postOk;
-    _lastRunOk = flowOk;
-    if (flowOk)
-    {
-        statusBar()->setStyleSheet(QString());
-        statusBar()->showMessage(QStringLiteral("运行成功（退出码 0，耗时 %1 ms）").arg(rr.elapsedMs));
-    }
-    else if (rr.ok)
-    {
-        statusBar()->setStyleSheet(QStringLiteral("color:#b00020;"));
-        statusBar()->showMessage(QStringLiteral("求解成功但后处理失败（退出码 %1），详见日志").arg(_lastPostRc));
-    }
-    else
-    {
-        statusBar()->setStyleSheet(QStringLiteral("color:#b00020;"));
-        statusBar()->showMessage(QStringLiteral("运行失败（退出码 %1）：%2").arg(rr.exitCode).arg(rr.message.left(120)));
-    }
-    return flowOk;
+    QAction *act = new QAction(key, this);
+    act->setObjectName(key);
+    op->setEmitter(act);
+    op->actionTriggered();
+    return _lastRunOk;
 }
 
 QString BeamBridgeMainWindow::caseName(const QString &caseId) const
@@ -956,12 +727,14 @@ void BeamBridgeMainWindow::updateSvgPreview()
 
 void BeamBridgeMainWindow::onValidateOnly()
 {
-    runFlow(true);
+    syncFormToData();
+    triggerOperator(QStringLiteral("actionBeamValidate"));
 }
 
 void BeamBridgeMainWindow::onRunClicked()
 {
-    runFlow(false);
+    syncFormToData();
+    triggerOperator(QStringLiteral("actionBeamRun"));
 }
 
 void BeamBridgeMainWindow::onBrowseReq()
@@ -993,6 +766,8 @@ void BeamBridgeMainWindow::onBrowseOutDir()
 bool BeamBridgeMainWindow::runUiSmoke(const QString &outDir)
 {
     _silentMode = true;
+    if (_beam != nullptr)
+        _beam->silentMode = true;
     const QString absOut = absInWorkDir(outDir);
     QDir().mkpath(absOut);
 

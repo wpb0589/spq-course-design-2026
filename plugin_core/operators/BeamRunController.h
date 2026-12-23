@@ -1,6 +1,8 @@
 #ifndef __BEAMBRIDGE_RUNCONTROLLER__
 #define __BEAMBRIDGE_RUNCONTROLLER__
 
+#include "OperatorsModelAPI.h"
+
 #include <QJsonObject>
 #include <QString>
 #include <QStringList>
@@ -28,7 +30,7 @@ struct BeamRunResult
 /**
  * @brief 主流程控制器：读 req.json -> 调 python model_solver/solve.py --in ... --out ... -> 读 res.json
  */
-class BeamRunController
+class OperatorsModelAPI BeamRunController
 {
 public:
     explicit BeamRunController(int timeoutMs = 120000);

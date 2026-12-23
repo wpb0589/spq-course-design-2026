@@ -1,6 +1,8 @@
 #ifndef __BEAM_BRIDGE_REQBUILDER__
 #define __BEAM_BRIDGE_REQBUILDER__
 
+#include "OperatorsModelAPI.h"
+
 #include <QJsonObject>
 #include <QList>
 #include <QString>
@@ -65,7 +67,7 @@ struct BeamReqBuildResult
  * 设计要点：C++ 侧不重写校验规则，所有字段约束、错误码与中文提示由 ui_params 统一维护，
  * 与 solve.py 的外部进程驱动方式一致（见 Issue #6 路线 A / R-002）。
  */
-class BeamReqBuilder
+class OperatorsModelAPI BeamReqBuilder
 {
 public:
     static QJsonObject toRawJson(const BeamFormData &data);
@@ -77,6 +79,16 @@ public:
      */
     static BeamReqBuildResult build(const BeamFormData &data, const QString &workDir,
                                     const QString &rawPath, const QString &reqPath, int timeoutMs = 60000);
+
+    /**
+     * @brief 仅写出原始表单 JSON（可改由 BeamJsonIOAdaptor::adaptW 完成写出，再由 runCli 校验）
+     */
+    static bool writeRawForm(const BeamFormData &data, const QString &workDir, const QString &rawPath, QString *error = nullptr);
+
+    /**
+     * @brief 仅执行外部进程校验：python ui_params/req_cli.py --spec <raw> --out <req>
+     */
+    static BeamReqBuildResult runCli(const QString &workDir, const QString &rawPath, const QString &reqPath, int timeoutMs = 60000);
 
     /**
      * @brief 调用 `python ui_params/req_cli.py --form-spec` 读取 presets[*].raw

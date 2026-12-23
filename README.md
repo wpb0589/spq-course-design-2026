@@ -38,6 +38,8 @@ python -m unittest discover -s post_export/tests -t .  :: 42 个用例
 
 已知限制：`Tools/Win64.zip` 已恢复、`FITKPlotWindow` 可单独编译，但 `GUIFrame` / `GUIWidget` 仍引用已删除的 Radioss 组件不可编译，`GUIDialog` / `Operators*` 未编译，主窗口为项目自带的 Qt 原生控件实现（路线 A，降级方案），**`v2.0` 仍不接入 `FITKPlotWindow`（`post_export/fastcae/` 对接源码未编译验证、未链接，路线 B 记为后续可选）**；`continuous` 连续梁返回 `E_UNSUPPORTED_TYPE`（退出码 2，v1.1 预留）；D4 评审登记 R-006~R-033 共 28 条已全部复验关闭；D5 采用组内模拟外组测试（非真实第三方），`docs/03` 如实写明；`v2.0` 改进项范围限 `plugin_core/` 异常提示完善与错误处理小清理（未做无实测依据的性能重写，`tests/batch_runner.py` 实测数据供 03/04 对比）；主窗口目录选择对话框（`QFileDialog`）不在 `-uismoke` 自动化范围，导出动作由同一 `runPostExport` 路径覆盖；**07 汇报视频本次不交付（延后，`docs/07_汇报视频素材.md` 与 `post_export/evidence/d6_delivery/video/` 素材保留待后续可选拍摄）**。
 
+**分支 `feat/b2-native-ui`（PR #121，待评审）**：B2 原生界面迁移 + 全链路原生补齐——主窗口改为 FastCAE 原生 `GUI::MainWindow` 工作台（Ribbon + 停靠面板 + 3D 视图 + 消息面板）；`BeamData : FITKAbstractDataObject`（`GDTOther + 1`，`FITKDataFactory` 注册）、`BeamJsonIOAdaptor`（`FITKIOAdaptorFactory`）、`BeamViewAdaptor`（`FITKViewAdaptorFactory`，原生 3D 视图绘制梁体与挠曲线）、`OperBeamRun : FITKActionOperator`（`FITKOperatorRepo` 注册 4 个 `actionBeam*`，面板只做视图）、`BeamSolverDriver`（`FITKProgramDriverFactory` type 1001，经 `FITKProgramTaskManager::createProgram` 创建）、曲线经 `FITKPlotWindowsInterface::getWidget(0)` 创建；`-uismoke` 4/4、`-nogui` 与 fixtures 一致，详见 `plugin_core/README.md` 第 8、9 节与 `plugin_core/evidence/fullnative/`。
+
 ## 目录约定
 
 | 目录 / 文件 | 负责人 | 作用 |
