@@ -27,13 +27,14 @@
 #include <QProcessEnvironment>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QScrollArea>
 #include <QScrollBar>
 #include <QSet>
 #include <QSignalBlocker>
 #include <QStandardPaths>
 #include <QSplitter>
 #include <QStatusBar>
-#include <QSvgWidget>
+#include "FITKPostExportWidget.h"
 #include <QTableWidget>
 #include <QTabWidget>
 #include <QTimer>
@@ -236,21 +237,13 @@ BeamBridgeMainWindow::BeamBridgeMainWindow(const QString &workDir, const QString
 
     auto *central = new QWidget(this);
     auto *layout = new QVBoxLayout(central);
-    layout->setContentsMargins(14, 14, 14, 14);
-    layout->setSpacing(8);
+    layout->setContentsMargins(8, 6, 8, 6);
+    layout->setSpacing(6);
 
-    auto *title = new QLabel(QStringLiteral("梁桥受力分析 · AppBeamBridge（FastCAE 应用）"), central);
-    QFont titleFont = title->font();
-    titleFont.setPointSize(13);
-    titleFont.setBold(true);
-    title->setFont(titleFont);
-    layout->addWidget(title);
-
-    auto *hint = new QLabel(QStringLiteral("流程：参数/工况表单 → ui_params/req_cli.py 校验生成 req.json → solve.py 求解 → res.json 极值表与 M/V/w/σ 曲线（post_export）→ CSV 导出"), central);
-    hint->setWordWrap(true);
+    auto *hint = makeHintLabel(QStringLiteral("流程：参数/工况表单 → req_cli.py 校验生成 req.json → solve.py 求解 → res.json 极值表与 M/V/w/σ 曲线（post_export）"), central);
     layout->addWidget(hint);
 
-    auto *workLabel = new QLabel(QStringLiteral("工作目录：%1").arg(QDir::toNativeSeparators(_workDir)), central);
+    auto *workLabel = makeHintLabel(QStringLiteral("工作目录：%1").arg(QDir::toNativeSeparators(_workDir)), central);
     workLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
     layout->addWidget(workLabel);
 
@@ -305,16 +298,20 @@ BeamBridgeMainWindow::BeamBridgeMainWindow(const QString &workDir, const QString
                                           << QStringLiteral("位置 x (m)"));
     _caseTable->setSelectionBehavior(QAbstractItemView::SelectRows);
     _caseTable->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    _caseTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
+    _caseTable->horizontalHeader()->setDefaultSectionSize(112);
     _caseTable->horizontalHeader()->setStretchLastSection(true);
     _caseTable->verticalHeader()->setVisible(false);
-    _caseTable->setMinimumHeight(130);
+    _caseTable->setMinimumHeight(120);
     caseLayout->addWidget(_caseTable);
 
     auto *caseButtons = new QHBoxLayout();
     auto *addCaseBtn = new QPushButton(QStringLiteral("添加工况"), caseGroup);
-    auto *delCaseBtn = new QPushButton(QStringLiteral("删除选中工况"), caseGroup);
-    auto *preset1Btn = new QPushButton(QStringLiteral("载入示例：简支梁全跨均布（V-001）"), caseGroup);
-    auto *preset2Btn = new QPushButton(QStringLiteral("载入示例：悬臂梁自由端集中力（V-003）"), caseGroup);
+    auto *delCaseBtn = new QPushButton(QStringLiteral("删除选中"), caseGroup);
+    auto *preset1Btn = new QPushButton(QStringLiteral("示例：简支均布"), caseGroup);
+    preset1Btn->setToolTip(QStringLiteral("载入示例：简支梁全跨均布（V-001）"));
+    auto *preset2Btn = new QPushButton(QStringLiteral("示例：悬臂集中力"), caseGroup);
+    preset2Btn->setToolTip(QStringLiteral("载入示例：悬臂梁自由端集中力（V-003）"));
     caseButtons->addWidget(addCaseBtn);
     caseButtons->addWidget(delCaseBtn);
     caseButtons->addStretch(1);
@@ -347,64 +344,62 @@ BeamBridgeMainWindow::BeamBridgeMainWindow(const QString &workDir, const QString
 
     auto *actionRow = new QHBoxLayout();
     _validateButton = new QPushButton(QStringLiteral("校验并生成 req.json"), paramPage);
-    _runButton = new QPushButton(QStringLiteral("运行主流程（校验 → 求解 → 展示）"), paramPage);
+    _runButton = new QPushButton(QStringLiteral("运行主流程"), paramPage);
+    _runButton->setToolTip(QStringLiteral("校验 → 求解 → 后处理 → 展示"));
     _runButton->setDefault(true);
     actionRow->addWidget(_validateButton);
     actionRow->addWidget(_runButton, 1);
     paramLayout->addLayout(actionRow);
 
-    _tabs->addTab(paramPage, QStringLiteral("① 参数与工况"));
+    auto *paramScroll = new QScrollArea(_tabs);
+    paramScroll->setWidgetResizable(true);
+    paramScroll->setFrameShape(QFrame::NoFrame);
+    paramScroll->setWidget(paramPage);
+    _tabs->addTab(paramScroll, QStringLiteral("① 参数与工况"));
 
     // ============================ 页 2：结果展示 ============================
     auto *resultPage = new QWidget(_tabs);
     auto *resultLayout = new QVBoxLayout(resultPage);
     resultLayout->setSpacing(8);
 
-    auto *resultTop = new QHBoxLayout();
-    resultTop->addWidget(new QLabel(QStringLiteral("工况："), resultPage));
-    _resultCaseCombo = new QComboBox(resultPage);
-    _resultCaseCombo->setMinimumWidth(180);
-    resultTop->addWidget(_resultCaseCombo);
-    resultTop->addWidget(new QLabel(QStringLiteral("曲线："), resultPage));
-    _curveCombo = new QComboBox(resultPage);
-    _curveCombo->addItem(QStringLiteral("M(x) 弯矩"), QStringLiteral("M"));
-    _curveCombo->addItem(QStringLiteral("V(x) 剪力"), QStringLiteral("V"));
-    _curveCombo->addItem(QStringLiteral("w(x) 挠度（向下为正）"), QStringLiteral("w"));
-    _curveCombo->addItem(QStringLiteral("σ(x) 弯曲正应力"), QStringLiteral("sigma"));
-    resultTop->addWidget(_curveCombo);
-    resultTop->addStretch(1);
-    _exportCsvButton = new QPushButton(QStringLiteral("导出当前工况 CSV…"), resultPage);
-    _exportCsvButton->setEnabled(false);
-    resultTop->addWidget(_exportCsvButton);
-    resultLayout->addLayout(resultTop);
+    auto *resultTabs = new QTabWidget(resultPage);
+    resultTabs->setDocumentMode(true);
 
-    auto *splitter = new QSplitter(Qt::Horizontal, resultPage);
-    _extremaTable = new QTableWidget(0, 0, splitter);
+    // 子页 A：FastCAE FITKPlotWindow 曲线（含工况/曲线选择、摘要表、导出 CSV）
+    auto *curvePage = new QWidget(resultTabs);
+    auto *curveLayout = new QVBoxLayout(curvePage);
+    curveLayout->setContentsMargins(4, 4, 4, 4);
+    _plotWidget = new PostExport::FITKPostExportWidget(curvePage);
+    _plotWidget->setMinimumHeight(260);
+    _plotWidget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    curveLayout->addWidget(_plotWidget);
+    resultTabs->addTab(curvePage, QStringLiteral("M / V / w / σ 曲线（FITKPlotWindow）"));
+
+    // 子页 B：res.json 全部工况极值汇总表
+    auto *tablePage = new QWidget(resultTabs);
+    auto *tableLayout = new QVBoxLayout(tablePage);
+    tableLayout->setContentsMargins(4, 4, 4, 4);
+    _extremaTable = new QTableWidget(0, 0, tablePage);
     _extremaTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
     _extremaTable->setSelectionMode(QAbstractItemView::SingleSelection);
     _extremaTable->setAlternatingRowColors(true);
     _extremaTable->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    _extremaTable->setMinimumWidth(480);
-    splitter->addWidget(_extremaTable);
+    _extremaTable->verticalHeader()->setDefaultSectionSize(24);
+    tableLayout->addWidget(_extremaTable);
+    resultTabs->addTab(tablePage, QStringLiteral("全部工况极值表"));
 
-    auto *svgBox = new QGroupBox(QStringLiteral("M / V / w / σ 曲线（post_export 生成 SVG，QSvgWidget 显示）"), splitter);
-    auto *svgLayout = new QVBoxLayout(svgBox);
-    _svgWidget = new QSvgWidget(svgBox);
-    _svgWidget->setMinimumSize(420, 300);
-    _svgWidget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    svgLayout->addWidget(_svgWidget);
-    splitter->addWidget(svgBox);
-    splitter->setStretchFactor(0, 1);
-    splitter->setStretchFactor(1, 1);
-    resultLayout->addWidget(splitter, 1);
-
-    _output = new QPlainTextEdit(resultPage);
-    _output->setReadOnly(true);
-    _output->setMaximumHeight(170);
-    _output->setPlaceholderText(QStringLiteral("运行日志：校验输出 / 求解摘要 / 后处理退出码与错误信息"));
-    resultLayout->addWidget(_output);
-
+    resultLayout->addWidget(resultTabs, 1);
     _tabs->addTab(resultPage, QStringLiteral("② 结果展示"));
+
+    // ============================ 页 3：运行日志 ============================
+    auto *logPage = new QWidget(_tabs);
+    auto *logLayout = new QVBoxLayout(logPage);
+    logLayout->setContentsMargins(6, 6, 6, 6);
+    _output = new QPlainTextEdit(logPage);
+    _output->setReadOnly(true);
+    _output->setPlaceholderText(QStringLiteral("运行日志：校验输出 / 求解摘要 / 后处理退出码与错误信息"));
+    logLayout->addWidget(_output);
+    _tabs->addTab(logPage, QStringLiteral("③ 运行日志"));
     layout->addWidget(_tabs, 1);
 
     setCentralWidget(central);
@@ -419,11 +414,6 @@ BeamBridgeMainWindow::BeamBridgeMainWindow(const QString &workDir, const QString
     connect(reqBtn, &QPushButton::clicked, this, &BeamBridgeMainWindow::onBrowseReq);
     connect(resBtn, &QPushButton::clicked, this, &BeamBridgeMainWindow::onBrowseRes);
     connect(outBtn, &QPushButton::clicked, this, &BeamBridgeMainWindow::onBrowseOutDir);
-    connect(_resultCaseCombo, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged),
-            this, &BeamBridgeMainWindow::onResultCaseChanged);
-    connect(_curveCombo, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged),
-            this, &BeamBridgeMainWindow::onCurveChanged);
-    connect(_exportCsvButton, &QPushButton::clicked, this, &BeamBridgeMainWindow::onExportCsv);
 
     // 预设数据统一从 ui_params/req_cli.py --form-spec 读取（来源 ui_params/presets.py，R-011）
     QString presetError;
@@ -659,6 +649,8 @@ int BeamBridgeMainWindow::runPostExport(const QString &resPath, const QString &o
     const QString absOut = absInWorkDir(outDir);
     QProcess proc;
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.remove(QStringLiteral("PYTHONHOME"));   // 内嵌 Python37 的 HOME，不能传给外部 Python 3.x
+    env.remove(QStringLiteral("PYTHONPATH"));
     env.insert(QStringLiteral("PYTHONIOENCODING"), QStringLiteral("utf-8"));
     env.insert(QStringLiteral("PYTHONUTF8"), QStringLiteral("1"));
     proc.setProcessEnvironment(env);
@@ -866,9 +858,7 @@ QString BeamBridgeMainWindow::caseName(const QString &caseId) const
 
 QString BeamBridgeMainWindow::currentResultCaseId() const
 {
-    if (_resultCaseCombo == nullptr || _resultCaseCombo->currentIndex() < 0)
-        return QString();
-    return _resultCaseCombo->currentData().toString();
+    return _plotWidget != nullptr ? _plotWidget->currentCaseId() : QString();
 }
 
 void BeamBridgeMainWindow::populateResultArea()
@@ -936,57 +926,32 @@ void BeamBridgeMainWindow::populateResultArea()
         }
     }
 
-    // 工况下拉：仅列出成功工况，显示 id→name 映射
-    {
-        const QSignalBlocker blocker(_resultCaseCombo);
-        _resultCaseCombo->clear();
-        for (const QString &cid : okCaseIds)
-        {
-            const QString name = caseName(cid);
-            const QString label = name.isEmpty() ? cid : QStringLiteral("%1 · %2").arg(cid, name);
-            _resultCaseCombo->addItem(label, cid);
-        }
-        const int prevIdx = _resultCaseCombo->findData(previousCase);
-        _resultCaseCombo->setCurrentIndex(prevIdx >= 0 ? prevIdx : (okCaseIds.isEmpty() ? -1 : 0));
-    }
-    _exportCsvButton->setEnabled(!okCaseIds.isEmpty());
-    _svgWidget->setToolTip(QString());
+    Q_UNUSED(previousCase);
     updateSvgPreview();
 }
 
 void BeamBridgeMainWindow::updateSvgPreview()
 {
-    const QString cid = currentResultCaseId();
-    const QString suffix = _curveCombo->currentData().toString();
-    if (cid.isEmpty() || suffix.isEmpty())
+    if (_plotWidget == nullptr)
+        return;
+    if (_lastResRelPath.isEmpty())
     {
-        _svgWidget->load(QByteArray());
+        _plotWidget->clearAll();
+        _lastLoadedResAbs.clear();
         return;
     }
-    const QString outDir = _lastOutRelDir.isEmpty() ? QStringLiteral("out/post_export") : _lastOutRelDir;
-    const QString svgPath = QDir(absInWorkDir(outDir)).absoluteFilePath(QStringLiteral("%1_%2.svg").arg(cid, suffix));
-    if (QFileInfo::exists(svgPath))
+    const QString resAbs = absInWorkDir(_lastResRelPath);
+    if (!QFileInfo::exists(resAbs))
     {
-        _svgWidget->load(svgPath);
-        _svgWidget->setToolTip(QDir::toNativeSeparators(svgPath));
+        _plotWidget->clearAll();
+        _lastLoadedResAbs.clear();
+        return;
     }
-    else
+    if (resAbs != _lastLoadedResAbs)
     {
-        _svgWidget->load(QByteArray());
-        _svgWidget->setToolTip(QStringLiteral("未找到曲线文件：%1").arg(QDir::toNativeSeparators(svgPath)));
+        _plotWidget->loadResult(resAbs);
+        _lastLoadedResAbs = resAbs;
     }
-}
-
-void BeamBridgeMainWindow::onResultCaseChanged(int index)
-{
-    Q_UNUSED(index);
-    updateSvgPreview();
-}
-
-void BeamBridgeMainWindow::onCurveChanged(int index)
-{
-    Q_UNUSED(index);
-    updateSvgPreview();
 }
 
 void BeamBridgeMainWindow::onValidateOnly()
@@ -997,47 +962,6 @@ void BeamBridgeMainWindow::onValidateOnly()
 void BeamBridgeMainWindow::onRunClicked()
 {
     runFlow(false);
-}
-
-void BeamBridgeMainWindow::onExportCsv()
-{
-    const QString cid = currentResultCaseId();
-    if (_lastResRelPath.isEmpty() || cid.isEmpty())
-    {
-        QMessageBox::warning(this, QStringLiteral("暂无可导出工况"), QStringLiteral("请先成功运行主流程并选择有效工况。"));
-        return;
-    }
-    const QString startDir = absInWorkDir(_lastOutRelDir.isEmpty() ? QStringLiteral("out/post_export") : _lastOutRelDir);
-    const QString dir = QFileDialog::getExistingDirectory(this, QStringLiteral("选择 CSV 导出目录"), startDir);
-    if (dir.isEmpty())
-        return;
-
-    QApplication::setOverrideCursor(Qt::WaitCursor);
-    QString out, err;
-    const int rc = runPostExport(_lastResRelPath, dir, cid, &out, &err);
-    QApplication::restoreOverrideCursor();
-    appendLog(QString());
-    appendLog(QStringLiteral("== 导出工况 %1 CSV 到 %2（退出码 %3）==").arg(cid, QDir::toNativeSeparators(dir)).arg(rc));
-    if (!out.isEmpty())
-        appendLog(out);
-    if (!err.isEmpty())
-        appendLog(err);
-    const QString csv = QDir(dir).absoluteFilePath(QStringLiteral("%1.csv").arg(cid));
-    if (rc == 0 && QFileInfo::exists(csv))
-    {
-        statusBar()->setStyleSheet(QString());
-        statusBar()->showMessage(QStringLiteral("已导出 %1").arg(QDir::toNativeSeparators(csv)));
-        QMessageBox::information(this, QStringLiteral("导出成功"), QStringLiteral("已导出 CSV：\n%1").arg(QDir::toNativeSeparators(csv)));
-    }
-    else
-    {
-        const QString hint = postExportFailureHint(dir);
-        appendLog(hint);
-        statusBar()->setStyleSheet(QStringLiteral("color:#b00020;"));
-        statusBar()->showMessage(QStringLiteral("导出 CSV 失败（退出码 %1）").arg(rc));
-        QMessageBox::warning(this, QStringLiteral("导出失败"),
-                             QStringLiteral("%1\n\n%2").arg(err.isEmpty() ? QStringLiteral("未生成 CSV 文件，请查看日志。") : err, hint));
-    }
 }
 
 void BeamBridgeMainWindow::onBrowseReq()
@@ -1092,7 +1016,7 @@ bool BeamBridgeMainWindow::runUiSmoke(const QString &outDir)
         QApplication::processEvents();
 
         const QString shotPath = QDir(absOut).absoluteFilePath(QStringLiteral("gui_%1.png").arg(tag));
-        grab().save(shotPath);
+        { QWidget *top = window(); (top != nullptr ? top : this)->grab().save(shotPath); }
 
         // R-011：预设必须来自 --form-spec，且 req_cli --spec 生成的 req.json 与 presets[key].raw 一致
         const QString presetKey = (i == 0) ? QStringLiteral("simple_uniform") : QStringLiteral("cantilever_tip");
@@ -1170,7 +1094,7 @@ bool BeamBridgeMainWindow::runUiSmoke(const QString &outDir)
         QApplication::processEvents();
 
         const QString shotPath = QDir(absOut).absoluteFilePath(QStringLiteral("gui_post_fail.png"));
-        grab().save(shotPath);
+        { QWidget *top = window(); (top != nullptr ? top : this)->grab().save(shotPath); }
         const QString status = statusBar()->currentMessage();
         const bool rejected = (!flowOk) && postRc != 0 && status.contains(QStringLiteral("后处理失败")) && hintShown;
         QJsonObject run;
@@ -1205,7 +1129,7 @@ bool BeamBridgeMainWindow::runUiSmoke(const QString &outDir)
         const bool rejected = (!built) && (!QFileInfo::exists(absInWorkDir(badReqRel))) && hintShown;
         QApplication::processEvents();
         const QString shotPath = QDir(absOut).absoluteFilePath(QStringLiteral("gui_invalid_input.png"));
-        grab().save(shotPath);
+        { QWidget *top = window(); (top != nullptr ? top : this)->grab().save(shotPath); }
         QJsonObject run;
         run.insert(QStringLiteral("preset"), QStringLiteral("invalid_input"));
         run.insert(QStringLiteral("expect_reject"), true);

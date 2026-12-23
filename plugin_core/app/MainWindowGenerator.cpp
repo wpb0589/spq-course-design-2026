@@ -1,5 +1,5 @@
 #include "MainWindowGenerator.h"
-#include "BeamBridgeMainWindow.h"
+#include "BeamNativeMainWindow.h"
 
 #include <QCoreApplication>
 #include <QVariant>
@@ -14,7 +14,7 @@ QWidget *MainWindowGenerator::genMainWindow()
     const QString workDir = qApp->property("BeamWorkDir").toString();
     const QString reqPath = qApp->property("BeamReqPath").toString();
     const QString resPath = qApp->property("BeamResPath").toString();
-    return new BeamBridgeMainWindow(workDir, reqPath, resPath);
+    return new BeamNativeMainWindow(workDir, reqPath, resPath);
 }
 
 bool MainWindowGenerator::showPreSettingPage()

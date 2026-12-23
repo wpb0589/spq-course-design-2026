@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QProcess>
 #include <QStandardPaths>
+#include <QtGlobal>
 #include <QTimer>
 
 namespace
@@ -58,6 +59,10 @@ int BeamSolverDriver::run(const QString &reqPath, const QString &resPath, const 
     if (standardError) standardError->clear();
     if (timedOut) *timedOut = false;
     if (_process == nullptr) return StatusStartFailed;
+
+    // 内嵌 Python37 的 PYTHONHOME 只给 FastCAE Python 控制台用，外部求解器 python 不能继承
+    qunsetenv("PYTHONHOME");
+    qunsetenv("PYTHONPATH");
 
     QStringList args;
     args << QStringLiteral("model_solver/solve.py")

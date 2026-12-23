@@ -12,7 +12,7 @@ class QLabel;
 class QLineEdit;
 class QPlainTextEdit;
 class QPushButton;
-class QSvgWidget;
+namespace PostExport { class FITKPostExportWidget; }
 class QTableWidget;
 class QTabWidget;
 
@@ -22,8 +22,9 @@ class QTabWidget;
  * “参数与工况”页：原生 Qt 表单（字段与 ui_params/form_spec.py 对齐）→ 外部进程
  *   `python ui_params/req_cli.py --spec out/ui_form.json --out <req.json>` 校验并生成 req.json；
  * “运行主流程”：复用 BeamRunController 调用 solve.py → 读取 res.json；
- * “结果展示”页：极值表（含 req.json 的 id→name 映射）、M/V/w/sigma 曲线（post_export 生成的
- *   SVG 用 QSvgWidget 显示）与“导出当前工况 CSV”按钮。
+ * “结果展示”页：极值表（含 req.json 的 id→name 映射）、M/V/w/sigma 曲线（FastCAE 原生
+ *   FITKPlotWindow 绘图组件 PostExport::FITKPostExportWidget 展示）与“导出当前工况 CSV”按钮。
+ * 本类作为业务面板由 BeamNativeMainWindow（GUI::MainWindow）嵌入左侧停靠区；
  * 无界面端到端回归仍由 CommandLineHandler（-nogui）提供，行为不变。
  */
 class BeamBridgeMainWindow : public QMainWindow
@@ -62,9 +63,6 @@ private slots:
     void onRunClicked();
     void onPresetSimplyUniform();
     void onPresetCantileverTip();
-    void onResultCaseChanged(int index);
-    void onCurveChanged(int index);
-    void onExportCsv();
     void onBrowseReq();
     void onBrowseRes();
     void onBrowseOutDir();
@@ -118,10 +116,8 @@ private:
     // 结果展示页
     QTabWidget *_tabs = nullptr;
     QTableWidget *_extremaTable = nullptr;
-    QComboBox *_resultCaseCombo = nullptr;
-    QComboBox *_curveCombo = nullptr;
-    QSvgWidget *_svgWidget = nullptr;
-    QPushButton *_exportCsvButton = nullptr;
+    PostExport::FITKPostExportWidget *_plotWidget = nullptr;
+    QString _lastLoadedResAbs;
     QPlainTextEdit *_output = nullptr;
 };
 
