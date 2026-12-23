@@ -55,6 +55,33 @@ def case_entries(req: Mapping | None) -> list[dict]:
             "display_name": name or cid,
             "kind": kind if isinstance(kind, str) else "",
         })
+    # 可选荷载组合（线性叠加）：与 res.json 中追加的 COMB* 结果列对应，供界面显示名称
+    combos = req.get("combinations")
+    if isinstance(combos, Sequence) and not isinstance(combos, (str, bytes)):
+        for combo in combos:
+            if not isinstance(combo, Mapping):
+                continue
+            cid = combo.get("id")
+            if not isinstance(cid, str) or not cid:
+                continue
+            raw_name = combo.get("name")
+            name = raw_name.strip() if isinstance(raw_name, str) else ""
+            terms = combo.get("terms")
+            parts: list[str] = []
+            if isinstance(terms, Sequence) and not isinstance(terms, (str, bytes)):
+                for term in terms:
+                    if not isinstance(term, Mapping):
+                        continue
+                    ref = term.get("case")
+                    factor = term.get("factor", 1.0)
+                    if isinstance(ref, str) and isinstance(factor, (int, float)) and not isinstance(factor, bool):
+                        parts.append("{}×{:g}".format(ref, float(factor)))
+            entries.append({
+                "id": cid,
+                "name": name,
+                "display_name": name or ("组合 {}（{}）".format(cid, " + ".join(parts)) if parts else "组合 " + cid),
+                "kind": "combination",
+            })
     return entries
 
 

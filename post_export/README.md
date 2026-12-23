@@ -206,3 +206,11 @@ python post_export/post_export.py --res <res.json> --outdir <dir>
 
 - 07 汇报视频素材：`docs/07_汇报视频素材.md` + `evidence/d6_delivery/video/`（14 张分镜帧、CLI 演示脚本 `run_cli_demo.py`、分镜渲染脚本 `render_frames.py`、`transcripts/`）。
 - 05 操作说明：`docs/05_操作说明.md` v0.7（D7 终稿/交付终校：与根 README 的 10 条常用命令逐字一致，D7 终验 44/44；环境与安装 / 快速开始 / 主窗口操作 / 命令行用法 / 异常提示 / 已知限制）。
+
+
+## 9. meta.plot_points 绘图关键点与荷载组合结果展示（2026-12-23）
+
+- `results.py`：`CaseData` 新增 `plot_points`（解析 `results[].meta.plot_points`，缺字段/非法项忽略并给出中文警告，不影响旧结果读取）、`is_combined` / `combined_terms_text`（`meta.combined/terms`）与 `curve_points(field)`：原等距采样点 + 关键点合并（剔除与关键点同 x 的采样点；同 x 保留左/右极限顺序并按 x 稳定排序）。`sigma_max_x` 优先采用 `extrema.sigma_max_x`（`solve.py` 在带关键点时附加，等于 `|M|max` 位置）。
+- `svg_plot.py`：曲线/面积/采样点/纵轴范围改用 `curve_points(field)`，偏置集中力处弯矩图呈真实尖角、剪力图呈突变陡线，`w_max`/`M_max` 标记落在折线上；副标题在 `plot_points` 非空时追加“绘图关键点 +N”，组合结果显示“荷载组合 COMB1 · 叠加 LC1×1 + LC2×0.5”。无 `plot_points` 时输出与旧版逐字节一致。
+- `post_export.py`：摘要新增“类型：荷载组合（线性叠加 …）”“绘图关键点：N 个 …”两行（仅组合/带关键点时出现）；`sigma_max_x` 来自 `extrema` 时去掉“（采样点）”后缀。CSV 仍只输出原 `x/M/V/w/sigma` 等距采样（逐字节不变）。
+- 回归：`post_export/tests` **45/45**（新增 `TestPlotPointsAndCombined` 3 条：曲线合并/CSV 不变/非法点警告/组合摘要与 SVG 标注/`sigma_max_x` 位置）。

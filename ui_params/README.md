@@ -125,3 +125,11 @@ python -m unittest discover -s post_export/tests -t .
 | `ui_params/tests` | 72（≥ 49 基线；49 → 60 → 66 → 72） | **72/72 OK** |
 | `post_export/tests` | 42 | **42/42 OK** |
 | 合计 | **175** | **175/175 OK（100%）** |
+
+### 多工况荷载组合 `combinations` 校验（2026-12-23，向后兼容只增）
+
+- 表单（`--spec`/`build_request(strict=False)`）：可选顶层 `combinations` 数组，每项 `{id, name?, terms?|expr?}`。`expr` 为界面表达式，如 `"LC1*1.0 + LC2*0.5"`（`+ , ， ; ；` 分隔，`*` 或 `×`，系数缺省 `1.0`，缺省时 `LC1 + LC2` 合法）；校验后规范化为 `terms:[{case, factor}]`（factor 为 JSON 数值），仅当组合非空时写入 `req.json`（既有表单输出逐字段不变）。
+- 严格口径（`--check`/`validate(strict=True)`/`build_request(strict=True)`）：只接受规范 `terms` 形态，`factor` 必须是有限 JSON 数值（拒绝数字字符串/bool），拒绝仅带 `expr` 的请求；与 `solve.py` 一致。
+- 校验规则与错误码：`combinations` 非数组 / 项非对象 / `id` 非法或与工况 id 重复或组合间重复 / `terms` 项 `case` 不存在 / `factor` 非数值 → `E_INVALID_VALUE`；缺 `id`、`terms` 为空或同时缺 `terms`/`expr`、`expr` 为空 → `E_MISSING_FIELD`；`name` 非文本 → `E_INVALID_VALUE`。失败一次列出全部问题且不写出/不覆盖 `req.json`。
+- `integration.case_entries/case_map` 追加组合条目（`id→name`，无 name 时 `组合 COMB1（LC1×1 + LC2×1.0）`，`kind="combination"`），供 `--case-map` 与界面显示组合工况名。
+- 回归：`ui_params/tests` **78/78**（新增 `TestCombinationValidation` 6 条：expr 解析与严格往返、factor 口径、空组合省略、16 类非法输入、分隔符/默认系数、`--spec/--check/--case-map` CLI）。

@@ -76,6 +76,8 @@ public slots:
 private slots:
     void onAddCase();
     void onRemoveCase();
+    void onAddCombination();
+    void onRemoveCombination();
     void onValidateOnly();
     void onRunClicked();
     void onPresetSimplyUniform();
@@ -129,6 +131,7 @@ private:
     QLineEdit *_EEdit = nullptr;
     QLineEdit *_nuEdit = nullptr;
     QTableWidget *_caseTable = nullptr;
+    QTableWidget *_comboTable = nullptr;
     QComboBox *_methodCombo = nullptr;
     QLineEdit *_nPointsEdit = nullptr;
     QLineEdit *_reqEdit = nullptr;

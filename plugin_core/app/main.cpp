@@ -29,8 +29,8 @@ namespace
             "  -in <req.json>      请求文件（-nogui 默认 fixtures/req_simple_uniform.json；GUI 未指定时默认 out/req.json，避免覆盖只读样例）\n"
             "  -out <res.json>     结果文件，默认 out/res.json\n"
             "  -workdir <dir>      仓库根目录（包含 model_solver/solve.py），默认自动查找\n"
-            "  -uismoke <dir>      GUI 冒烟回归：自动跑简支均布与悬臂端部集中力两示例，保存截图/报告后退出\n"
-            "  -modelsmoke <dir>   模型导入冒烟回归：导入模型文件 / req.json、校验参数回填与 3D 梁体显示后退出\n"
+            "  -uismoke <dir>      GUI 冒烟回归：均布/悬臂两示例、后处理失败、非法输入、多工况刷新、荷载组合与偏置集中力尖角共 6 项，保存截图/报告后退出\n"
+            "  -modelsmoke <dir>   模型导入冒烟回归：导入模型文件 / req.json、非法模型拒绝共 3 项，校验参数回填与 3D 梁体显示后退出\n"
             "  -help               显示本帮助\n"
             "退出码（-nogui / -uismoke）: 0 成功；2 输入校验或工况计算失败；3 运行/读写异常\n").toUtf8();
         fwrite(help.constData(), 1, static_cast<size_t>(help.size()), stdout);

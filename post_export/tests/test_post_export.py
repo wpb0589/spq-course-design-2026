@@ -712,5 +712,103 @@ class TestBug023VExtremaAnnotation(unittest.TestCase):
             self.assertEqual((out_none / "LC3.csv").read_bytes(), (out_fix / "LC3.csv").read_bytes())
 
 
+class TestPlotPointsAndCombined(unittest.TestCase):
+    """meta.plot_points（绘图关键点）与荷载组合（meta.combined）展示回归。"""
+
+    def _payload_with_plot_points(self) -> dict:
+        data = _fixture_data()
+        data["results"][0]["meta"]["plot_points"] = [
+            {"x": 7.0, "M": 470000.0, "V": 65000.0, "w": 0.04, "sigma": 11750000.0},
+            {"x": 7.0, "M": 470000.0, "V": -35000.0, "w": 0.04, "sigma": 11750000.0},
+            {"x": 9.183346, "M": 378582.88, "V": -35000.0, "w": 0.0384498, "sigma": 9464572.0},
+        ]
+        return data
+
+    def test_plot_points_merge_curve_and_keep_csv(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            src = _write_json(d, "pp.json", self._payload_with_plot_points())
+            loaded = load_result_file(src)
+            self.assertEqual(loaded.warnings, [])
+            case = loaded.cases[0]
+            self.assertEqual(case.n_points, 11)
+            self.assertEqual(len(case.plot_points), 3)
+            xs, ys = case.curve_points("V")
+            self.assertEqual(len(xs), 14)
+            self.assertEqual(xs, sorted(xs))
+            around = [(x, y) for x, y in zip(xs, ys) if abs(x - 7.0) < 1e-9]
+            self.assertEqual([round(y, 3) for _, y in around], [65000.0, -35000.0])
+            mx, my = case.curve_points("M")
+            self.assertEqual([y for x, y in zip(mx, my) if abs(x - 7.0) < 1e-9], [470000.0, 470000.0])
+
+            out = d / "out"
+            base = d / "base"
+            self.assertEqual(run_export(src, out, stream=io.StringIO(), err_stream=io.StringIO()), 0)
+            self.assertEqual(run_export(FIXTURE, base, stream=io.StringIO(), err_stream=io.StringIO()), 0)
+            # CSV 仍为原采样点（与无 plot_points 的 fixture 输出逐字节一致）
+            self.assertEqual((out / "LC1.csv").read_bytes(), (base / "LC1.csv").read_bytes())
+            svg = (out / "LC1_V.svg").read_text(encoding="utf-8")
+            import re
+            m = re.search(r'<polyline points="([^"]+)"', svg)
+            self.assertIsNotNone(m)
+            self.assertEqual(len(m.group(1).split()), 14)
+            self.assertIn("绘图关键点 +3", svg)
+            summary = (out / "LC1_summary.txt").read_text(encoding="utf-8")
+            self.assertIn("绘图关键点：3 个", summary)
+
+    def test_invalid_plot_points_ignored_with_warning(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = _fixture_data()
+            data["results"][0]["meta"]["plot_points"] = [
+                {"x": 7.0},  # 缺字段
+                {"x": 7.0, "M": 1.0, "V": 2.0, "w": 3.0, "sigma": 4.0},
+                {"x": 99.0, "M": 1.0, "V": 2.0, "w": 3.0, "sigma": 4.0},  # 超出梁长
+            ]
+            src = _write_json(Path(tmp), "bad_pp.json", data)
+            loaded = load_result_file(src)
+            case = loaded.cases[0]
+            self.assertEqual([p["x"] for p in case.plot_points], [7.0])
+            self.assertTrue(any("meta.plot_points" in w and "已忽略" in w for w in loaded.warnings))
+            self.assertEqual(case.curve_points("M")[0][0], 0.0)
+
+            data = _fixture_data()
+            data["results"][0]["meta"]["plot_points"] = "bad"
+            src2 = _write_json(Path(tmp), "bad_pp_type.json", data)
+            loaded2 = load_result_file(src2)
+            self.assertEqual(loaded2.cases[0].plot_points, [])
+            self.assertTrue(any("不是数组" in w for w in loaded2.warnings))
+
+    def test_combined_case_summary_svg_and_sigma_position(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            data = self._payload_with_plot_points()
+            r = data["results"][0]
+            r["case_id"] = "COMB1"
+            r["meta"].update({
+                "solver": "superposition-v1",
+                "base_solver": "analytic-stub-v0",
+                "combined": True,
+                "terms": [{"case": "LC1", "factor": 1.0}, {"case": "LC2", "factor": 0.5}],
+            })
+            r["extrema"]["sigma_max_x"] = 7.0
+            src = _write_json(d, "comb.json", data)
+            loaded = load_result_file(src)
+            case = loaded.cases[0]
+            self.assertTrue(case.is_combined)
+            self.assertEqual(case.combined_terms_text, "LC1×1 + LC2×0.5")
+            self.assertAlmostEqual(case.sigma_max_x, 7.0, places=9)
+
+            out = d / "out"
+            self.assertEqual(run_export(src, out, stream=io.StringIO(), err_stream=io.StringIO()), 0)
+            summary = (out / "COMB1_summary.txt").read_text(encoding="utf-8")
+            self.assertIn("类型：荷载组合（线性叠加 LC1×1 + LC2×0.5", summary)
+            self.assertIn("sigma_max = 1.562e+07 Pa    @ x = 7.00 m\n", summary)
+            self.assertNotIn("sigma_max = 1.562e+07 Pa    @ x = 7.00 m（采样点）", summary)
+            m_svg = (out / "COMB1_M.svg").read_text(encoding="utf-8")
+            self.assertIn("荷载组合 COMB1", m_svg)
+            self.assertIn("叠加 LC1×1 + LC2×0.5", m_svg)
+            self.assertIn("M_max = 5.000e+05 N·m  @ x = 10.00 m", m_svg)
+
+
 if __name__ == "__main__":
     unittest.main()

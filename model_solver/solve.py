@@ -35,6 +35,7 @@ import beam_fem  # noqa: E402  （同目录模块，脚本运行与包导入两�
 CONTRACT_VERSION = "1.0"
 SOLVER_NAME = "analytic-stub-v0"
 SOLVER_FEM_NAME = "beam-fem-eb2-v1"
+SOLVER_COMB_NAME = "superposition-v1"
 
 EXIT_OK = 0
 EXIT_INPUT_ERROR = 2
@@ -179,7 +180,59 @@ def validate_request(req) -> tuple[dict, list, dict]:
     n_points = solver_opts.get("n_points", 101)
     if isinstance(n_points, bool) or not isinstance(n_points, int) or not (5 <= n_points <= 10001):
         raise RequestError("E_INVALID_VALUE", f"solver.n_points 必须是 5~10001 的整数，当前为 {n_points!r}")
-    return out_bridge, cases, {"method": method, "n_points": n_points}
+
+    # ---- 可选：工况叠加组合 combinations（线性弹性叠加，向后兼容扩展） ----
+    combinations = []
+    combos_raw = req.get("combinations")
+    if combos_raw is not None:
+        if not isinstance(combos_raw, list):
+            raise RequestError("E_INVALID_VALUE", "combinations 必须是数组（每项含 id / terms）")
+        raw_case_ids = set()
+        for c_raw in cases:
+            if isinstance(c_raw, dict) and isinstance(c_raw.get("id"), str):
+                raw_case_ids.add(c_raw.get("id"))
+        seen_combo_ids = set()
+        for idx, c_raw in enumerate(combos_raw):
+            if not isinstance(c_raw, dict):
+                raise RequestError("E_INVALID_VALUE", f"combinations[{idx}] 必须是对象")
+            cid = c_raw.get("id")
+            if not isinstance(cid, str) or not _CASE_ID_RE.fullmatch(cid):
+                raise RequestError("E_INVALID_VALUE",
+                                   f"combinations[{idx}].id 必须是 1~16 位 ASCII 字母/数字/下划线/短横线")
+            if cid in raw_case_ids:
+                raise RequestError("E_INVALID_VALUE", f"combinations[{idx}].id 与工况 id 重复: {cid}")
+            if cid in seen_combo_ids:
+                raise RequestError("E_INVALID_VALUE", f"combinations[{idx}].id 重复: {cid}")
+            seen_combo_ids.add(cid)
+            name = c_raw.get("name")
+            if name is not None and not isinstance(name, str):
+                raise RequestError("E_INVALID_VALUE", f"combinations[{idx}].name 必须是文本")
+            terms_raw = c_raw.get("terms")
+            if not isinstance(terms_raw, list) or not terms_raw:
+                raise RequestError("E_MISSING_FIELD", f"combinations[{idx}].terms 必须是非空数组")
+            terms = []
+            for tidx, term_raw in enumerate(terms_raw):
+                if not isinstance(term_raw, dict):
+                    raise RequestError("E_INVALID_VALUE",
+                                       f"combinations[{idx}].terms[{tidx}] 必须是对象")
+                ref = term_raw.get("case")
+                if not isinstance(ref, str) or not ref:
+                    raise RequestError("E_MISSING_FIELD",
+                                       f"combinations[{idx}].terms[{tidx}].case 必须是工况 id 文本")
+                if ref not in raw_case_ids:
+                    raise RequestError("E_INVALID_VALUE",
+                                       f"combinations[{idx}].terms[{tidx}].case 引用了不存在的工况 id: {ref}")
+                factor = term_raw.get("factor", 1.0)
+                if isinstance(factor, bool) or not _num(factor):
+                    raise RequestError("E_INVALID_VALUE",
+                                       f"combinations[{idx}].terms[{tidx}].factor 必须是有限数值，当前为 {factor!r}")
+                terms.append({"case": ref, "factor": float(factor)})
+            combo = {"id": cid, "terms": terms}
+            if isinstance(name, str) and name.strip():
+                combo["name"] = name.strip()
+            combinations.append(combo)
+
+    return out_bridge, cases, {"method": method, "n_points": n_points, "combinations": combinations}
 
 
 def _case_id(case, idx: int) -> str:
@@ -453,6 +506,326 @@ def _result_payload(case_id: str, x, M, V, w, sigma, ext: dict, meta: dict) -> d
     }
 
 
+def _eval_terms_fields(bridge: dict, terms: list[dict], x_list: list[float]):
+    """线性叠加：按系数对各工况解析解求和（M/V/w 线性叠加，sigma = M/W）。"""
+    I, W = _section_props(bridge["b"], bridge["h"])
+    n = len(x_list)
+    M = [0.0] * n
+    V = [0.0] * n
+    w = [0.0] * n
+    for term in terms:
+        f = float(term["factor"])
+        if f == 0.0:
+            continue
+        c = term["case"]
+        scaled = dict(c)
+        if c["kind"] == "uniform":
+            scaled["q"] = float(c["q"]) * f
+        else:
+            scaled["P"] = float(c["P"]) * f
+        m_i, v_i, w_i, _s_i, _ext_i = _solve_analytic(bridge, scaled, x_list)
+        for i in range(n):
+            M[i] += m_i[i]
+            V[i] += v_i[i]
+            w[i] += w_i[i]
+    sigma = [m / W for m in M]
+    return M, V, w, sigma
+
+
+def _pick_leftmost(candidates: list[tuple[float, float]], want_max: bool) -> tuple[float, float]:
+    """从 (x, value) 候选中取极值（多处相等取最靠左）；返回 (value, x)。"""
+    if not candidates:
+        return 0.0, 0.0
+    vals = [v for _, v in candidates]
+    best = max(vals) if want_max else min(vals)
+    scale = max(1.0, abs(best), max(abs(v) for v in vals))
+    eps = 1e-9 * scale
+    tied = [(x, v) for x, v in candidates
+            if (v >= best - eps if want_max else v <= best + eps)]
+    x_best, v_best = min(tied, key=lambda p: p[0])
+    return v_best, x_best
+
+
+def _golden_max_w(bridge: dict, terms: list[dict], a: float, b: float) -> tuple[float, float]:
+    """在光滑区段 [a,b] 内用黄金分割求 w 的局部极大值（返回 (x, w)）。"""
+    gr = (math.sqrt(5.0) - 1.0) / 2.0
+    c = b - gr * (b - a)
+    d = a + gr * (b - a)
+    fc = _eval_terms_fields(bridge, terms, [c])[2][0]
+    fd = _eval_terms_fields(bridge, terms, [d])[2][0]
+    for _ in range(72):
+        if fc >= fd:
+            b, d, fd = d, c, fc
+            c = b - gr * (b - a)
+            fc = _eval_terms_fields(bridge, terms, [c])[2][0]
+        else:
+            a, c, fc = c, d, fd
+            d = a + gr * (b - a)
+            fd = _eval_terms_fields(bridge, terms, [d])[2][0]
+    xm = 0.5 * (a + b)
+    wm = _eval_terms_fields(bridge, terms, [xm])[2][0]
+    return xm, wm
+
+
+def _combined_extrema_analytic(bridge: dict, terms: list[dict], L: float) -> dict:
+    """叠加工况的精确极值：按集中力作用位置分段，每段内 M 为二次、V 为线性、w 光滑。"""
+    _I, W = _section_props(bridge["b"], bridge["h"])
+    bps = {0.0, L}
+    for term in terms:
+        if float(term["factor"]) == 0.0:
+            continue
+        c = term["case"]
+        if c["kind"] == "point":
+            a = float(c["x"])
+            if 0.0 < a < L:
+                bps.add(a)
+    bps = sorted(bps)
+    M_bp, _V_bp, w_bp, _S_bp = _eval_terms_fields(bridge, terms, bps)
+    M_cands = [(x, m) for x, m in zip(bps, M_bp)]
+    V_cands: list[tuple[float, float]] = []
+    w_cands = [(x, w) for x, w in zip(bps, w_bp)]
+
+    for k in range(len(bps) - 1):
+        x0, x1 = bps[k], bps[k + 1]
+        seg = x1 - x0
+        if seg <= 1e-12 * max(1.0, L):
+            continue
+        xm = 0.5 * (x0 + x1)
+        Mmid = _eval_terms_fields(bridge, terms, [xm])[0][0]
+        M0, M1 = M_bp[k], M_bp[k + 1]
+        A = 2.0 * (M0 - 2.0 * Mmid + M1) / (seg * seg)
+        B = (M1 - M0) / seg - A * seg
+        scaleM = max(1.0, abs(M0), abs(M1), abs(Mmid))
+        if abs(A) * seg * seg > 1e-14 * scaleM:
+            s = -B / (2.0 * A)
+            if 0.0 < s < seg:
+                xv = x0 + s
+                M_cands.append((xv, _eval_terms_fields(bridge, terms, [xv])[0][0]))
+
+        # V 在段内线性：取两个内点拟合，外推得段端左右极限（覆盖集中力两侧突变）
+        xq1 = x0 + 0.25 * seg
+        xq2 = x0 + 0.75 * seg
+        _Mq, Vq, _wq, _Sq = _eval_terms_fields(bridge, terms, [xq1, xq2])
+        slope = (Vq[1] - Vq[0]) / (xq2 - xq1)
+        V_cands.append((x0, Vq[0] + slope * (x0 - xq1)))
+        V_cands.append((x1, Vq[1] + slope * (x1 - xq2)))
+
+        # w 在段内光滑：密采样找局部极大，再用黄金分割精确化
+        nx = 17
+        xs_seg = [x0 + seg * i / (nx - 1) for i in range(nx)]
+        _Mseg, _Vseg, wseg, _Sseg = _eval_terms_fields(bridge, terms, xs_seg)
+        for xv, wv in zip(xs_seg, wseg):
+            w_cands.append((xv, wv))
+        for i in range(1, nx - 1):
+            if wseg[i] >= wseg[i - 1] and wseg[i] >= wseg[i + 1]:
+                xbest, wbest = _golden_max_w(bridge, terms, xs_seg[i - 1], xs_seg[i + 1])
+                w_cands.append((xbest, wbest))
+
+    # 端部（x=L）集中力：补右侧约定极限（如悬臂自由端集中力 V(L+)=0，与单工况口径一致）
+    L_tol = 1e-9 * max(1.0, L)
+    P_at_end = 0.0
+    for term in terms:
+        f = float(term["factor"])
+        if f == 0.0:
+            continue
+        c = term["case"]
+        if c["kind"] == "point" and abs(float(c["x"]) - L) <= L_tol:
+            P_at_end += f * float(c["P"])
+    if P_at_end != 0.0:
+        V_L = _eval_terms_fields(bridge, terms, [L])[1][0]
+        V_cands.append((L, V_L - P_at_end))
+
+    M_max, M_max_x = _pick_leftmost(M_cands, True)
+    M_min, M_min_x = _pick_leftmost(M_cands, False)
+    V_max, V_max_x = _pick_leftmost(V_cands, True)
+    V_min, V_min_x = _pick_leftmost(V_cands, False)
+    w_max, w_max_x = _pick_leftmost(w_cands, True)
+    return {
+        "M_max": M_max, "M_max_x": M_max_x,
+        "M_min": M_min, "M_min_x": M_min_x,
+        "V_max": V_max, "V_max_x": V_max_x,
+        "V_min": V_min, "V_min_x": V_min_x,
+        "w_max": w_max, "w_max_x": w_max_x,
+        "sigma_max": max(abs(M_max), abs(M_min)) / W,
+    }
+
+
+def _build_plot_points(bridge: dict, terms: list[dict], ext: dict, grid_x: list[float]) -> list[dict]:
+    """为绘图补充精确关键点（集中力突变两侧 + 采样网格外的极值点）。
+
+    不影响 res.json 契约数组（x/M/V/w/sigma 仍为 n_points 等距采样），
+    仅作为 `meta.plot_points` 可选提示供曲线控件 / SVG 绘图使用，使折线图在集中力处
+    呈现真实尖角（弯矩图三角形顶点）且极值标记落在曲线上。
+    若所有关键点都已落在采样网格上（例如既有 fixtures），返回空（不写该字段，保持基线不变）。
+    """
+    L = bridge["L"]
+    _I, W = _section_props(bridge["b"], bridge["h"])
+    tol = 1e-9 * max(1.0, L)
+    grid = sorted(float(g) for g in grid_x)
+
+    def on_grid(x: float) -> bool:
+        return any(abs(x - g) <= tol for g in grid)
+
+    point_xs = []
+    for term in terms:
+        if float(term["factor"]) == 0.0:
+            continue
+        c = term["case"]
+        if c["kind"] == "point":
+            a = float(c["x"])
+            if tol < a < L - tol:
+                point_xs.append(a)
+    # 同位置合并（保留唯一）
+    point_xs = sorted(set(round(a, 12) for a in point_xs))
+
+    ext_points: list[tuple[float, str]] = []
+    scale_M = max(1.0, abs(float(ext.get("M_max", 0.0))), abs(float(ext.get("M_min", 0.0))))
+    ext_points.append((float(ext.get("M_max_x", 0.0)), "M_max"))
+    if float(ext.get("M_min", 0.0)) < -1e-12 * scale_M:
+        ext_points.append((float(ext.get("M_min_x", 0.0)), "M_min"))
+    if abs(float(ext.get("w_max", 0.0))) > 1e-15 * max(1.0, L):
+        ext_points.append((float(ext.get("w_max_x", 0.0)), "w_max"))
+
+    need_extra = any(not on_grid(a) for a in point_xs)
+    if not need_extra:
+        need_extra = any(not on_grid(x) for x, _kind in ext_points)
+    if not need_extra:
+        return []
+
+    entries: list[dict] = []
+
+    def add_entry(x: float, kind: str, V_override: float | None = None) -> None:
+        x_eval = x
+        M, V, w, sigma = _eval_terms_fields(bridge, terms, [x_eval])
+        m_val, v_val, w_val, s_val = M[0], V[0], w[0], sigma[0]
+        if kind == "M_max":
+            m_val = float(ext["M_max"])
+            s_val = m_val / W
+        elif kind == "M_min":
+            m_val = float(ext["M_min"])
+            s_val = m_val / W
+        elif kind == "w_max":
+            w_val = float(ext["w_max"])
+        if V_override is not None:
+            v_val = V_override
+        entries.append({
+            "x": round(x, 12),
+            "M": round(m_val, 12),
+            "V": round(v_val, 12),
+            "w": round(w_val, 12),
+            "sigma": round(s_val, 12),
+        })
+
+    # 1) 集中力作用点：左侧极限 + 右侧极限（V 突变；M/w/sigma 连续）
+    for a in point_xs:
+        Psum = 0.0
+        for term in terms:
+            f = float(term["factor"])
+            if f == 0.0:
+                continue
+            c = term["case"]
+            if c["kind"] == "point" and abs(float(c["x"]) - a) <= tol:
+                Psum += f * float(c["P"])
+        M_a, V_a, w_a, s_a = _eval_terms_fields(bridge, terms, [a])
+        entries.append({
+            "x": round(a, 12),
+            "M": round(M_a[0], 12),
+            "V": round(V_a[0], 12),
+            "w": round(w_a[0], 12),
+            "sigma": round(s_a[0], 12),
+        })
+        entries.append({
+            "x": round(a, 12),
+            "M": round(M_a[0], 12),
+            "V": round(V_a[0] - Psum, 12),
+            "w": round(w_a[0], 12),
+            "sigma": round(s_a[0], 12),
+        })
+
+    # 2) 不在采样网格 / 不在集中力点上的极值点（使极值标记落在折线上）
+    for x, kind in ext_points:
+        if on_grid(x):
+            continue
+        if any(abs(x - a) <= tol for a in point_xs):
+            # 集中力点处的 M 极值已由突变点给出；w 极值若恰在集中力点也已被覆盖
+            if kind != "w_max" or any(abs(x - a) <= tol for a in point_xs):
+                continue
+        add_entry(x, kind)
+
+    entries.sort(key=lambda e: e["x"])
+    return entries
+
+
+def _attach_plot_points(bridge: dict, terms: list[dict], ext: dict, x: list[float],
+                        meta: dict) -> None:
+    """若有采样网格外的关键点，写入 meta.plot_points，并补充 sigma_max_x（与 |M|max 位置一致）。"""
+    plot_points = _build_plot_points(bridge, terms, ext, x)
+    if not plot_points:
+        return
+    meta["plot_points"] = plot_points
+    if abs(float(ext["M_max"])) >= abs(float(ext["M_min"])):
+        ext["sigma_max_x"] = float(ext["M_max_x"])
+    else:
+        ext["sigma_max_x"] = float(ext["M_min_x"])
+
+
+def _solve_combination(bridge: dict, combo: dict, validated_cases: dict,
+                       opts: dict, t0: float) -> dict:
+    """求解一个荷载组合（线性叠加）：组合数组 = Σ factor·基准工况数组。"""
+    terms = []
+    for term in combo["terms"]:
+        cid = term["case"]
+        if cid not in validated_cases:
+            raise CaseError("E_COMBINATION_BASE_FAILED",
+                            f"荷载组合 {combo['id']} 依赖的工况 {cid} 未成功求解，无法叠加")
+        terms.append({"factor": float(term["factor"]), "case": validated_cases[cid], "case_id": cid})
+
+    x = _grid(bridge["L"], opts["n_points"])
+    term_meta = [{"case": t["case_id"], "factor": t["factor"]} for t in terms]
+
+    if opts["method"] == "beam_fem":
+        try:
+            fem = beam_fem.solve_fem_terms(bridge, terms, opts["n_points"],
+                                           n_elements=beam_fem.DEFAULT_N_ELEMENTS)
+        except beam_fem.FemSolverError as exc:
+            raise CaseError("E_SOLVER_ERROR", f"有限元叠加求解失败: {exc}") from exc
+        x = fem["x"]
+        M, V, w, sigma = fem["M"], fem["V"], fem["w"], fem["sigma"]
+        ext = fem["extrema"]
+        ref_M, ref_V, ref_w, ref_sigma = _eval_terms_fields(bridge, terms, x)
+        ref_ext = _combined_extrema_analytic(bridge, terms, bridge["L"])
+        ref = {"x": x, "M": ref_M, "V": ref_V, "w": ref_w, "sigma": ref_sigma, "extrema": ref_ext}
+        err = beam_fem.error_metrics(x, M, V, w, sigma, ext, ref)
+        error_meta = {"reference": "analytic", "grid": "n_points"}
+        error_meta.update(err)
+        meta = {
+            "solver": SOLVER_COMB_NAME,
+            "base_solver": SOLVER_FEM_NAME,
+            "combined": True,
+            "terms": term_meta,
+            "elapsed_ms": int((time.perf_counter() - t0) * 1000),
+            "n_points": opts["n_points"],
+            "warnings": [],
+            "fem": fem["mesh"],
+            "error": error_meta,
+        }
+    else:
+        M, V, w, sigma = _eval_terms_fields(bridge, terms, x)
+        ext = _combined_extrema_analytic(bridge, terms, bridge["L"])
+        meta = {
+            "solver": SOLVER_COMB_NAME,
+            "base_solver": SOLVER_NAME,
+            "combined": True,
+            "terms": term_meta,
+            "elapsed_ms": int((time.perf_counter() - t0) * 1000),
+            "n_points": opts["n_points"],
+            "warnings": [],
+        }
+
+    _attach_plot_points(bridge, terms, ext, x, meta)
+    return _result_payload(combo["id"], x, M, V, w, sigma, ext, meta)
+
+
 def solve_case(bridge: dict, case, idx: int, opts: dict, t0: float) -> dict:
     L = bridge["L"]
     c = _validate_case(case, idx, L)
@@ -460,6 +833,7 @@ def solve_case(bridge: dict, case, idx: int, opts: dict, t0: float) -> dict:
 
     if opts["method"] == "beam_fem":
         fem, meta = _solve_fem_case(bridge, c, x, opts, t0)
+        _attach_plot_points(bridge, [{"factor": 1.0, "case": c}], fem["extrema"], fem["x"], meta)
         return _result_payload(c["id"], fem["x"], fem["M"], fem["V"], fem["w"], fem["sigma"],
                                fem["extrema"], meta)
 
@@ -470,6 +844,7 @@ def solve_case(bridge: dict, case, idx: int, opts: dict, t0: float) -> dict:
         "n_points": opts["n_points"],
         "warnings": [],
     }
+    _attach_plot_points(bridge, [{"factor": 1.0, "case": c}], ext, x, meta)
     return _result_payload(c["id"], x, M, V, w, sigma, ext, meta)
 
 
@@ -526,6 +901,7 @@ def run(in_path: str, out_path: str, vtk_path: str | None) -> int:
 
         seen_ids = set()
         results = []
+        validated_cases: dict[str, dict] = {}
         for idx, case in enumerate(cases):
             try:
                 # 工况 id 先校验、先判重、先占用：即使本工况后续校验或求解失败，id 也已计入已用。
@@ -535,6 +911,8 @@ def run(in_path: str, out_path: str, vtk_path: str | None) -> int:
                 seen_ids.add(cid)
                 res = solve_case(bridge, case, idx, opts, t0)
                 results.append(res)
+                if res.get("ok"):
+                    validated_cases[cid] = _validate_case(case, idx, bridge["L"])
             except CaseError as exc:
                 cid = case.get("id") if isinstance(case, dict) and isinstance(case.get("id"), str) else f"CASE_{idx + 1}"
                 results.append({
@@ -543,7 +921,19 @@ def run(in_path: str, out_path: str, vtk_path: str | None) -> int:
                     "error": {"code": exc.code, "message": exc.message},
                 })
 
-        all_ok = all(r["ok"] for r in results) and len(results) == len(cases)
+        # 可选：荷载组合（线性叠加）——按 definitions 顺序追加到 results
+        combinations = opts.get("combinations", [])
+        for combo in combinations:
+            try:
+                results.append(_solve_combination(bridge, combo, validated_cases, opts, t0))
+            except CaseError as exc:
+                results.append({
+                    "case_id": combo["id"],
+                    "ok": False,
+                    "error": {"code": exc.code, "message": exc.message},
+                })
+
+        all_ok = all(r["ok"] for r in results) and len(results) == len(cases) + len(combinations)
         payload = {
             "schema_version": CONTRACT_VERSION,
             "ok": all_ok,

@@ -65,7 +65,30 @@
 | `cases[].x` | number | `kind=point` 必填，`0 <= x <= L`，m |
 | `solver.method` | string | 缺省 `"analytic"`；后续 FEM 可传 `"beam_fem"` |
 | `solver.n_points` | integer | 缺省 `101`，`5 <= n_points <= 10001`；输出在 `[0, L]` 上等距采样（含两端点） |
+| `combinations` | array | **可选（v1.0 向后兼容扩展）**：多工况线性弹性叠加（荷载组合），见 §2.1 |
 | `meta` | object | 任意透传，不参与计算 |
+
+### 2.1 可选荷载组合 `combinations`（线性叠加）
+
+弹性小变形问题满足叠加原理：组合结果 = `Σ factor × (被叠加工况结果)`。`combinations` 缺省或为空数组时行为与原契约完全一致（`res.results` 只含 `cases` 的工况）。
+
+```json
+"combinations": [
+  { "id": "COMB1", "name": "基本组合",
+    "terms": [ { "case": "LC1", "factor": 1.0 }, { "case": "LC2", "factor": 1.0 } ] }
+]
+```
+
+| 字段 | 类型 | 约束 |
+|---|---|---|
+| `combinations[].id`* | string | 1~16 位字母/数字/下划线/短横线；不可与 `cases[].id` 重复，也不可在组合间重复 |
+| `combinations[].name` | string | 可选显示名 |
+| `combinations[].terms`* | array | 非空；每项 `{"case": 已存在工况 id, "factor": 有限数值}`；`factor` 缺省 `1.0`，可为 0/负值 |
+
+- `ui_params/req_cli.py --spec` 表单输入额外支持在 `combinations[]` 中用 `"expr": "LC1*1.0 + LC2*0.5"` 代替 `terms`（系数缺省 1.0；`+ , ， ; ；` 分隔）；生成的 `req.json` 始终规范化为 `terms` 形式。
+- 每个组合在 `results` 末尾按定义顺序追加一条结果：`case_id = 组合 id`，`meta.solver = "superposition-v1"`、`meta.combined = true`、`meta.base_solver = "analytic-stub-v0" | "beam-fem-eb2-v1"`、`meta.terms = [{"case", "factor"}, ...]`；`beam_fem` 下还带 `meta.error`（相对解析叠加参考解）。数组 `x/M/V/w/sigma` 仍为 `n_points` 等距采样，`extrema` 为叠加后的精确极值。
+- 组合依赖的工况未成功求解时：该组合结果 `ok=false`，`error.code = "E_COMBINATION_BASE_FAILED"`，其余结果继续；进程退出码仍为 2。
+- 非法定义（引用不存在工况、id 重复、`terms` 为空、factor 非有限数值等）：请求级错误（顶层 `ok=false`，`E_INVALID_VALUE` / `E_MISSING_FIELD`，退出码 2）。
 
 ## 3. 结果文件 `res.json`
 
@@ -106,9 +129,15 @@
   - `V_max_x` / `V_min_x`（可选位置字段，v1.0 向后兼容扩展）：仅当 V 极值只存在于集中力/支反力突变另一侧、采样序列无法体现时由 `solve.py` 附加输出；如悬臂自由端集中力 `cantilever_tip`：`V_max=50000, V_max_x=0.0, V_min=0, V_min_x=20.0`（`V` 序列取左极限恒 50000，`V_min=0` 为突变另一侧约定值，按 `model_solver/README.md` DC-03）；未输出该字段时位置按采样点说明。不改变既有 9 个字段与取值口径。
   - `w_max` / `w_max_x`：最大竖向位移（按向下为正取最大）及位置。
   - `sigma_max`：全梁 `max(|sigma(x)|)`，Pa。
+  - `sigma_max_x`（可选位置字段，v1.0 向后兼容扩展）：当 `|M|` 极值位置不在采样网格上（结果带 `meta.plot_points`）时由 `solve.py` 附加输出，等于 `|M|max` 所在位置（`M_max_x` 或 `M_min_x`）；未输出时后处理按采样点 `|sigma|` 最大处确定。
+- `meta.plot_points`（可选绘图关键点数组，v1.0 向后兼容扩展）：不改变 `x/M/V/w/sigma` 等距采样数组与 CSV；每项 `{"x","M","V","w","sigma"}`，用于补入曲线绘制：
+  - 偏置集中力作用点给出**左/右极限两条**（`x` 相同、`M/w/sigma` 连续、`V` 相差 `P`），使弯矩图在集中力处呈真实尖角、剪力图呈突变陡线；
+  - 给出不在采样网格上的极值点（如 `w_max_x`、`M_max_x`），使极值标记落在折线上；
+  - 所有关键点均已落在采样网格上时**不输出该字段**（既有 fixtures 逐字段不变）。
+- `meta.combined` / `meta.terms` / `meta.base_solver`：组合结果标记（见 §2.1）。
 - 单个工况出错时：该条结果 `"ok": false`，给 `"error": {"code": "...", "message": "中文可读说明"}`，仍保留 `case_id`，其余工况继续计算；**只要有一个工况失败，进程退出码为 2**。
 - 整份请求无法解析或 `bridge` 缺失等全局错误：`res.json` 顶层 `"ok": false`，带 `"error"`，`results` 为 `[]`，退出码 2；无法写出结果文件时退出码 3。
-- 错误码：`E_INVALID_JSON`（JSON 语法错，或请求文件顶层不是 JSON 对象）、`E_MISSING_FIELD`、`E_INVALID_VALUE`、`E_INVALID_LOAD_X`（集中力位置越界）、`E_UNSUPPORTED_TYPE`、`E_SOLVER_ERROR`。
+- 错误码：`E_INVALID_JSON`（JSON 语法错，或请求文件顶层不是 JSON 对象）、`E_MISSING_FIELD`、`E_INVALID_VALUE`、`E_INVALID_LOAD_X`（集中力位置越界）、`E_UNSUPPORTED_TYPE`、`E_SOLVER_ERROR`、`E_COMBINATION_BASE_FAILED`（组合依赖工况失败，仅出现在该组合结果的 `error.code`）。
 - 退出码：`0` 全部成功（文字说明以可读输出为准，脚本按退出码与 `ok` 字段判断）；`2` 输入校验失败；`3` 运行/写出异常。
 - 新增字段必须向后兼容（只增不改不删）；`schema_version` 在破坏性变更时升级为 `1.1`。
 

@@ -573,6 +573,129 @@ def _check(raw: Any, *, strict: bool = False) -> tuple[dict | None, list[Issue]]
             else:
                 n_points_out = n_value
 
+    # ---------------- combinations（可选：多工况线性叠加荷载组合） ----------------
+    # 与 model_solver/solve.py 的可选顶层字段 combinations 对应：
+    #   req 形态： [{"id": "COMB1", "name": "基本组合", "terms": [{"case": "LC1", "factor": 1.0}, ...]}]
+    #   表单形态（仅宽松口径）：可用 "expr": "LC1*1.0 + LC2*1.0" 代替 terms（GUI 表格编辑友好）
+    # 缺省/空数组时不写出该键（既有表单/预设/测试输出保持逐字段不变）。
+    combinations_out: list[dict] = []
+    combos_present = "combinations" in raw and raw.get("combinations") is not None
+    if combos_present:
+        combos_raw = raw.get("combinations")
+        if not isinstance(combos_raw, list):
+            add("combinations", E_INVALID_VALUE, f"combinations 必须是数组（每项含 id 与 terms），当前为 {_fmt(combos_raw)}")
+        else:
+            valid_case_ids = {c["id"] for c in cases_out if isinstance(c, Mapping) and isinstance(c.get("id"), str)}
+            seen_combo_ids: set[str] = set()
+            for idx, item in enumerate(combos_raw):
+                prefix = f"combinations[{idx}]"
+                if not isinstance(item, Mapping):
+                    add(prefix, E_INVALID_VALUE, f"必须是对象，当前为 {_fmt(item)}")
+                    continue
+                cid_raw = item.get("id")
+                cid: str | None = None
+                if cid_raw is None or (isinstance(cid_raw, str) and not cid_raw.strip()):
+                    add(f"{prefix}.id", E_MISSING_FIELD, "缺少组合编号 id（1~16 位字母、数字、下划线或短横线）")
+                elif not isinstance(cid_raw, str) or not ID_PATTERN.fullmatch(cid_raw.strip()):
+                    add(f"{prefix}.id", E_INVALID_VALUE,
+                        f"组合编号 id 须为 1~16 位字母、数字、下划线或短横线，当前为 {_fmt(cid_raw)}")
+                else:
+                    cid = cid_raw.strip()
+                    if cid in valid_case_ids:
+                        add(f"{prefix}.id", E_INVALID_VALUE, f"组合编号 id 与工况 id 重复：{cid}")
+                        cid = None
+                    elif cid in seen_combo_ids:
+                        add(f"{prefix}.id", E_INVALID_VALUE, f"组合编号 id 重复：{cid}")
+                        cid = None
+                    else:
+                        seen_combo_ids.add(cid)
+
+                name_out = ""
+                name_raw = item.get("name")
+                if name_raw is not None:
+                    if not isinstance(name_raw, str):
+                        add(f"{prefix}.name", E_INVALID_VALUE, f"组合名称 name 必须是文本，当前为 {_fmt(name_raw)}")
+                    else:
+                        name_out = name_raw.strip()
+
+                terms_out: list[dict] = []
+                terms_raw = item.get("terms")
+                expr_raw = item.get("expr")
+                if terms_raw is None and isinstance(expr_raw, str):
+                    if strict:
+                        add(f"{prefix}.terms", E_MISSING_FIELD, "缺少叠加项 terms（req.json 中应为 [{case, factor}] 数组）")
+                    elif not expr_raw.strip():
+                        add(f"{prefix}.expr", E_MISSING_FIELD,
+                            "叠加表达式不能为空（示例：LC1*1.0 + LC2*1.0）")
+                    else:
+                        tokens = [tok.strip() for tok in re.split(r"[+＋,，;；]", expr_raw)]
+                        for tidx, tok in enumerate(tokens):
+                            if not tok:
+                                add(f"{prefix}.expr", E_INVALID_VALUE,
+                                    "叠加表达式存在空项（示例：LC1*1.0 + LC2*1.0）")
+                                continue
+                            pieces = [p.strip() for p in re.split(r"[*×]", tok)]
+                            if len(pieces) == 1:
+                                ref, fac_raw = pieces[0], "1.0"
+                            elif len(pieces) == 2:
+                                ref, fac_raw = pieces[0], pieces[1]
+                            else:
+                                add(f"{prefix}.expr", E_INVALID_VALUE,
+                                    f"叠加项格式应为 工况编号*系数（如 LC1*1.0），当前为 {_fmt(tok)}")
+                                continue
+                            if not ref or not ID_PATTERN.fullmatch(ref):
+                                add(f"{prefix}.expr", E_INVALID_VALUE,
+                                    f"叠加项工况编号不合法（须为 1~16 位字母/数字/下划线/短横线）：{_fmt(ref)}")
+                                continue
+                            if ref not in valid_case_ids:
+                                add(f"{prefix}.expr", E_INVALID_VALUE,
+                                    f"叠加项引用了不存在的工况 id：{ref}")
+                                continue
+                            fac, fac_reason = parse_number(fac_raw)
+                            if fac is None:
+                                add(f"{prefix}.expr", E_INVALID_VALUE,
+                                    f"叠加系数必须为有限数值（如 1.0、0.8），当前为 {_fmt(fac_raw)}")
+                                continue
+                            terms_out.append({"case": ref, "factor": _normalize_float(fac)})
+                elif terms_raw is None:
+                    add(f"{prefix}.terms", E_MISSING_FIELD,
+                        "缺少叠加项 terms（每项含 case 与可选 factor；表单也可用 expr 表达式）")
+                elif not isinstance(terms_raw, list) or not terms_raw:
+                    add(f"{prefix}.terms", E_MISSING_FIELD, "terms 必须是非空数组（每项含 case 与可选 factor）")
+                else:
+                    parse_factor = parse_strict_number if strict else parse_number
+                    for tidx, term in enumerate(terms_raw):
+                        tprefix = f"{prefix}.terms[{tidx}]"
+                        if not isinstance(term, Mapping):
+                            add(tprefix, E_INVALID_VALUE, f"必须是对象，当前为 {_fmt(term)}")
+                            continue
+                        ref = term.get("case")
+                        ref_ok = False
+                        if ref is None or (isinstance(ref, str) and not ref.strip()):
+                            add(f"{tprefix}.case", E_MISSING_FIELD, "缺少工况引用 case（被叠加的工况 id）")
+                        elif not isinstance(ref, str) or not ID_PATTERN.fullmatch(ref.strip()):
+                            add(f"{tprefix}.case", E_INVALID_VALUE,
+                                f"工况引用 case 须为 1~16 位字母/数字/下划线/短横线，当前为 {_fmt(ref)}")
+                        elif ref.strip() not in valid_case_ids:
+                            add(f"{tprefix}.case", E_INVALID_VALUE, f"引用了不存在的工况 id：{ref.strip()}")
+                        else:
+                            ref = ref.strip()
+                            ref_ok = True
+                        factor_raw = term.get("factor", 1.0)
+                        fac, fac_reason = parse_factor(factor_raw)
+                        if fac is None:
+                            add(f"{tprefix}.factor", E_INVALID_VALUE,
+                                f"叠加系数 factor 必须为有限数值（不接受布尔或文本），当前为 {_fmt(factor_raw)}")
+                            continue
+                        if ref_ok:
+                            terms_out.append({"case": ref, "factor": _normalize_float(fac)})
+
+                combo_out: dict = {"id": cid if cid is not None else str(cid_raw or "")}
+                if name_out:
+                    combo_out["name"] = name_out
+                combo_out["terms"] = terms_out
+                combinations_out.append(combo_out)
+
     if issues:
         return None, issues
 
@@ -584,6 +707,8 @@ def _check(raw: Any, *, strict: bool = False) -> tuple[dict | None, list[Issue]]
         "solver": {"method": method_out, "n_points": n_points_out},
         "meta": meta_out,
     }
+    if combinations_out:
+        req["combinations"] = combinations_out
     return req, []
 
 
@@ -627,9 +752,11 @@ def summarize_request(req: Mapping) -> str:
     bridge = req.get("bridge", {})
     cases = req.get("cases", [])
     solver = req.get("solver", {})
+    combos = req.get("combinations") or []
     type_label = bridge_type_label(str(bridge.get("type", "")))
+    combo_text = f"；荷载组合 {len(combos)} 个（线性叠加）" if combos else ""
     return (
         f"桥型：{type_label}，L={_fmt(bridge.get('L'))} m，"
         f"截面 {_fmt(bridge.get('b'))}×{_fmt(bridge.get('h'))} m，E={_fmt(bridge.get('E'))} Pa；"
-        f"工况 {len(cases)} 个；n_points={solver.get('n_points')}；method={solver.get('method')}"
+        f"工况 {len(cases)} 个；n_points={solver.get('n_points')}；method={solver.get('method')}{combo_text}"
     )

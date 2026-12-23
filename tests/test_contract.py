@@ -788,5 +788,288 @@ class TestBeamFem(unittest.TestCase):
                     self.assertEqual(len(r[key]), n, key)
 
 
+class TestCombinationAndPlotPoints(unittest.TestCase):
+    """多工况线性叠加（combinations）与集中力绘图关键点（meta.plot_points）回归。
+
+    理论期望全部由材料力学闭式公式独立计算（不读取求解器结果当期望）。
+    """
+
+    L, b, h, E = 20.0, 0.3, 0.8, 3.0e10
+    q, P, a = 10000.0, 100000.0, 7.0
+    I, W = b * h ** 3 / 12.0, b * h ** 2 / 6.0
+    EI = E * I
+
+    # ---- 独立闭式理论解（简支梁：全跨均布 + 距左端 a 处集中力） ----
+    def _w_uniform(self, x: float) -> float:
+        L, EI = self.L, self.EI
+        return self.q * x * (L ** 3 - 2.0 * L * x * x + x ** 3) / (24.0 * EI)
+
+    def _w_point(self, x: float, P: float = None, a: float = None) -> float:
+        P = self.P if P is None else P
+        a = self.a if a is None else a
+        L, EI = self.L, self.EI
+        bb = L - a
+        if x <= a:
+            return P * bb * x * (L * L - bb * bb - x * x) / (6.0 * L * EI)
+        return P * a * (L - x) * (2.0 * L * x - x * x - a * a) / (6.0 * L * EI)
+
+    def _M_uniform(self, x: float) -> float:
+        return self.q * x * (self.L - x) / 2.0
+
+    def _M_point(self, x: float, P: float = None, a: float = None) -> float:
+        P = self.P if P is None else P
+        a = self.a if a is None else a
+        bb = self.L - a
+        return P * bb * x / self.L if x <= a else P * a * (self.L - x) / self.L
+
+    def _V_uniform(self, x: float) -> float:
+        return self.q * (self.L / 2.0 - x)
+
+    def _V_point(self, x: float, P: float = None, a: float = None) -> float:
+        P = self.P if P is None else P
+        a = self.a if a is None else a
+        return P * (self.L - a) / self.L if x <= a else -P * a / self.L
+
+    def _w_total(self, x: float) -> float:
+        return self._w_uniform(x) + self._w_point(x)
+
+    def _golden_max(self, func, lo: float = 0.0, hi: float = None) -> tuple[float, float]:
+        """独立黄金分割求区间内单峰函数极大值（用于组合挠度 w_max 理论值）。"""
+        hi = self.L if hi is None else hi
+        gr = (math.sqrt(5.0) - 1.0) / 2.0
+        c = hi - gr * (hi - lo)
+        d = lo + gr * (hi - lo)
+        for _ in range(120):
+            if func(c) >= func(d):
+                hi = d
+            else:
+                lo = c
+            c = hi - gr * (hi - lo)
+            d = lo + gr * (hi - lo)
+        xm = 0.5 * (lo + hi)
+        return xm, func(xm)
+
+    def _base_req(self, method: str = "analytic", cases=None, combinations=None) -> dict:
+        req = {
+            "schema_version": "1.0",
+            "project": "组合与绘图关键点回归",
+            "bridge": {"type": "simply_supported", "L": self.L, "b": self.b, "h": self.h,
+                       "E": self.E, "nu": 0.2},
+            "cases": cases if cases is not None else [
+                {"id": "LC1", "name": "全跨均布", "kind": "uniform", "q": self.q},
+                {"id": "LC2", "name": "偏置集中力", "kind": "point", "P": self.P, "x": self.a},
+            ],
+            "solver": {"method": method, "n_points": 11},
+        }
+        if combinations is not None:
+            req["combinations"] = combinations
+        return req
+
+    # ---------------- 偏置集中力：绘图关键点与极值 ----------------
+    def test_offcenter_point_load_plot_points(self):
+        """偏置集中力（x=7 不在 11 点网格）：补 plot_points 尖角/突变/极值点，采样数组仍等距。"""
+        proc, res = run_req(self._base_req(cases=[
+            {"id": "LC2", "kind": "point", "P": self.P, "x": self.a}
+        ]))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertTrue(res["ok"])
+        r = res["results"][0]
+        # 契约数组保持 11 点等距（不插点）
+        self.assertEqual(len(r["x"]), 11)
+        self.assertEqual(r["x"], [self.L * i / 10.0 for i in range(11)])
+        # 精确极值与独立理论解一致
+        exp = O.simply_point_extrema(self.L, self.P, self.a, self.E, self.b, self.h)
+        ext = r["extrema"]
+        for key in ("M_max", "M_min", "V_max", "V_min", "sigma_max"):
+            self.assertTrue(math.isclose(ext[key], exp[key], rel_tol=1e-9, abs_tol=1e-6),
+                            f"{key}: {ext[key]} vs {exp[key]}")
+        self.assertAlmostEqual(ext["M_max_x"], self.a, places=9)
+        self.assertAlmostEqual(ext["w_max_x"], exp["w_max_x"], places=6)
+        self.assertTrue(math.isclose(ext["w_max"], exp["w_max"], rel_tol=1e-9))
+        self.assertAlmostEqual(ext.get("sigma_max_x"), self.a, places=9)
+
+        pp = r["meta"].get("plot_points")
+        self.assertIsInstance(pp, list)
+        self.assertGreaterEqual(len(pp), 3)
+        self.assertEqual([p["x"] for p in pp], sorted(p["x"] for p in pp))
+        at_load = [p for p in pp if abs(p["x"] - self.a) < 1e-9]
+        self.assertEqual(len(at_load), 2)
+        # 集中力处弯矩连续（尖角顶点）且剪力左/右极限突降 P
+        R1 = self.P * (self.L - self.a) / self.L
+        for p in at_load:
+            self.assertAlmostEqual(p["M"], exp["M_max"], places=6)
+            self.assertAlmostEqual(p["sigma"], exp["M_max"] / self.W, places=3)
+        self.assertEqual(sorted(round(p["V"], 6) for p in at_load),
+                         sorted([round(R1, 6), round(R1 - self.P, 6)]))
+        # w 极值点补入曲线，标记落在折线上
+        w_pts = [p for p in pp if abs(p["x"] - exp["w_max_x"]) < 1e-6]
+        self.assertEqual(len(w_pts), 1)
+        self.assertTrue(math.isclose(w_pts[0]["w"], exp["w_max"], rel_tol=1e-9))
+        self.assertTrue(math.isclose(w_pts[0]["M"], self._M_point(exp["w_max_x"]), rel_tol=1e-9))
+
+    def test_aligned_grid_point_load_has_no_plot_points(self):
+        """集中力/极值恰在采样网格上（跨中 q、x=10 集中力）时不写 plot_points（兼容既有 fixtures）。"""
+        for cases in (
+            [{"id": "LC1", "kind": "uniform", "q": self.q}],
+            [{"id": "LC2", "kind": "point", "P": self.P, "x": 10.0}],
+        ):
+            with self.subTest(cases=cases):
+                proc, res = run_req(self._base_req(cases=cases))
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                r = res["results"][0]
+                self.assertNotIn("plot_points", r["meta"])
+                self.assertNotIn("sigma_max_x", r["extrema"])
+
+    # ---------------- 多工况叠加（线性弹性） ----------------
+    def test_combination_analytic_linear_superposition(self):
+        """analytic 组合：COMB1=LC1+LC2 数组/精确极值/plot_points 与闭式理论一致。"""
+        combos = [{"id": "COMB1", "name": "基本组合",
+                   "terms": [{"case": "LC1", "factor": 1.0}, {"case": "LC2", "factor": 1.0}]}]
+        proc, res = run_req(self._base_req(combinations=combos))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertTrue(res["ok"])
+        self.assertEqual([r["case_id"] for r in res["results"]], ["LC1", "LC2", "COMB1"])
+        r = res["results"][2]
+        meta = r["meta"]
+        self.assertEqual(meta["solver"], "superposition-v1")
+        self.assertEqual(meta["base_solver"], "analytic-stub-v0")
+        self.assertTrue(meta["combined"])
+        self.assertEqual(meta["terms"], [{"case": "LC1", "factor": 1.0},
+                                         {"case": "LC2", "factor": 1.0}])
+        # 采样网格上的线性叠加（逐点闭式理论对照）
+        for i, x in enumerate(r["x"]):
+            self.assertTrue(math.isclose(r["M"][i], self._M_uniform(x) + self._M_point(x), rel_tol=1e-9, abs_tol=1e-6))
+            self.assertTrue(math.isclose(r["V"][i], self._V_uniform(x) + self._V_point(x), rel_tol=1e-9, abs_tol=1e-6))
+            self.assertTrue(math.isclose(r["w"][i], self._w_total(x), rel_tol=1e-9, abs_tol=1e-12))
+            self.assertTrue(math.isclose(r["sigma"][i], r["M"][i] / self.W, rel_tol=1e-9, abs_tol=1e-3))
+        # 精确极值：M_max = qL²/8 + Pab/L = 910000 @ x=7；V 极值 = qL/2 + P b/L 等
+        ext = r["extrema"]
+        M_exp = self._M_uniform(self.a) + self._M_point(self.a)
+        self.assertAlmostEqual(M_exp, 910000.0, places=6)
+        self.assertAlmostEqual(ext["M_max"], M_exp, places=6)
+        self.assertAlmostEqual(ext["M_max_x"], self.a, places=9)
+        self.assertAlmostEqual(ext["M_min"], 0.0, places=6)
+        self.assertAlmostEqual(ext["M_min_x"], 0.0, places=9)
+        self.assertAlmostEqual(ext["V_max"], 165000.0, places=6)
+        self.assertAlmostEqual(ext["V_min"], -135000.0, places=6)
+        wx, wm = self._golden_max(self._w_total)
+        self.assertAlmostEqual(ext["w_max"], wm, places=9)
+        self.assertAlmostEqual(ext["w_max_x"], wx, places=4)
+        self.assertAlmostEqual(ext["sigma_max"], M_exp / self.W, places=3)
+        # plot_points：x=7 两侧 V 突变（95000 → -5000）与 w 极值点
+        pp = meta.get("plot_points")
+        self.assertIsInstance(pp, list)
+        at_load = [p for p in pp if abs(p["x"] - self.a) < 1e-9]
+        self.assertEqual(len(at_load), 2)
+        self.assertEqual(sorted(round(p["V"], 3) for p in at_load), [-5000.0, 95000.0])
+        for p in at_load:
+            self.assertAlmostEqual(p["M"], M_exp, places=6)
+        self.assertTrue(any(abs(p["x"] - wx) < 1e-4 for p in pp))
+
+    def test_combination_factors_and_fem(self):
+        """组合系数（0.5/2.0）正确；FEM 组合与解析参考一致且 meta 带 base_solver/error。"""
+        combos = [{"id": "COMB2", "terms": [{"case": "LC1", "factor": 0.5},
+                                            {"case": "LC2", "factor": 2.0}]}]
+        proc, res = run_req(self._base_req(combinations=combos))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        c = res["results"][2]
+        self.assertTrue(c["ok"])
+        self.assertEqual(c["meta"]["terms"], [{"case": "LC1", "factor": 0.5},
+                                              {"case": "LC2", "factor": 2.0}])
+        for i, x in enumerate(c["x"]):
+            m_exp = 0.5 * self._M_uniform(x) + 2.0 * self._M_point(x)
+            w_exp = 0.5 * self._w_uniform(x) + 2.0 * self._w_point(x)
+            self.assertTrue(math.isclose(c["M"][i], m_exp, rel_tol=1e-9, abs_tol=1e-6))
+            self.assertTrue(math.isclose(c["w"][i], w_exp, rel_tol=1e-9, abs_tol=1e-12))
+        self.assertAlmostEqual(c["extrema"]["M_max"], 0.5 * 455000.0 + 2.0 * 455000.0, places=4)
+        self.assertAlmostEqual(c["extrema"]["V_max"], 0.5 * 100000.0 + 2.0 * 65000.0, places=4)
+        self.assertAlmostEqual(c["extrema"]["V_min"], -0.5 * 100000.0 - 2.0 * 35000.0, places=4)
+
+        combos1 = [{"id": "COMB1", "terms": [{"case": "LC1", "factor": 1.0},
+                                             {"case": "LC2", "factor": 1.0}]}]
+        proc, rf = run_req(self._base_req(method="beam_fem", combinations=combos1))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertTrue(rf["ok"])
+        f = rf["results"][2]
+        self.assertTrue(f["ok"])
+        self.assertEqual(f["meta"]["solver"], "superposition-v1")
+        self.assertEqual(f["meta"]["base_solver"], "beam-fem-eb2-v1")
+        self.assertTrue(f["meta"]["combined"])
+        self.assertIn("error", f["meta"])
+        self.assertAlmostEqual(f["extrema"]["M_max"], 910000.0, delta=1e-4 * 910000.0)
+        self.assertAlmostEqual(f["extrema"]["M_max_x"], self.a, delta=1e-6)
+        self.assertAlmostEqual(f["extrema"]["w_max"], self._golden_max(self._w_total)[1], delta=1e-4 * 0.0925)
+        self.assertAlmostEqual(f["extrema"]["V_max"], 165000.0, delta=1e-4 * 165000.0)
+        self.assertAlmostEqual(f["extrema"]["V_min"], -135000.0, delta=1e-4 * 135000.0)
+        self.assertIsInstance(f["meta"].get("plot_points"), list)
+
+    def test_combination_cantilever_superposition(self):
+        """悬臂梁：均布 q=5000 + 自由端 P=50000 叠加（analytic/FEM），V_min 右侧约定为 0。"""
+        req = {
+            "schema_version": "1.0",
+            "bridge": {"type": "cantilever", "L": 20.0, "b": 0.3, "h": 0.8, "E": self.E, "nu": 0.2},
+            "cases": [{"id": "LC1", "kind": "uniform", "q": 5000.0},
+                      {"id": "LC2", "kind": "point", "P": 50000.0, "x": 20.0}],
+            "solver": {"method": "analytic", "n_points": 11},
+            "combinations": [{"id": "C1", "terms": [{"case": "LC1", "factor": 1.0},
+                                                     {"case": "LC2", "factor": 1.0}]}],
+        }
+        EI = self.EI
+        M_min_exp = -5000.0 * 20.0 ** 2 / 2.0 - 50000.0 * 20.0
+        w_max_exp = 5000.0 * 20.0 ** 4 / (8.0 * EI) + 50000.0 * 20.0 ** 3 / (3.0 * EI)
+        for method, tol_rel in (("analytic", 1e-9), ("beam_fem", 1e-4)):
+            with self.subTest(method=method):
+                req["solver"]["method"] = method
+                proc, res = run_req(req)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                c = res["results"][2]
+                self.assertTrue(c["ok"])
+                ext = c["extrema"]
+                self.assertTrue(math.isclose(ext["M_min"], M_min_exp, rel_tol=tol_rel, abs_tol=1e-4))
+                self.assertAlmostEqual(ext["M_min_x"], 0.0, delta=1e-6)
+                self.assertTrue(math.isclose(ext["V_max"], 150000.0, rel_tol=tol_rel))
+                self.assertAlmostEqual(ext["V_min"], 0.0, delta=1e-4 * 150000.0)
+                self.assertAlmostEqual(ext["V_min_x"], 20.0, delta=1e-6)
+                self.assertTrue(math.isclose(ext["w_max"], w_max_exp, rel_tol=tol_rel))
+
+    # ---------------- 组合输入校验与失败隔离 ----------------
+    def test_combination_validation_errors(self):
+        """非法 combinations：引用不存在工况/重复 id/空 terms/非法 factor/非数组 → E_INVALID_VALUE/E_MISSING_FIELD。"""
+        valid_cases = [{"id": "LC1", "kind": "uniform", "q": self.q},
+                       {"id": "LC2", "kind": "point", "P": self.P, "x": self.a}]
+        bad_cases = [
+            ([{"id": "COMB1", "terms": [{"case": "LC9", "factor": 1.0}]}], "E_INVALID_VALUE"),
+            ([{"id": "LC1", "terms": [{"case": "LC1", "factor": 1.0}]}], "E_INVALID_VALUE"),
+            ([{"id": "COMB1", "terms": []}], "E_MISSING_FIELD"),
+            ([{"id": "COMB1", "terms": [{"case": "LC1", "factor": "1.5"}]}], "E_INVALID_VALUE"),
+            ([{"id": "COMB1", "terms": [{"case": "LC1", "factor": 1.0}]},
+              {"id": "COMB1", "terms": [{"case": "LC2", "factor": 1.0}]}], "E_INVALID_VALUE"),
+            ("COMB1", "E_INVALID_VALUE"),
+        ]
+        for combos, code in bad_cases:
+            with self.subTest(combos=combos):
+                proc, res = run_req(self._base_req(cases=valid_cases, combinations=combos))
+                self.assertEqual(proc.returncode, 2)
+                self.assertFalse(res["ok"])
+                self.assertEqual(res["error"]["code"], code)
+                self.assertEqual(res["results"], [])
+
+    def test_combination_base_case_failure(self):
+        """组合依赖的工况失败：该工况 ok=false、组合 ok=false 且错误码 E_COMBINATION_BASE_FAILED（其余成功）。"""
+        cases = [{"id": "LC1", "kind": "uniform", "q": self.q},
+                 {"id": "LC2", "kind": "point", "P": self.P, "x": -1.0}]
+        combos = [{"id": "COMB1", "terms": [{"case": "LC1", "factor": 1.0},
+                                            {"case": "LC2", "factor": 1.0}]}]
+        proc, res = run_req(self._base_req(cases=cases, combinations=combos))
+        self.assertEqual(proc.returncode, 2)
+        self.assertFalse(res["ok"])
+        self.assertEqual([r["case_id"] for r in res["results"]], ["LC1", "LC2", "COMB1"])
+        self.assertTrue(res["results"][0]["ok"])
+        self.assertFalse(res["results"][1]["ok"])
+        self.assertEqual(res["results"][1]["error"]["code"], "E_INVALID_LOAD_X")
+        self.assertFalse(res["results"][2]["ok"])
+        self.assertEqual(res["results"][2]["error"]["code"], "E_COMBINATION_BASE_FAILED")
+
+
 if __name__ == "__main__":
     unittest.main()

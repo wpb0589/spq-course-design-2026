@@ -341,3 +341,29 @@ plugin_core\run_AppBeamBridge.bat
 - 截图 `gui_two_cases.png` 目视：结果页工况下拉为 `LC2`、摘要表 `M_max=1.800e+06 N·m @ x=2.00 m`、`w_max=1.316e-01 m @ x=8.51 m`；右侧 3D 视图同时显示红色（LC1，较浅）与蓝色（LC2，较深）两条挠曲线。
 - 回归：`-modelsmoke out/model_smoke_fix` 3/3 `ok=true`；`-nogui` 输出与 `fixtures/res_simple_uniform.json` 逐字段一致（忽略 `meta.elapsed_ms`）；运行后 `fixtures/` 无改动（`git status` 干净）。
 - 证据：`plugin_core/evidence/fullnative/`（`ui_smoke_report.json` 5 步、`gui_two_cases.png` 等 5 张截图）。
+
+
+## 12. 多工况荷载组合（线性叠加）与集中力尖角/极值落线修复（2026-12-23）
+
+**需求与现象**：① 软件原先只能逐工况查看 M/V/w/σ，无法做多工况叠加受力分析；② 偏置集中力（如 `P=100000 N, x=7 m`，`n_points=11` 采样点 x=0,2,…,20 不含 7）时，弯矩图在集中力处被采样折线"削角"、剪力图无突变、`M_max_x=7` 与 `w_max_x=9.18` 的极值标记浮在曲线外。
+
+**求解端（`model_solver/`，向后兼容只增）**：
+- `solve.py`：`req.combinations`（`[{id, name?, terms:[{case, factor}]}]`）校验与求解；analytic 按系数线性叠加闭式解，`beam_fem` 用多集中力网格/一致节点力组装一次求解；组合结果追加到 `results`，`case_id=组合 id`，`meta.solver="superposition-v1"`、`meta.combined=true`、`meta.base_solver`、`meta.terms`、`meta.error`（FEM）；精确极值按集中力位置分段求取（含悬臂自由端 `V_min` 右侧约定）。
+- 偏置集中力/网格外极值：`results[].meta.plot_points` 输出集中力处左/右极限两条（M 尖角、V 突变）与 `w_max_x` 等极值点；`extrema.sigma_max_x` 可选字段给出 `|M|max` 位置；`x/M/V/w/sigma` 仍为原等距数组（CSV 不变），fixtures 无关键点时完全不输出、逐字段保持基线。
+- `beam_fem.py`：`build_mesh_multi`/`_assemble_terms`/`_element_forces_multi`/`_eval_point_multi`/`compute_extrema_multi`/`solve_fem_terms` 多荷载叠加路径；`compute_extrema_multi` 补悬臂自由端节点集中力右侧极限（组合 `V_min` 与解析口径一致）。
+
+**参数/界面端**：
+- `ui_params/validator.py`：`combinations` 校验与规范化（表单 `expr` 表达式 `LC1*1.0 + LC2*0.5` 解析为 `terms`；`--spec` 输出 req.json 始终为规范 `terms`，`--check` 严格校验）；`integration.case_map` 追加组合显示名。
+- `plugin_core/app/BeamBridgeMainWindow.{h,cpp}`：新增“荷载组合（多工况线性叠加，可选）”表格（组合编号/名称/叠加表达式）与“添加组合/删除选中组合”按钮（默认 `COMB1` 预填全部工况 ×1.0）；结果页“全部工况极值表”与曲线工况下拉自动追加 `COMB*`（显示“组合叠加”与叠加式）；导入 `req.json`/模型文件保留/解析 `combinations`；`-uismoke` 新增第 6 步 `load_combination`。
+- `plugin_core/operators/BeamReqBuilder.{h,cpp}`：`BeamCombinationForm` 表单结构、`toRawJson` 输出 `combinations`、`fromModelJson` 支持 `combinations`（`terms` 或 `expr`）。
+- `plugin_core/app/fastcae/FITKPostExportData.{h,cpp}` + `FITKPostExportWidget.cpp`：解析 `meta.plot_points`，`CaseData::curveData()` 合并原采样点与关键点绘制（同 x 保留左/右极限顺序）；组合工况显示“组合叠加/组合 COMB1（LC1×1 + LC2×1）”；`sigma_max_x` 来自 res 时摘要不再标“（采样点）”；CSV 导出仍用原等距数组。
+- `plugin_core/operators/BeamViewAdaptor.cpp`：3D 挠曲线同样合并 `plot_points`（含 `w_max` 点）并纳入统一缩放。
+
+**后处理（`post_export/`）**：`results.py` 解析 `meta.plot_points`（非法项跳过并警告）与 `meta.combined/terms`，`CaseData.curve_points(field)` 合并采样点+关键点；`svg_plot.py` 用合并曲线绘制（集中力尖角、V 陡跳、极值标记落线，副标题注明“绘图关键点 +N”/“荷载组合 … 叠加 …”）；`post_export.py` 摘要新增组合类型/绘图关键点说明，`sigma_max_x` 来自 res 时去掉“（采样点）”；CSV 逐字节不变。
+
+**验证（构建机实测，2026-12-23）**：
+- 三套 Python 回归：`tests` **68/68**、`ui_params` **78/78**、`post_export` **45/45**（合计 **191/191**）；既有 61+72+42 全过，新增 `TestCombinationAndPlotPoints` 7 条、`TestCombinationValidation` 6 条、`TestPlotPointsAndCombined` 3 条。fixtures 与 `-nogui` 输出逐字段一致（无 `plot_points`）。
+- `-uismoke out/ui_smoke_combo`：退出码 0，`ok=true`，**6/6**（新增 `load_combination`：LC1 均布 + LC2 偏置集中力 P=100000 N x=7 m + COMB1=LC1+LC2，断言 `case_count=3`、`combo_M_max=910000 @ x=7`、`combo_w_max=0.0925178 @ x=9.65`、`lc2_plot_points=3`、`combo_plot_points=3`、`table_three_cols=true`、`widget_combo_selected=true`、`combo_files_ok=true`、`lc2_widget_selected=true`）；截图 `gui_combination.png`、`gui_lc2_point.png` 目视：M 图在 x=7 成尖角且 `M_max` 标记落在顶点，组合下拉/摘要正常。
+- `-modelsmoke out/model_smoke_combo`：**3/3**；`-nogui` 与 `fixtures/res_simple_uniform.json` 逐字段一致。
+
+**构建脚本**：`deploy_to_fastcae.bat` 同时把 `BeamReqBuilder.*`、`BeamRunController.*`、`BeamSolverDriver.*` 覆盖到 `AppBeamBridge\` 子目录（旧骨架残留副本也会被 vcxproj 编译，避免与 `OperatorsModel\` 版本不一致）。

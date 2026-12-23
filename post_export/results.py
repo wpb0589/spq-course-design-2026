@@ -75,10 +75,60 @@ class CaseData:
     meta: Dict[str, Any] = field(default_factory=dict)
     # res.extrema 中显式给出（而非按采样点兜底）的可选位置字段：sigma_max_x / V_max_x / V_min_x
     extrema_from_res: Set[str] = field(default_factory=set)
+    # 可选绘图关键点（meta.plot_points）：集中力突变两侧极限点与采样网格外极值点，
+    # 仅用于绘图时补充到原等距采样曲线上（CSV 与契约数组仍保持原 n_points 采样）
+    plot_points: List[Dict[str, float]] = field(default_factory=list)
 
     @property
     def n_points(self) -> int:
         return len(self.x)
+
+    @property
+    def is_combined(self) -> bool:
+        """是否为荷载组合（线性叠加）结果：meta.combined == true 且 solver=superposition-v1。"""
+        return bool(self.meta.get("combined"))
+
+    @property
+    def combined_terms_text(self) -> str:
+        """荷载组合叠加式中文文本，如 ``LC1×1 + LC2×1.5``；非组合返回空串。"""
+        if not self.is_combined:
+            return ""
+        terms = self.meta.get("terms")
+        if not isinstance(terms, list):
+            return ""
+        parts: List[str] = []
+        for term in terms:
+            if not isinstance(term, dict):
+                continue
+            cid = str(term.get("case") or "")
+            factor = term.get("factor", 1.0)
+            if not _is_number(factor):
+                continue
+            parts.append("{}×{:g}".format(cid, float(factor)))
+        return " + ".join(parts)
+
+    def curve_points(self, field: str) -> Tuple[List[float], List[float]]:
+        """返回用于绘图的 (x, y) 曲线点：原采样点 + meta.plot_points 关键点。
+
+        - plot_points 为空（旧 res.json / 既有 fixtures）：原样返回 (x, 字段值)；
+        - 否则剔除与关键点同 x 的原采样点，补入关键点（同一 x 可保留左/右两条，
+          如集中力处 V 的左侧极限与右侧极限），并按 x 升序稳定排序。
+        """
+        ys = getattr(self, field)
+        if not self.plot_points:
+            return list(self.x), list(ys)
+        scale = max(1.0, max((abs(v) for v in self.x), default=0.0))
+        tol = 1e-9 * scale
+        plot_xs = [p["x"] for p in self.plot_points]
+        pairs: List[Tuple[float, float]] = []
+        for xv, yv in zip(self.x, ys):
+            if any(abs(xv - px) <= tol for px in plot_xs):
+                continue
+            pairs.append((xv, yv))
+        for point in self.plot_points:
+            pairs.append((point["x"], point[field]))
+        pairs.sort(key=lambda item: item[0])
+        return [p[0] for p in pairs], [p[1] for p in pairs]
 
     @property
     def M_max(self) -> float:
@@ -373,6 +423,50 @@ def _validate_arrays(raw: Dict[str, Any], case_id: str) -> Dict[str, List[float]
     return arrays
 
 
+PLOT_POINT_FIELDS: Tuple[str, ...] = ("x", "M", "V", "w", "sigma")
+
+
+def _parse_plot_points(raw_meta: Any, case_id: str, x_values: List[float]) -> Tuple[List[Dict[str, float]], List[str]]:
+    """解析可选 meta.plot_points（绘图关键点，向后兼容：缺失或非法时忽略并给出中文警告）。"""
+    if not isinstance(raw_meta, dict) or "plot_points" not in raw_meta:
+        return [], []
+    raw_points = raw_meta.get("plot_points")
+    if not isinstance(raw_points, list):
+        return [], ["工况 {}：meta.plot_points 不是数组，已忽略（曲线仍按原采样点绘制）。".format(case_id)]
+    x_lo, x_hi = (min(x_values), max(x_values)) if x_values else (0.0, 0.0)
+    tol = 1e-9 * max(1.0, abs(x_lo), abs(x_hi))
+    points: List[Dict[str, float]] = []
+    skipped = 0
+    for item in raw_points:
+        if not isinstance(item, dict):
+            skipped += 1
+            continue
+        parsed: Dict[str, float] = {}
+        for key in PLOT_POINT_FIELDS:
+            value = item.get(key)
+            if not _is_number(value):
+                break
+            parsed[key] = float(value)
+        if len(parsed) != len(PLOT_POINT_FIELDS):
+            skipped += 1
+            continue
+        if parsed["x"] < x_lo - tol or parsed["x"] > x_hi + tol:
+            skipped += 1
+            continue
+        if points and parsed["x"] < points[-1]["x"] - tol:
+            skipped += 1
+            continue
+        points.append(parsed)
+    warnings: List[str] = []
+    if skipped:
+        warnings.append(
+            "工况 {}：meta.plot_points 中 {} 个关键点格式非法或超出梁长范围，已忽略（曲线按剩余采样点绘制）。".format(
+                case_id, skipped
+            )
+        )
+    return points, warnings
+
+
 def _parse_case(raw: Any, index: int) -> Tuple[Optional[CaseData], List[str]]:
     """解析单个工况；失败时返回 (None, [中文警告])，不抛出到加载器外。"""
     case_label = "第 {} 个工况".format(index + 1)
@@ -437,6 +531,9 @@ def _parse_case(raw: Any, index: int) -> Tuple[Optional[CaseData], List[str]]:
         warnings.append("工况 {}：{}".format(case_id, message))
 
     meta = raw.get("meta") if isinstance(raw.get("meta"), dict) else {}
+    plot_points, plot_warnings = _parse_plot_points(meta, case_id, arrays["x"])
+    for message in plot_warnings:
+        warnings.append(message)
     case = CaseData(
         case_id=case_id,
         x=arrays["x"],
@@ -447,6 +544,7 @@ def _parse_case(raw: Any, index: int) -> Tuple[Optional[CaseData], List[str]]:
         extrema=extrema,
         meta=meta,
         extrema_from_res=ext_provided,
+        plot_points=plot_points,
     )
     return case, warnings
 

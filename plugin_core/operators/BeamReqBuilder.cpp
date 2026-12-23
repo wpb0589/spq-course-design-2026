@@ -69,9 +69,22 @@ QJsonObject BeamReqBuilder::toRawJson(const BeamFormData &data)
     solver.insert(QStringLiteral("method"), data.method);
     solver.insert(QStringLiteral("n_points"), data.nPoints.trimmed());
 
+    QJsonArray combinations;
+    for (const BeamCombinationForm &cb : data.combinations)
+    {
+        QJsonObject obj;
+        obj.insert(QStringLiteral("id"), cb.id.trimmed());
+        if (!cb.name.trimmed().isEmpty())
+            obj.insert(QStringLiteral("name"), cb.name.trimmed());
+        obj.insert(QStringLiteral("expr"), cb.expr.trimmed());
+        combinations.append(obj);
+    }
+
     QJsonObject raw;
     raw.insert(QStringLiteral("bridge"), bridge);
     raw.insert(QStringLiteral("cases"), cases);
+    if (!combinations.isEmpty())
+        raw.insert(QStringLiteral("combinations"), combinations);
     raw.insert(QStringLiteral("solver"), solver);
     return raw;
 }
@@ -250,6 +263,71 @@ bool BeamReqBuilder::fromModelJson(const QJsonObject &obj, const BeamFormData &f
             }
             out->cases = parsed;
         }
+    }
+
+    // 可选：荷载组合 combinations（req.json 形态为 terms 数组；也兼容 raw 表单的 expr 表达式）
+    if (obj.contains(QStringLiteral("combinations")))
+    {
+        const QJsonValue combosVal = obj.value(QStringLiteral("combinations"));
+        if (!combosVal.isArray())
+        {
+            if (error)
+                *error = QStringLiteral("模型文件 combinations 必须为数组");
+            return false;
+        }
+        QList<BeamCombinationForm> parsedCombos;
+        const QJsonArray combos = combosVal.toArray();
+        for (int i = 0; i < combos.size(); ++i)
+        {
+            if (!combos.at(i).isObject())
+            {
+                if (error)
+                    *error = QStringLiteral("模型文件 combinations[%1] 必须为对象").arg(i);
+                return false;
+            }
+            const QJsonObject c = combos.at(i).toObject();
+            BeamCombinationForm cf;
+            cf.id = c.value(QStringLiteral("id")).toString().trimmed();
+            cf.name = c.value(QStringLiteral("name")).toString().trimmed();
+            if (cf.id.isEmpty())
+            {
+                if (error)
+                    *error = QStringLiteral("模型文件 combinations[%1] 缺少 id").arg(i);
+                return false;
+            }
+            if (c.value(QStringLiteral("expr")).isString())
+            {
+                cf.expr = c.value(QStringLiteral("expr")).toString().trimmed();
+            }
+            else if (c.value(QStringLiteral("terms")).isArray())
+            {
+                const QJsonArray terms = c.value(QStringLiteral("terms")).toArray();
+                QStringList parts;
+                for (const QJsonValue &tv : terms)
+                {
+                    if (!tv.isObject())
+                        continue;
+                    const QJsonObject t = tv.toObject();
+                    const QString ref = t.value(QStringLiteral("case")).toString().trimmed();
+                    if (ref.isEmpty())
+                        continue;
+                    double factor = 1.0;
+                    const QJsonValue fv = t.value(QStringLiteral("factor"));
+                    if (fv.isDouble())
+                        factor = fv.toDouble();
+                    parts.append(QStringLiteral("%1*%2").arg(ref, QString::number(factor, 'g', 12)));
+                }
+                cf.expr = parts.join(QStringLiteral(" + "));
+            }
+            if (cf.expr.isEmpty())
+            {
+                if (error)
+                    *error = QStringLiteral("模型文件 combinations[%1] 缺少叠加项（terms 或 expr）").arg(i);
+                return false;
+            }
+            parsedCombos.append(cf);
+        }
+        out->combinations = parsedCombos;
     }
 
     // 可选：solver

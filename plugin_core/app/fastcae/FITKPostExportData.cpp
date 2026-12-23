@@ -6,6 +6,8 @@
 #include <QJsonDocument>
 #include <QJsonParseError>
 #include <QJsonValue>
+#include <QPair>
+#include <algorithm>
 #include <cmath>
 
 namespace PostExport
@@ -53,6 +55,11 @@ namespace PostExport
         return extrema.M_min < -1e-9 * scale;
     }
 
+    bool CaseData::isCombined() const
+    {
+        return meta.value(QStringLiteral("combined")).toBool(false);
+    }
+
     const QVector<double> *CaseData::series(const QString &key) const
     {
         if (key == QLatin1String("x")) return &x;
@@ -61,6 +68,71 @@ namespace PostExport
         if (key == QLatin1String("w")) return &w;
         if (key == QLatin1String("sigma")) return &sigma;
         return nullptr;
+    }
+
+    bool CaseData::curveData(const QString &key, QVector<double> *xs, QVector<double> *ys) const
+    {
+        if (xs == nullptr || ys == nullptr)
+            return false;
+        const QVector<double> *series = this->series(key);
+        if (series == nullptr || series->size() != x.size())
+            return false;
+        xs->clear();
+        ys->clear();
+        if (plotPoints.isEmpty())
+        {
+            *xs = x;
+            *ys = *series;
+            return xs->size() >= 2;
+        }
+
+        // 单条曲线值：按 key 从关键点取对应字段
+        auto pointValue = [key](const PlotPoint &p) -> double
+        {
+            if (key == QLatin1String("M")) return p.M;
+            if (key == QLatin1String("V")) return p.V;
+            if (key == QLatin1String("w")) return p.w;
+            if (key == QLatin1String("sigma")) return p.sigma;
+            return p.x;
+        };
+        double maxAbsX = 0.0;
+        for (double xv : x)
+            maxAbsX = qMax(maxAbsX, std::fabs(xv));
+        for (const PlotPoint &p : plotPoints)
+            maxAbsX = qMax(maxAbsX, std::fabs(p.x));
+        const double tol = 1e-9 * qMax(1.0, maxAbsX);
+
+        QVector<QPair<double, double> > pairs;
+        pairs.reserve(x.size() + plotPoints.size());
+        for (int i = 0; i < x.size(); ++i)
+        {
+            bool replaced = false;
+            for (const PlotPoint &p : plotPoints)
+            {
+                if (std::fabs(x.at(i) - p.x) <= tol)
+                {
+                    replaced = true;
+                    break;
+                }
+            }
+            if (!replaced)
+                pairs.append(qMakePair(x.at(i), series->at(i)));
+        }
+        for (const PlotPoint &p : plotPoints)
+            pairs.append(qMakePair(p.x, pointValue(p)));
+        std::stable_sort(pairs.begin(), pairs.end(),
+                         [](const QPair<double, double> &a, const QPair<double, double> &b)
+                         {
+                             return a.first < b.first;
+                         });
+        xs->reserve(pairs.size());
+        ys->reserve(pairs.size());
+        for (const auto &pair : pairs)
+        {
+            xs->append(pair.first);
+            ys->append(pair.second);
+        }
+        return xs->size() >= 2;
     }
 
     QString ResultLoader::formatSci(double value, int digits)
@@ -241,6 +313,7 @@ namespace PostExport
         // 5) extrema：优先用契约精确值，缺失/非法字段按采样点兜底
         const Extrema derived = deriveExtrema(data);
         data.extrema = derived;
+        data.extrema.sigma_max_x_from_res = false;
         const QStringList extremaKeys = {
             QStringLiteral("M_max"), QStringLiteral("M_max_x"), QStringLiteral("M_min"), QStringLiteral("M_min_x"),
             QStringLiteral("V_max"), QStringLiteral("V_min"), QStringLiteral("w_max"), QStringLiteral("w_max_x"),
@@ -272,7 +345,10 @@ namespace PostExport
                 }
             }
             if (isFiniteNumber(extObj.value(QStringLiteral("sigma_max_x")), value))
+            {
                 data.extrema.sigma_max_x = value;
+                data.extrema.sigma_max_x_from_res = true;
+            }
             if (isFiniteNumber(extObj.value(QStringLiteral("V_max_x")), value))
                 data.extrema.V_max_x = value;
             if (isFiniteNumber(extObj.value(QStringLiteral("V_min_x")), value))
@@ -289,6 +365,29 @@ namespace PostExport
         }
 
         data.meta = obj.value(QStringLiteral("meta")).toObject();
+
+        // 6) 可选绘图关键点 meta.plot_points（集中力突变两侧 / 采样网格外极值点）：
+        //    格式非法或缺失时静默忽略（向后兼容旧 res.json），不影响原采样数据与 CSV 导出
+        const QJsonValue rawPlotPoints = data.meta.value(QStringLiteral("plot_points"));
+        if (rawPlotPoints.isArray())
+        {
+            const QJsonArray ppArray = rawPlotPoints.toArray();
+            for (const QJsonValue &ppVal : ppArray)
+            {
+                if (!ppVal.isObject())
+                    continue;
+                const QJsonObject ppObj = ppVal.toObject();
+                PlotPoint p;
+                if (isFiniteNumber(ppObj.value(QStringLiteral("x")), p.x)
+                    && isFiniteNumber(ppObj.value(QStringLiteral("M")), p.M)
+                    && isFiniteNumber(ppObj.value(QStringLiteral("V")), p.V)
+                    && isFiniteNumber(ppObj.value(QStringLiteral("w")), p.w)
+                    && isFiniteNumber(ppObj.value(QStringLiteral("sigma")), p.sigma))
+                {
+                    data.plotPoints.append(p);
+                }
+            }
+        }
         out = data;
         return true;
     }

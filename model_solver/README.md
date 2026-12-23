@@ -323,3 +323,12 @@ python model_solver/verify_regression.py --out out/d4_solver_regression.json
 ```
 
 - 现场演示快速命令（约 3 s，无参数）：`python model_solver/verify_convergence.py`，输出 V-001~V-003 按量相对误差表与 2~64 单元收敛表（关键值：V-001 `rel_err_w=1.901e-07`、收敛阶 `p=4.00`；V-003 `V_max` 相对误差 `4.545e-11`、`M_max` 绝对误差 `4.911e-07`）。
+
+
+## 12. 多工况线性叠加 `combinations` 与 `meta.plot_points`（2026-12-23，向后兼容只增）
+
+- 请求可选顶层 `combinations: [{"id","name"?,"terms":[{"case","factor"}]}]`（详见 `docs/data_contract.md` §2.1）。校验：`id` 合法且不与工况/其他组合重复、`terms` 非空、`case` 引用已存在工况、`factor` 有限数值（拒绝 bool/字符串）；非法返回顶层 `E_INVALID_VALUE`/`E_MISSING_FIELD`、退出码 2、`results=[]`。
+- 求解：弹性小变形线性叠加。`analytic` 按 `factor` 缩放各工况闭式解后求和（`_eval_terms_fields`）；`beam_fem` 将叠加荷载合并为一次多荷载有限元求解（`beam_fem.solve_fem_terms`：`build_mesh_multi` 插点/节点荷载/单元内荷载、`_assemble_terms` 总体刚度与等效节点力、`_element_forces_multi` 内力回代、`_eval_point_multi` 采样、`compute_extrema_multi` 精确极值，含悬臂自由端节点集中力右侧 `V` 极限）。组合结果按定义顺序追加到 `results` 末尾：`meta.solver="superposition-v1"`、`meta.combined=true`、`meta.base_solver`、`meta.terms`，FEM 另带 `meta.error`（相对解析叠加参考解）。
+- 精确极值 `_combined_extrema_analytic`：按集中力位置分段（每段 M 二次、V 线性、w 光滑），端点/二次顶点/集中力两侧 V 极限/端部右侧约定 + 黄金分割求 w 极大；组合依赖工况失败时该组合 `ok=false, error.code="E_COMBINATION_BASE_FAILED"`，任一失败退出码 2。
+- 偏置集中力与网格外极值：`solve_case`/`_solve_combination` 经 `_attach_plot_points` 写 `meta.plot_points`——集中力处左/右极限两条（x 相同、M/w/σ 连续、V 差 P）与不在等距网格上的极值点（M_max/M_min/w_max）；此时 `extrema` 附加 `sigma_max_x`（=|M|max 位置）。`x/M/V/w/sigma` 采样数组不插点，CSV 不变；关键点全在网格上时不输出 `plot_points`（既有 fixtures 逐字段一致）。
+- 回归：`tests` 新增 `TestCombinationAndPlotPoints` 7 条（偏置集中力 x=7 尖角/突变/极值点、网格对齐不输出、analytic/FEM 叠加与理论闭式逐点一致、系数 0.5/2.0、悬臂 q+端部 P、非法组合校验、依赖工况失败隔离）；全量 `tests` 68/68。

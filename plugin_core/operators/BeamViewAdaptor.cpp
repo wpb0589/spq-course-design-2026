@@ -23,6 +23,7 @@
 #include <vtkRenderer.h>
 #include <vtkSmartPointer.h>
 
+#include <algorithm>
 #include <cmath>
 
 namespace
@@ -43,6 +44,59 @@ namespace
                 ren->RemoveActor(a);
             a->Delete();
         }
+    }
+
+    // 单个成功结果的挠曲线点：原采样 (x, w) + 可选 meta.plot_points 关键点
+    // （使集中力处/网格外挠度极值点也落在 3D 挠曲线上；无 plot_points 时保持原采样）
+    QList<QPair<double, double> > resultCurvePoints(const QJsonObject &r)
+    {
+        QList<QPair<double, double> > pts;
+        const QJsonArray xs = r.value(QStringLiteral("x")).toArray();
+        const QJsonArray ws = r.value(QStringLiteral("w")).toArray();
+        const int n = qMin(xs.size(), ws.size());
+        if (n < 2)
+            return pts;
+        const QJsonArray plotPoints = r.value(QStringLiteral("meta")).toObject()
+                                          .value(QStringLiteral("plot_points")).toArray();
+        if (plotPoints.isEmpty())
+        {
+            for (int i = 0; i < n; ++i)
+                pts.append(qMakePair(xs.at(i).toDouble(), ws.at(i).toDouble()));
+            return pts;
+        }
+        double maxAbsX = 0.0;
+        for (int i = 0; i < n; ++i)
+            maxAbsX = qMax(maxAbsX, std::fabs(xs.at(i).toDouble()));
+        for (const QJsonValue &v : plotPoints)
+            maxAbsX = qMax(maxAbsX, std::fabs(v.toObject().value(QStringLiteral("x")).toDouble()));
+        const double tol = 1e-9 * qMax(1.0, maxAbsX);
+        for (int i = 0; i < n; ++i)
+        {
+            const double x = xs.at(i).toDouble();
+            bool replaced = false;
+            for (const QJsonValue &v : plotPoints)
+            {
+                if (std::fabs(x - v.toObject().value(QStringLiteral("x")).toDouble()) <= tol)
+                {
+                    replaced = true;
+                    break;
+                }
+            }
+            if (!replaced)
+                pts.append(qMakePair(x, ws.at(i).toDouble()));
+        }
+        for (const QJsonValue &v : plotPoints)
+        {
+            const QJsonObject obj = v.toObject();
+            if (obj.value(QStringLiteral("x")).isDouble() && obj.value(QStringLiteral("w")).isDouble())
+                pts.append(qMakePair(obj.value(QStringLiteral("x")).toDouble(), obj.value(QStringLiteral("w")).toDouble()));
+        }
+        std::stable_sort(pts.begin(), pts.end(),
+                         [](const QPair<double, double> &a, const QPair<double, double> &b)
+                         {
+                             return a.first < b.first;
+                         });
+        return pts;
     }
 
     // 在一个渲染器中添加梁体（灰蓝半透明长方体）与各成功工况变形后的挠曲线
@@ -79,6 +133,14 @@ namespace
             const QJsonArray ws = r.value(QStringLiteral("w")).toArray();
             for (int i = 0; i < ws.size(); ++i)
                 maxWAll = qMax(maxWAll, std::fabs(ws.at(i).toDouble()));
+            const QJsonArray pps = r.value(QStringLiteral("meta")).toObject()
+                                       .value(QStringLiteral("plot_points")).toArray();
+            for (const QJsonValue &pv : pps)
+            {
+                const QJsonValue wv = pv.toObject().value(QStringLiteral("w"));
+                if (wv.isDouble())
+                    maxWAll = qMax(maxWAll, std::fabs(wv.toDouble()));
+            }
         }
         const double scale = (maxWAll > 1e-12) ? (0.15 * L / maxWAll) : 0.0;
 
@@ -98,9 +160,8 @@ namespace
             const QJsonObject r = val.toObject();
             if (!r.value(QStringLiteral("ok")).toBool(false))
                 continue;
-            const QJsonArray xs = r.value(QStringLiteral("x")).toArray();
-            const QJsonArray ws = r.value(QStringLiteral("w")).toArray();
-            const int n = qMin(xs.size(), ws.size());
+            const QList<QPair<double, double> > curvePts = resultCurvePoints(r);
+            const int n = curvePts.size();
             if (n < 2)
                 continue;
 
@@ -108,8 +169,8 @@ namespace
             vtkSmartPointer<vtkIdList> ids = vtkSmartPointer<vtkIdList>::New();
             for (int i = 0; i < n; ++i)
             {
-                const double x = xs.at(i).toDouble();
-                const double w = ws.at(i).toDouble();
+                const double x = curvePts.at(i).first;
+                const double w = curvePts.at(i).second;
                 pts->InsertNextPoint(x, 0.0, -w * scale);
                 ids->InsertNextId(i);
             }

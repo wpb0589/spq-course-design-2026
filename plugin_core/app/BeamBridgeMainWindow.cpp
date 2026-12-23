@@ -249,6 +249,32 @@ BeamBridgeMainWindow::BeamBridgeMainWindow(const QString &workDir, const QString
     caseLayout->addWidget(makeHintLabel(QStringLiteral("规则：id 为 1~16 位字母/数字/下划线/短横线且文件内唯一；uniform 仅用 q（> 0）；point 用 P（> 0）与 x（0 ≤ x ≤ L）；错误由 req_cli.py 一次列出全部问题，不生成/不覆盖 req.json"), caseGroup));
     paramLayout->addWidget(caseGroup, 1);
 
+    auto *comboGroup = new QGroupBox(QStringLiteral("荷载组合（多工况线性叠加，可选）"), paramPage);
+    auto *comboLayout = new QVBoxLayout(comboGroup);
+    _comboTable = new QTableWidget(0, 3, comboGroup);
+    _comboTable->setHorizontalHeaderLabels(QStringList()
+                                            << QStringLiteral("组合编号 id")
+                                            << QStringLiteral("名称 name（可选）")
+                                            << QStringLiteral("叠加表达式（如 LC1*1.0 + LC2*1.0）"));
+    _comboTable->setSelectionBehavior(QAbstractItemView::SelectRows);
+    _comboTable->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    _comboTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
+    _comboTable->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+    _comboTable->horizontalHeader()->setDefaultSectionSize(120);
+    _comboTable->verticalHeader()->setVisible(false);
+    _comboTable->setMinimumHeight(90);
+    comboLayout->addWidget(_comboTable);
+
+    auto *comboButtons = new QHBoxLayout();
+    auto *addComboBtn = new QPushButton(QStringLiteral("添加组合"), comboGroup);
+    auto *delComboBtn = new QPushButton(QStringLiteral("删除选中组合"), comboGroup);
+    comboButtons->addWidget(addComboBtn);
+    comboButtons->addWidget(delComboBtn);
+    comboButtons->addStretch(1);
+    comboLayout->addLayout(comboButtons);
+    comboLayout->addWidget(makeHintLabel(QStringLiteral("规则：组合编号 1~16 位字母/数字/下划线/短横线且不可与工况编号重复；叠加表达式按 “工况编号*系数” 用 + 连接（系数缺省 1.0）。弹性小变形问题线性叠加：组合结果 = Σ 系数×工况结果，结果页/曲线页/CSV/SVG 自动追加 COMB* 组合工况（analytic 与 beam_fem 均支持）；集中力工况在组合中同样按尖角折线绘制。"), comboGroup));
+    paramLayout->addWidget(comboGroup);
+
     auto *solverGroup = new QGroupBox(QStringLiteral("求解选项与输出路径"), paramPage);
     auto *solverForm = new QFormLayout(solverGroup);
     solverForm->setLabelAlignment(Qt::AlignRight);
@@ -337,6 +363,8 @@ BeamBridgeMainWindow::BeamBridgeMainWindow(const QString &workDir, const QString
     connect(_validateButton, &QPushButton::clicked, this, &BeamBridgeMainWindow::onValidateOnly);
     connect(addCaseBtn, &QPushButton::clicked, this, &BeamBridgeMainWindow::onAddCase);
     connect(delCaseBtn, &QPushButton::clicked, this, &BeamBridgeMainWindow::onRemoveCase);
+    connect(addComboBtn, &QPushButton::clicked, this, &BeamBridgeMainWindow::onAddCombination);
+    connect(delComboBtn, &QPushButton::clicked, this, &BeamBridgeMainWindow::onRemoveCombination);
     connect(preset1Btn, &QPushButton::clicked, this, &BeamBridgeMainWindow::onPresetSimplyUniform);
     connect(preset2Btn, &QPushButton::clicked, this, &BeamBridgeMainWindow::onPresetCantileverTip);
     connect(importModelBtn, &QPushButton::clicked, this, &BeamBridgeMainWindow::onImportModel);
@@ -433,6 +461,19 @@ BeamFormData BeamBridgeMainWindow::collectForm() const
         c.x = textAt(5);
         data.cases.append(c);
     }
+    for (int row = 0; row < _comboTable->rowCount(); ++row)
+    {
+        BeamCombinationForm cb;
+        auto textAt = [this, row](int col) -> QString
+        {
+            const QTableWidgetItem *item = _comboTable->item(row, col);
+            return item ? item->text() : QString();
+        };
+        cb.id = textAt(0);
+        cb.name = textAt(1);
+        cb.expr = textAt(2);
+        data.combinations.append(cb);
+    }
     return data;
 }
 
@@ -471,6 +512,16 @@ void BeamBridgeMainWindow::setForm(const BeamFormData &data)
         _caseTable->setItem(row, 5, new QTableWidgetItem(c.x));
     }
     _caseTable->resizeColumnsToContents();
+
+    _comboTable->setRowCount(0);
+    for (const BeamCombinationForm &cb : data.combinations)
+    {
+        const int row = _comboTable->rowCount();
+        _comboTable->insertRow(row);
+        _comboTable->setItem(row, 0, new QTableWidgetItem(cb.id));
+        _comboTable->setItem(row, 1, new QTableWidgetItem(cb.name));
+        _comboTable->setItem(row, 2, new QTableWidgetItem(cb.expr));
+    }
 }
 
 const BeamPreset *BeamBridgeMainWindow::presetByKey(const QString &key) const
@@ -687,6 +738,69 @@ void BeamBridgeMainWindow::onAddCase()
     _caseTable->editItem(_caseTable->item(row, 3));
 }
 
+void BeamBridgeMainWindow::onAddCombination()
+{
+    QSet<QString> used;
+    const QRegularExpression re(QStringLiteral("^COMB(\\d+)$"));
+    int maxNum = 0;
+    auto noteId = [&used, &re, &maxNum](const QString &raw)
+    {
+        const QString id = raw.trimmed();
+        if (id.isEmpty())
+            return;
+        used.insert(id);
+        const QRegularExpressionMatch m = re.match(id);
+        if (m.hasMatch())
+            maxNum = qMax(maxNum, m.captured(1).toInt());
+    };
+    for (int row = 0; row < _caseTable->rowCount(); ++row)
+    {
+        if (const QTableWidgetItem *item = _caseTable->item(row, 0))
+            noteId(item->text());
+    }
+    for (int row = 0; row < _comboTable->rowCount(); ++row)
+    {
+        if (const QTableWidgetItem *item = _comboTable->item(row, 0))
+            noteId(item->text());
+    }
+    int next = maxNum + 1;
+    QString newId = QStringLiteral("COMB%1").arg(next);
+    while (used.contains(newId))
+        newId = QStringLiteral("COMB%1").arg(++next);
+
+    // 预填叠加表达式：当前全部工况按系数 1.0 相加（可继续手工修改系数/删减工况）
+    QStringList terms;
+    for (int row = 0; row < _caseTable->rowCount(); ++row)
+    {
+        const QTableWidgetItem *item = _caseTable->item(row, 0);
+        const QString cid = item ? item->text().trimmed() : QString();
+        if (!cid.isEmpty())
+            terms.append(QStringLiteral("%1*1.0").arg(cid));
+    }
+
+    const int row = _comboTable->rowCount();
+    _comboTable->insertRow(row);
+    _comboTable->setItem(row, 0, new QTableWidgetItem(newId));
+    _comboTable->setItem(row, 1, new QTableWidgetItem(QString()));
+    _comboTable->setItem(row, 2, new QTableWidgetItem(terms.join(QStringLiteral(" + "))));
+    _comboTable->selectRow(row);
+    _comboTable->editItem(_comboTable->item(row, 2));
+}
+
+void BeamBridgeMainWindow::onRemoveCombination()
+{
+    QList<int> rows;
+    const QModelIndexList selected = _comboTable->selectionModel()->selectedRows();
+    for (const QModelIndex &idx : selected)
+        rows.append(idx.row());
+    if (rows.isEmpty() && _comboTable->rowCount() > 0)
+        rows.append(_comboTable->rowCount() - 1);
+    std::sort(rows.begin(), rows.end());
+    rows.erase(std::unique(rows.begin(), rows.end()), rows.end());
+    for (int i = rows.size() - 1; i >= 0; --i)
+        _comboTable->removeRow(rows.at(i));
+}
+
 void BeamBridgeMainWindow::onRemoveCase()
 {
     QList<int> rows;
@@ -793,6 +907,27 @@ QString BeamBridgeMainWindow::caseName(const QString &caseId) const
         const QJsonObject obj = v.toObject();
         if (obj.value(QStringLiteral("id")).toString() == caseId)
             return obj.value(QStringLiteral("name")).toString();
+    }
+    const QJsonArray combos = _lastReq.value(QStringLiteral("combinations")).toArray();
+    for (const QJsonValue &v : combos)
+    {
+        const QJsonObject obj = v.toObject();
+        if (obj.value(QStringLiteral("id")).toString() != caseId)
+            continue;
+        const QString name = obj.value(QStringLiteral("name")).toString().trimmed();
+        if (!name.isEmpty())
+            return name;
+        QStringList parts;
+        const QJsonArray terms = obj.value(QStringLiteral("terms")).toArray();
+        for (const QJsonValue &tv : terms)
+        {
+            const QJsonObject t = tv.toObject();
+            const QString ref = t.value(QStringLiteral("case")).toString();
+            if (!ref.isEmpty())
+                parts.append(QStringLiteral("%1×%2").arg(ref, QString::number(t.value(QStringLiteral("factor")).toDouble(1.0), 'g', 10)));
+        }
+        return parts.isEmpty() ? QStringLiteral("组合叠加")
+                               : QStringLiteral("组合叠加（%1）").arg(parts.join(QStringLiteral(" + ")));
     }
     return QString();
 }
@@ -1176,6 +1311,132 @@ bool BeamBridgeMainWindow::runUiSmoke(const QString &outDir)
         run.insert(QStringLiteral("req"), mcReqRel);
         run.insert(QStringLiteral("res"), mcResRel);
         run.insert(QStringLiteral("screenshot"), shotPath);
+        allOk = allOk && multiOk;
+        runs.append(run);
+    }
+
+    // 第 6 步：荷载组合（多工况线性叠加）与偏置集中力绘图关键点回归——
+    // LC1 简支均布（q=10000）+ LC2 偏置集中力（P=100000 N, x=7 m，不在 11 点采样网格上），
+    // 添加组合 COMB1（LC1*1.0 + LC2*1.0）后运行：结果页追加 COMB1（3 列），
+    // COMB1 精确极值 M_max=910000 N·m @ x=7 m、w_max≈0.0925178 m @ x≈9.65 m；
+    // LC2/COMB1 的 meta.plot_points 非空（集中力处弯矩尖角、剪力图突变、极值点落在折线上）
+    {
+        applyPreset(0);
+        const QString cbReqRel = QStringLiteral("%1/smoke_req_combination.json").arg(outDir);
+        const QString cbResRel = QStringLiteral("%1/smoke_res_combination.json").arg(outDir);
+        const QString cbPostRel = QStringLiteral("%1/post_combination").arg(outDir);
+        _reqEdit->setText(cbReqRel);
+        _resEdit->setText(cbResRel);
+        _outDirEdit->setText(cbPostRel);
+
+        onAddCase();
+        const int caseRow = _caseTable->rowCount() - 1;
+        if (caseRow >= 0)
+        {
+            if (QTableWidgetItem *idItem = _caseTable->item(caseRow, 0))
+                idItem->setText(QStringLiteral("LC2"));
+            if (QTableWidgetItem *nameItem = _caseTable->item(caseRow, 1))
+                nameItem->setText(QStringLiteral("偏置集中力"));
+            auto *kindCombo = qobject_cast<QComboBox *>(_caseTable->cellWidget(caseRow, 2));
+            if (kindCombo != nullptr)
+                kindCombo->setCurrentIndex(kindCombo->findData(QStringLiteral("point")));
+            if (QTableWidgetItem *qItem = _caseTable->item(caseRow, 3))
+                qItem->setText(QString());
+            if (QTableWidgetItem *pItem = _caseTable->item(caseRow, 4))
+                pItem->setText(QStringLiteral("100000"));
+            if (QTableWidgetItem *xItem = _caseTable->item(caseRow, 5))
+                xItem->setText(QStringLiteral("7"));
+        }
+        onAddCombination();
+        const int comboRow = _comboTable->rowCount() - 1;
+        if (comboRow >= 0)
+        {
+            if (QTableWidgetItem *cidItem = _comboTable->item(comboRow, 0))
+                cidItem->setText(QStringLiteral("COMB1"));
+            if (QTableWidgetItem *cnameItem = _comboTable->item(comboRow, 1))
+                cnameItem->setText(QStringLiteral("基本组合"));
+            if (QTableWidgetItem *exprItem = _comboTable->item(comboRow, 2))
+                exprItem->setText(QStringLiteral("LC1*1.0 + LC2*1.0"));
+        }
+        const QString logBefore = _output->toPlainText();
+        const bool flowOk = runFlow(false);
+        const int postRc = _lastPostRc;
+        const QString newLog = _output->toPlainText().mid(logBefore.size());
+        QApplication::processEvents();
+
+        const QJsonArray results = _lastRes.value(QStringLiteral("results")).toArray();
+        bool comboOk = false;
+        bool lc2PlotOk = false;
+        bool comboPlotOk = false;
+        double comboMMax = 0.0, comboMMaxX = 0.0, comboWMax = 0.0;
+        int lc2PlotCount = 0, comboPlotCount = 0;
+        for (const QJsonValue &v : results)
+        {
+            const QJsonObject r = v.toObject();
+            const QString cid = r.value(QStringLiteral("case_id")).toString();
+            const QJsonObject meta = r.value(QStringLiteral("meta")).toObject();
+            const int ppCount = meta.value(QStringLiteral("plot_points")).toArray().size();
+            if (cid == QStringLiteral("LC2"))
+            {
+                lc2PlotCount = ppCount;
+                lc2PlotOk = r.value(QStringLiteral("ok")).toBool(false) && ppCount >= 3;
+            }
+            else if (cid == QStringLiteral("COMB1"))
+            {
+                const QJsonObject ext = r.value(QStringLiteral("extrema")).toObject();
+                comboMMax = ext.value(QStringLiteral("M_max")).toDouble();
+                comboMMaxX = ext.value(QStringLiteral("M_max_x")).toDouble();
+                comboWMax = ext.value(QStringLiteral("w_max")).toDouble();
+                comboPlotCount = ppCount;
+                comboPlotOk = ppCount > 0;
+                comboOk = r.value(QStringLiteral("ok")).toBool(false)
+                    && meta.value(QStringLiteral("combined")).toBool(false)
+                    && meta.value(QStringLiteral("solver")).toString() == QStringLiteral("superposition-v1")
+                    && std::fabs(comboMMax - 910000.0) < 1e-3
+                    && std::fabs(comboMMaxX - 7.0) < 1e-6
+                    && std::fabs(comboWMax - 0.092517763) < 1e-6;
+            }
+        }
+        const bool threeCols = (_extremaTable != nullptr) && (_extremaTable->columnCount() == 3);
+        const bool widgetCombo = (_plotWidget != nullptr)
+            && _plotWidget->selectCase(QStringLiteral("COMB1"))
+            && (_plotWidget->currentCaseId() == QStringLiteral("COMB1"));
+        QApplication::processEvents();
+        const QString shotPath = QDir(absOut).absoluteFilePath(QStringLiteral("gui_combination.png"));
+        { QWidget *top = window(); (top != nullptr ? top : this)->grab().save(shotPath); }
+        const QDir cbPostDir(absInWorkDir(cbPostRel));
+        bool comboFilesOk = QFileInfo::exists(cbPostDir.absoluteFilePath(QStringLiteral("COMB1.csv")));
+        const QStringList cbSuffixes = { QStringLiteral("M"), QStringLiteral("V"), QStringLiteral("w"), QStringLiteral("sigma") };
+        for (const QString &sfx : cbSuffixes)
+            comboFilesOk = comboFilesOk && QFileInfo::exists(cbPostDir.absoluteFilePath(QStringLiteral("COMB1_%1.svg").arg(sfx)));
+        const bool lc2Widget = (_plotWidget != nullptr) && _plotWidget->selectCase(QStringLiteral("LC2"));
+        QApplication::processEvents();
+        const QString lc2ShotPath = QDir(absOut).absoluteFilePath(QStringLiteral("gui_lc2_point.png"));
+        { QWidget *top = window(); (top != nullptr ? top : this)->grab().save(lc2ShotPath); }
+        const bool multiOk = flowOk && postRc == 0 && results.size() == 3 && comboOk
+            && lc2PlotOk && comboPlotOk && threeCols && widgetCombo && comboFilesOk && lc2Widget;
+
+        QJsonObject run;
+        run.insert(QStringLiteral("preset"), QStringLiteral("load_combination"));
+        run.insert(QStringLiteral("ok"), multiOk);
+        run.insert(QStringLiteral("flow_ok"), flowOk);
+        run.insert(QStringLiteral("post_rc"), postRc);
+        run.insert(QStringLiteral("case_count"), results.size());
+        run.insert(QStringLiteral("table_three_cols"), threeCols);
+        run.insert(QStringLiteral("combo_ok"), comboOk);
+        run.insert(QStringLiteral("combo_M_max"), comboMMax);
+        run.insert(QStringLiteral("combo_M_max_x"), comboMMaxX);
+        run.insert(QStringLiteral("combo_w_max"), comboWMax);
+        run.insert(QStringLiteral("lc2_plot_points"), lc2PlotCount);
+        run.insert(QStringLiteral("combo_plot_points"), comboPlotCount);
+        run.insert(QStringLiteral("widget_combo_selected"), widgetCombo);
+        run.insert(QStringLiteral("combo_files_ok"), comboFilesOk);
+        run.insert(QStringLiteral("lc2_widget_selected"), lc2Widget);
+        run.insert(QStringLiteral("log_has_combo"), newLog.contains(QStringLiteral("荷载组合")));
+        run.insert(QStringLiteral("req"), cbReqRel);
+        run.insert(QStringLiteral("res"), cbResRel);
+        run.insert(QStringLiteral("screenshot"), shotPath);
+        run.insert(QStringLiteral("screenshot_lc2"), lc2ShotPath);
         allOk = allOk && multiOk;
         runs.append(run);
     }
