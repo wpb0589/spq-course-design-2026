@@ -1,0 +1,25 @@
+# 3) --case-map：id -> 显示名（无 name 回退 id）
+$ python ui_params/req_cli.py --case-map out\d7_personal\req_simple_uniform.json
+退出码: 0
+
+[stdout]
+{
+  "schema_version": "1.0",
+  "module": "ui_params",
+  "ok": true,
+  "source": "out\\d7_personal\\req_simple_uniform.json",
+  "cases": [
+    {
+      "id": "LC1",
+      "name": "全跨均布",
+      "display_name": "全跨均布",
+      "kind": "uniform"
+    }
+  ],
+  "case_map": {
+    "LC1": "全跨均布"
+  }
+}
+
+[stderr]
+(空)

@@ -1,0 +1,22 @@
+# 7) 全量三套回归（tests / ui_params / post_export）
+
+## tests
+$ python -m unittest discover -s tests
+退出码: 0
+Ran 61 tests in 21.506s
+
+OK
+
+## ui_params
+$ python -m unittest discover -s ui_params/tests
+退出码: 0
+Ran 72 tests in 32.395s
+
+OK
+
+## post_export
+$ python -m unittest discover -s post_export/tests -t .
+退出码: 0
+Ran 42 tests in 1.475s
+
+OK
