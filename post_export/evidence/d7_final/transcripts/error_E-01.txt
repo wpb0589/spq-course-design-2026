@@ -1,0 +1,5 @@
+$ python post_export/post_export.py --res post_export/testcases/not_exists_res.json --outdir out/d7_final/errors/E-01
+[exit code] 2
+----- stdout -----
+----- stderr -----
+[错误] 结果文件不存在：post_export\testcases\not_exists_res.json。请确认求解已完成，或检查结果文件路径是否正确。（E_FILE_NOT_FOUND）

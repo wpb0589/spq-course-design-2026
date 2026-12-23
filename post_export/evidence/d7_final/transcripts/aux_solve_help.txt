@@ -1,0 +1,12 @@
+$ python model_solver/solve.py --help
+[exit code] 0
+----- stdout -----
+usage: solve.py [-h] --in IN_PATH --out OUT_PATH [--vtk VTK_PATH]
+
+梁桥求解 CLI（解析解基线 + 2 节点 Euler-Bernoulli 梁单元 FEM，遵循 data_contract v1.0）
+
+options:
+  -h, --help      show this help message and exit
+  --in IN_PATH    输入 req.json
+  --out OUT_PATH  输出 res.json
+  --vtk VTK_PATH  可选：输出极简 VTK 文件

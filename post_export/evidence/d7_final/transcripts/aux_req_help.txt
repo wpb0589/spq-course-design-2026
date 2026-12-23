@@ -1,0 +1,23 @@
+$ python ui_params/req_cli.py --help
+[exit code] 0
+----- stdout -----
+usage: req_cli.py [-h]
+                  [--preset {simple_uniform,simple_midpoint,cantilever_tip,cantilever_uniform,combo} |
+                  --spec RAW_JSON | --check REQ_JSON | --form-spec |
+                  --case-map REQ_JSON] [--out PATH] [--report PATH]
+                  [--list-presets]
+
+梁桥参数/工况输入校验与 req.json 生成（数据契约 v1.0，ui_params 模块；含 D3 集成接口）
+
+options:
+  -h, --help            show this help message and exit
+  --preset {simple_uniform,simple_midpoint,cantilever_tip,cantilever_uniform,combo}
+                        使用内置示例工况
+  --spec RAW_JSON       读取原始表单 JSON 并校验后导出
+  --check REQ_JSON      仅校验已有 req.json（不写文件，严格口径）
+  --form-spec           输出表单字段/选项/默认值元数据 JSON（供主窗口生成 Qt 表单，不写 req.json）
+  --case-map REQ_JSON   读取 req.json 并输出工况 id→显示名映射 JSON（R-003：res.json 不含
+                        cases[].name）
+  --out PATH            输出 req.json 路径（默认：仓库根目录 out/req.json）
+  --report PATH         写出机器可读校验/导出报告 JSON（--spec/--preset/--check；失败时也写出）
+  --list-presets        列出内置示例工况

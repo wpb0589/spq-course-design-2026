@@ -1,0 +1,5 @@
+$ python ui_params/req_cli.py --check out/req.json
+[exit code] 0
+----- stdout -----
+[OK] 校验通过：out\req.json
+     桥型：简支梁，L=20 m，截面 0.3×0.8 m，E=30000000000 Pa；工况 4 个；n_points=101；method=analytic

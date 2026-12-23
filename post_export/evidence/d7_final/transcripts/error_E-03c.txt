@@ -1,0 +1,7 @@
+$ python post_export/post_export.py --res post_export/testcases/case_failed.json --outdir out/d7_final/errors/E-03c
+[exit code] 2
+----- stdout -----
+[完成] 工况 LC1：M_max=5.0000e+05 N·m @ x=10.00 m；w_max=5.4253e-02 m @ x=10.00 m；sigma_max=1.5625e+07 Pa @ x=10.00 m
+[输出] 工况 LC1：已生成 6 个文件 -> out\d7_final\errors\E-03c
+----- stderr -----
+[警告] 工况 LC2 计算失败，已跳过（错误码 E_INVALID_LOAD_X：集中力位置 x=25.0 超出梁长范围 [0, 20.0]）。其余工况继续处理。
