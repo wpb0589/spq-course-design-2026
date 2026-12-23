@@ -37,6 +37,7 @@ BeamNativeMainWindow::BeamNativeMainWindow(const QString &workDir, const QString
     _beamDock->setObjectName(QStringLiteral("BeamWorkbenchDock"));
     _beamDock->setWidget(_panel);
     _beamDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+    _beamDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable | QDockWidget::DockWidgetClosable);
     addDockWidget(Qt::LeftDockWidgetArea, _beamDock);
 
     setupBeamRibbon();
@@ -49,38 +50,25 @@ void BeamNativeMainWindow::showEvent(QShowEvent *event)
         return;
     _firstShown = true;
 
-    // 首次显示：默认窗口偏小，业务面板会被左侧控制面板挤窄；按屏幕可用区域放大一次
-    int w = 1480;
-    int h = 940;
+    // 首次显示：铺满屏幕可用区域，保证业务面板有足够宽度
     if (QScreen *scr = QGuiApplication::primaryScreen())
     {
         const QRect avail = scr->availableGeometry();
-        w = qMin(w, avail.width() - 60);
-        h = qMin(h, avail.height() - 60);
+        resize(avail.width(), avail.height());
+        move(avail.topLeft());
     }
-    if (width() < w || height() < h)
-        resize(qMax(width(), w), qMax(height(), h));
 
     // 显示后再定位：切到“梁桥分析”Ribbon 页，并把业务面板撑到可读宽度
     QTimer::singleShot(0, this, [this]()
     {
-        // 左侧原生 ControlPanel（空装配树）对本应用用处不大：压窄它，把宽度让给梁桥业务面板
-        QList<QDockWidget *> docks;
-        QList<int> sizes;
+        // 左侧原生 ControlPanel（空装配树）对本应用用处不大：隐藏，把宽度让给梁桥业务面板
         if (QDockWidget *cp = getControlPanel())
-        {
-            cp->setMaximumWidth(180);
-            docks << cp;
-            sizes << 180;
-        }
+            cp->hide();
         if (_beamDock != nullptr)
         {
-            _beamDock->setMinimumWidth(720);
-            docks << _beamDock;
-            sizes << 900;
+            const int target = qMax(680, int(width() * 0.68));
+            resizeDocks(QList<QDockWidget *>() << _beamDock, QList<int>() << target, Qt::Horizontal);
         }
-        if (!docks.isEmpty())
-            resizeDocks(docks, sizes, Qt::Horizontal);
         if (ribbonBar() != nullptr && _beamPage != nullptr)
             ribbonBar()->showCategory(_beamPage);
     });
@@ -109,16 +97,16 @@ void BeamNativeMainWindow::setupBeamRibbon()
         connect(act, &QAction::triggered, this, [fn]() { fn(); });
     };
 
-    addAction(QStringLiteral("校验并生成 req.json"), QStringLiteral("actionBeamValidate"),
+    addAction(QStringLiteral("校验表单"), QStringLiteral("actionBeamValidate"),
               QStringLiteral("调用 ui_params/req_cli.py 校验当前表单并写出 req.json"),
               [this]() { if (_panel) _panel->runCurrentForm(true); });
-    addAction(QStringLiteral("运行主流程"), QStringLiteral("actionBeamRun"),
+    addAction(QStringLiteral("运行求解"), QStringLiteral("actionBeamRun"),
               QStringLiteral("校验 → solve.py 求解 → post_export 后处理 → FITKPlotWindow 展示"),
               [this]() { if (_panel) _panel->runCurrentForm(false); });
-    addAction(QStringLiteral("示例：简支均布"), QStringLiteral("actionBeamPresetSimply"),
+    addAction(QStringLiteral("简支示例"), QStringLiteral("actionBeamPresetSimply"),
               QStringLiteral("载入内置示例：简支梁全跨均布（V-001）"),
               [this]() { if (_panel) _panel->applyPreset(0); });
-    addAction(QStringLiteral("示例：悬臂端部集中力"), QStringLiteral("actionBeamPresetCantilever"),
+    addAction(QStringLiteral("悬臂示例"), QStringLiteral("actionBeamPresetCantilever"),
               QStringLiteral("载入内置示例：悬臂梁自由端集中力（V-003）"),
               [this]() { if (_panel) _panel->applyPreset(1); });
 

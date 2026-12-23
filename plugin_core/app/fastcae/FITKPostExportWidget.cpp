@@ -100,8 +100,9 @@ namespace PostExport
         _summaryTable->setSelectionMode(QAbstractItemView::NoSelection);
         _summaryTable->setFocusPolicy(Qt::NoFocus);
         _summaryTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-        _summaryTable->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-        _summaryTable->setMaximumHeight(104);
+        _summaryTable->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
+        _summaryTable->verticalHeader()->setDefaultSectionSize(26);
+        _summaryTable->setFixedHeight(92);
         layout->addWidget(_summaryTable);
 
         // 中文提示条（异常/警告），默认隐藏
@@ -116,7 +117,7 @@ namespace PostExport
 
         // FastCAE FITKPlotWindow 组件：直角坐标曲线窗口
         _plotWindow = new Plot::FITKXYPlotWindow(this);
-        _plotWindow->setMinimumHeight(360);
+        _plotWindow->setMinimumHeight(180);
         layout->addWidget(_plotWindow, 1);
 
         connect(_caseSelector, QOverload<int>::of(&QComboBox::currentIndexChanged),

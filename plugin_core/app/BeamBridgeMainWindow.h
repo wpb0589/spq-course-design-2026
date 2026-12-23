@@ -63,9 +63,6 @@ private slots:
     void onRunClicked();
     void onPresetSimplyUniform();
     void onPresetCantileverTip();
-    void onResultCaseChanged(int index);
-    void onCurveChanged(int index);
-    void onExportCsv();
     void onBrowseReq();
     void onBrowseRes();
     void onBrowseOutDir();
@@ -119,11 +116,8 @@ private:
     // 结果展示页
     QTabWidget *_tabs = nullptr;
     QTableWidget *_extremaTable = nullptr;
-    QComboBox *_resultCaseCombo = nullptr;
-    QComboBox *_curveCombo = nullptr;
     PostExport::FITKPostExportWidget *_plotWidget = nullptr;
     QString _lastLoadedResAbs;
-    QPushButton *_exportCsvButton = nullptr;
     QPlainTextEdit *_output = nullptr;
 };
 

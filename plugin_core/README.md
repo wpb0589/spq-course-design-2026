@@ -204,3 +204,12 @@ plugin_core\run_AppBeamBridge.bat
 - `-uismoke out/ui_smoke_b2`：退出码 0，`ui_smoke_report.json` `ok=true`，4/4 用例通过（`simply_uniform` / `cantilever_tip`：`post_rc=0`、`files_ok=true`、`preset_match_spec=true`；`post_fail`：`post_rc=3`、状态栏“求解成功但后处理失败（退出码 3），详见日志”、`hint_shown=true`；`invalid_input`：`expect_reject=true`、未写 `req.json`、`hint_shown=true`），截图见 `plugin_core/evidence/b2/uismoke/`（原生窗口：Ribbon“梁桥分析”页、左侧“梁桥受力分析”停靠面板、`FITKPlotWindow` 曲线、极值表、日志区、底部 Log/Python 面板）；
 - `-nogui -in fixtures/req_simple_uniform.json`：退出码 0，`out/res.json` 与 `fixtures/res_simple_uniform.json` 逐字段一致（忽略 `meta.elapsed_ms`）；
 - 界面启动：`GUI::MainWindow` 原生工作台完整初始化（Ribbon、控制面板、3D 视图、消息面板、状态栏进度条），启动日志无 `AI Assistant create failed` 报错。
+
+### 8.4 布局适配（2026-12-23 下午，原生停靠面板防拥挤）
+
+在 1080×612 逻辑分辨率（1920×1080 @175% 缩放）下实测发现原生工作台里业务面板被挤窄，做了如下调整：
+
+- `BeamNativeMainWindow`：首次显示铺满屏幕可用区域；隐藏空装配树 `ControlPanel`；业务 dock 允许浮动/关闭并占窗口约 68% 宽度；Ribbon 按钮文案缩短为“校验表单 / 运行求解 / 简支示例 / 悬臂示例”（详细说明保留在 tooltip）。
+- `BeamBridgeMainWindow`：参数页套 `QScrollArea` 不再裁剪底部；“① 参数与工况”按钮与标签缩短、工况表列宽固定可横向滚动；结果页改为子页签——**“M / V / w / σ 曲线（FITKPlotWindow）”**（`FITKPostExportWidget` 自带工况/曲线选择、摘要表、导出 CSV）与**“全部工况极值表”**，去掉外层重复的工况/曲线下拉与导出按钮；运行日志移到独立的“③ 运行日志”页；`currentResultCaseId()` 改取 `_plotWidget->currentCaseId()`。
+- `app/fastcae/FITKPostExportWidget.cpp`（副本，`post_export/fastcae/` 原模块未动）：摘要表固定 92 px（两行“数值/位置”可见）、曲线窗口最小高度 360→180，适配停靠面板高度。
+- 复验：`-uismoke` 仍 4/4 `ok=true`，截图更新至 `evidence/b2/uismoke/`；参数页/结果页在 1080×612 下无截断、曲线坐标轴与图例完整显示。
