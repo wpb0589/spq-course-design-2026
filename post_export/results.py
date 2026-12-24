@@ -620,17 +620,19 @@ def load_result_file(path: str | Path) -> LoadResult:
 
 
 def summarize_case(case: CaseData) -> str:
-    """生成中文工况摘要（供 CLI / 控制台 / 文档演示使用）。"""
+    """生成中文工况摘要（供 CLI / 控制台 / 文档演示使用；数值用工程记数，与结果页一致）。"""
+    from .svg_plot import fmt_extrema as fmt_engineering
+
     return (
-        "工况 {cid}：M_max={m:.4e} N·m @ x={mx:.2f} m；"
-        "w_max={w:.4e} m @ x={wx:.2f} m；"
-        "sigma_max={s:.4e} Pa @ x={sx:.2f} m".format(
+        "工况 {cid}：M_max={m} N·m @ x={mx:.2f} m；"
+        "w_max={w} m @ x={wx:.2f} m；"
+        "sigma_max={s} Pa @ x={sx:.2f} m".format(
             cid=case.case_id,
-            m=case.M_max,
+            m=fmt_engineering(case.M_max),
             mx=case.M_max_x,
-            w=case.w_max,
+            w=fmt_engineering(case.w_max),
             wx=case.w_max_x,
-            s=case.sigma_max,
+            s=fmt_engineering(case.sigma_max),
             sx=case.sigma_max_x,
         )
     )

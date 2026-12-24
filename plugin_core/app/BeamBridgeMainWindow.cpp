@@ -121,6 +121,8 @@ namespace
         return row;
     }
 
+    // 数值展示统一用工程记数（与 PostExport 结果页一致）：0.01 ≤ |v| < 1e6 定点、|v| < 1e-6 视为 0、
+    // 其余大写 E 科学计数法（9.1E6 / 2.8437E7 / 8.06E-7），避免 'g' 输出 -1.667e-09、9.1e+06 这类尾缀
     QString numText(const QJsonValue &v)
     {
         if (v.isDouble())
@@ -128,7 +130,37 @@ namespace
             const double d = v.toDouble();
             if (d == 0.0)
                 return QStringLiteral("0");
-            return QString::number(d, 'g', 8);
+            if (!std::isfinite(d))
+                return QString::number(d);
+            const double magnitude = std::fabs(d);
+            if (magnitude < 1e-6)
+                return QStringLiteral("0");
+            if (magnitude >= 1e-2 && magnitude < 1e6)
+            {
+                QString fixed = QString::number(d, 'f', 6);
+                while (fixed.contains(QLatin1Char('.')) && (fixed.endsWith(QLatin1Char('0')) || fixed.endsWith(QLatin1Char('.'))))
+                    fixed.chop(1);
+                if (fixed.endsWith(QLatin1Char('.')))
+                    fixed.chop(1);
+                return fixed == QStringLiteral("-0") ? QStringLiteral("0") : fixed;
+            }
+            QString sci = QString::number(d, 'e', 3);
+            const int ePos = sci.indexOf(QLatin1Char('e'));
+            if (ePos < 0)
+                return sci;
+            QString mant = sci.left(ePos);
+            if (mant.contains(QLatin1Char('.')))
+            {
+                while (mant.endsWith(QLatin1Char('0')))
+                    mant.chop(1);
+                if (mant.endsWith(QLatin1Char('.')))
+                    mant.chop(1);
+            }
+            bool ok = false;
+            const int expv = sci.mid(ePos + 1).toInt(&ok);
+            if (!ok)
+                return sci;
+            return mant + QLatin1Char('E') + QString::number(expv);
         }
         if (v.isString())
             return v.toString();

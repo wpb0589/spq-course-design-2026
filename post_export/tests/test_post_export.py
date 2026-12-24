@@ -314,19 +314,19 @@ class TestSvgPlot(unittest.TestCase):
 
             # 各图标题与专属极值标注
             self.assertIn("弯矩图 M(x)", texts["LC1_M.svg"])
-            self.assertIn("M_max = 5.000e+05 N·m  @ x = 10.00 m", texts["LC1_M.svg"])
+            self.assertIn("M_max = 500000 N·m  @ x = 10.00 m", texts["LC1_M.svg"])
             self.assertIn("剪力图 V(x)", texts["LC1_V.svg"])
-            self.assertIn("V_max = 1.000e+05 N", texts["LC1_V.svg"])
-            self.assertIn("V_min = -1.000e+05 N", texts["LC1_V.svg"])
+            self.assertIn("V_max = 100000 N", texts["LC1_V.svg"])
+            self.assertIn("V_min = -100000 N", texts["LC1_V.svg"])
             self.assertIn("挠度图 w(x)", texts["LC1_w.svg"])
-            self.assertIn("w_max = 5.425e-02 m  @ x = 10.00 m", texts["LC1_w.svg"])
+            self.assertIn("w_max = 0.054253 m  @ x = 10.00 m", texts["LC1_w.svg"])
             self.assertIn("弯曲正应力图 σ(x)", texts["LC1_sigma.svg"])
-            self.assertIn("sigma_max = 1.562e+07 Pa  @ x = 10.00 m", texts["LC1_sigma.svg"])
+            self.assertIn("sigma_max = 1.5625E7 Pa  @ x = 10.00 m", texts["LC1_sigma.svg"])
             # 底部摘要包含三个关键极值及位置
             for text in texts.values():
-                self.assertIn("M_max = 5.000e+05 N·m @ x = 10.00 m", text)
-                self.assertIn("w_max = 5.425e-02 m @ x = 10.00 m", text)
-                self.assertIn("sigma_max = 1.562e+07 Pa @ x = 10.00 m", text)
+                self.assertIn("M_max = 500000 N·m @ x = 10.00 m", text)
+                self.assertIn("w_max = 0.054253 m @ x = 10.00 m", text)
+                self.assertIn("sigma_max = 1.5625E7 Pa @ x = 10.00 m", text)
 
     def test_negative_moment_chart_annotates_m_min(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -342,7 +342,7 @@ class TestSvgPlot(unittest.TestCase):
             case = load_result_file(path).cases[0]
             svg_path = render_curve_svg(case, "M", Path(tmp) / "M.svg")
             text = svg_path.read_text(encoding="utf-8")
-            self.assertIn("M_min = -2.000e+01 N·m  @ x = 20.00 m", text)
+            self.assertIn("M_min = -20 N·m  @ x = 20.00 m", text)
             ET.fromstring(text)
 
     def test_unsupported_field_raises_chinese_error(self):
@@ -377,7 +377,7 @@ class TestRunExport(unittest.TestCase):
                 names,
                 ["LC1.csv", "LC1_M.svg", "LC1_V.svg", "LC1_sigma.svg", "LC1_summary.txt", "LC1_w.svg"],
             )
-            self.assertIn("M_max=5.0000e+05", out.getvalue())
+            self.assertIn("M_max=500000", out.getvalue())
             summary = (Path(tmp) / "LC1_summary.txt").read_text(encoding="utf-8")
             self.assertIn("工况 LC1 结果摘要", summary)
             self.assertIn("sigma_max", summary)
@@ -577,7 +577,7 @@ class TestCommandLine(unittest.TestCase):
             self.assertTrue((Path(tmp) / "LC1.csv").exists())
             self.assertTrue((Path(tmp) / "LC1_M.svg").exists())
             self.assertIn("[完成] 工况 LC1", proc.stdout)
-            self.assertIn("M_max=5.0000e+05", proc.stdout)
+            self.assertIn("M_max=500000", proc.stdout)
             self.assertIn("已生成 6 个文件", proc.stdout)
 
     def test_script_entry_missing_file_chinese_message(self):
@@ -642,8 +642,8 @@ class TestBug023VExtremaAnnotation(unittest.TestCase):
             self.assertEqual(run_export(src, out, stream=io.StringIO(), err_stream=io.StringIO()), 0)
             summary = (out / "LC3_summary.txt").read_text(encoding="utf-8")
             self.assertIn("V_min     = 0 N     @ x = 20.00 m（突变另一侧约定值，README DC-03）", summary)
-            self.assertIn("V_max     = 5.000e+04 N     @ x = 0.00 m\n", summary)
-            self.assertNotIn("V_max     = 5.000e+04 N     @ x = 0.00 m（采样点）", summary)
+            self.assertIn("V_max     = 50000 N     @ x = 0.00 m\n", summary)
+            self.assertNotIn("V_max     = 50000 N     @ x = 0.00 m（采样点）", summary)
             v_lines = [ln for ln in summary.splitlines() if ln.strip().startswith("V_")]
             self.assertEqual(len(v_lines), 2)
             self.assertFalse(any("（采样点）" in ln for ln in v_lines), msg=v_lines)
@@ -651,7 +651,7 @@ class TestBug023VExtremaAnnotation(unittest.TestCase):
             v_svg = (out / "LC3_V.svg").read_text(encoding="utf-8")
             ET.fromstring(v_svg)
             self.assertIn("V_min = 0 N  @ x = 20.00 m（突变另一侧约定值，README DC-03）", v_svg)
-            self.assertIn("V_max = 5.000e+04 N  @ x = 0.00 m", v_svg)
+            self.assertIn("V_max = 50000 N  @ x = 0.00 m", v_svg)
             self.assertIn(">0</text>", v_svg)  # 纵轴纳入突变另一侧 V_min=0，标点落在真实数值处
 
             rows = list(csv.reader((out / "LC3.csv").read_text(encoding="utf-8").splitlines()))
@@ -668,7 +668,7 @@ class TestBug023VExtremaAnnotation(unittest.TestCase):
             self.assertIn("V_min     = 0 N     @ 位置未提供（突变另一侧约定值，README DC-03）", summary)
             self.assertNotIn("V_min     = 0 N     @ x = 0.00 m", summary)
             # 旧 res.json 下 V_max 仍在采样序列中且无位置字段：保留“（采样点）”兜底
-            self.assertIn("V_max     = 5.000e+04 N     @ x = 0.00 m（采样点）", summary)
+            self.assertIn("V_max     = 50000 N     @ x = 0.00 m（采样点）", summary)
             v_svg = (out / "LC3_V.svg").read_text(encoding="utf-8")
             ET.fromstring(v_svg)
             self.assertIn("V_min = 0 N（突变另一侧约定值，README DC-03；位置未提供）", v_svg)
@@ -683,12 +683,12 @@ class TestBug023VExtremaAnnotation(unittest.TestCase):
             out = Path(tmp) / "out"
             self.assertEqual(run_export(src, out, stream=io.StringIO(), err_stream=io.StringIO()), 0)
             summary = (out / "LC1_summary.txt").read_text(encoding="utf-8")
-            self.assertIn("V_max     = 1.000e+05 N     @ x = 0.00 m\n", summary)
-            self.assertIn("V_min     = -1.000e+05 N     @ x = 20.00 m\n", summary)
-            self.assertNotIn("V_max     = 1.000e+05 N     @ x = 0.00 m（采样点）", summary)
+            self.assertIn("V_max     = 100000 N     @ x = 0.00 m\n", summary)
+            self.assertIn("V_min     = -100000 N     @ x = 20.00 m\n", summary)
+            self.assertNotIn("V_max     = 100000 N     @ x = 0.00 m（采样点）", summary)
             v_svg = (out / "LC1_V.svg").read_text(encoding="utf-8")
             self.assertNotIn("突变另一侧", v_svg)
-            self.assertIn("V_max = 1.000e+05 N  @ x = 0.00 m", v_svg)
+            self.assertIn("V_max = 100000 N  @ x = 0.00 m", v_svg)
             # CSV 不受位置扩展字段影响（与纯 fixture 输出逐字节一致）
             base_out = Path(tmp) / "base"
             self.assertEqual(run_export(FIXTURE, base_out, stream=io.StringIO(), err_stream=io.StringIO()), 0)
@@ -707,9 +707,36 @@ class TestBug023VExtremaAnnotation(unittest.TestCase):
             out_none = Path(tmp) / "none"
             self.assertEqual(run_export(src_none, out_none, stream=io.StringIO(), err_stream=io.StringIO()), 0)
             summary = (out_none / "LC3_summary.txt").read_text(encoding="utf-8")
-            self.assertIn("V_max     = 5.000e+04 N     @ x = 0.00 m（采样点）", summary)
+            self.assertIn("V_max     = 50000 N     @ x = 0.00 m（采样点）", summary)
             self.assertNotIn("突变另一侧", summary)
             self.assertEqual((out_none / "LC3.csv").read_bytes(), (out_fix / "LC3.csv").read_bytes())
+
+
+class TestEngineeringNotation(unittest.TestCase):
+    """数值展示统一为工程记数：0.01 ≤ |v| < 1e6 定点、|v| < 1e-6 视为 0、其余大写 E 科学计数法（无 + 号/不补零指数）。"""
+
+    def test_fmt_engineering_examples(self):
+        from post_export.svg_plot import _fmt_tick, fmt_engineering, fmt_extrema
+
+        # 定点小数（去尾随 0）；极小尘埃量归 0；大数/极小数用大写 E
+        self.assertEqual(fmt_extrema(500000.0), "500000")
+        self.assertEqual(fmt_extrema(-1.6666667e-9), "0")
+        self.assertEqual(fmt_extrema(0.054253472222), "0.054253")
+        self.assertEqual(fmt_extrema(15624999.999999996), "1.5625E7")
+        self.assertEqual(fmt_extrema(9100000.0), "9.1E6")
+        self.assertEqual(fmt_extrema(910000.0), "910000")
+        self.assertEqual(fmt_extrema(0.092517763), "0.092518")
+        self.assertEqual(fmt_extrema(0.00123456), "1.23456E-3")
+        self.assertEqual(fmt_extrema(0.0), "0")
+        # 旧格式化器的缺陷：整数/小值被写成 5.000e+05 / -2.000e+01 / -1.667e-09
+        for bad in ("e+0", "e-0", "e+", "e-"):
+            self.assertNotIn(bad, fmt_extrema(500000.0) + fmt_extrema(-20.0) + fmt_extrema(15625000.0))
+        # 刻度与通用工程记数
+        self.assertEqual(_fmt_tick(0.0), "0")
+        self.assertEqual(_fmt_tick(500000.0), "500000")
+        self.assertEqual(_fmt_tick(1.5e7), "1.5E7")
+        self.assertEqual(fmt_engineering(0.054253472222, digits=3), "0.054")
+        self.assertEqual(fmt_engineering(-2000000.0, digits=3), "-2E6")
 
 
 class TestPlotPointsAndCombined(unittest.TestCase):
@@ -802,12 +829,12 @@ class TestPlotPointsAndCombined(unittest.TestCase):
             self.assertEqual(run_export(src, out, stream=io.StringIO(), err_stream=io.StringIO()), 0)
             summary = (out / "COMB1_summary.txt").read_text(encoding="utf-8")
             self.assertIn("类型：荷载组合（线性叠加 LC1×1 + LC2×0.5", summary)
-            self.assertIn("sigma_max = 1.562e+07 Pa    @ x = 7.00 m\n", summary)
-            self.assertNotIn("sigma_max = 1.562e+07 Pa    @ x = 7.00 m（采样点）", summary)
+            self.assertIn("sigma_max = 1.5625E7 Pa    @ x = 7.00 m\n", summary)
+            self.assertNotIn("sigma_max = 1.5625E7 Pa    @ x = 7.00 m（采样点）", summary)
             m_svg = (out / "COMB1_M.svg").read_text(encoding="utf-8")
             self.assertIn("荷载组合 COMB1", m_svg)
             self.assertIn("叠加 LC1×1 + LC2×0.5", m_svg)
-            self.assertIn("M_max = 5.000e+05 N·m  @ x = 10.00 m", m_svg)
+            self.assertIn("M_max = 500000 N·m  @ x = 10.00 m", m_svg)
 
 
 if __name__ == "__main__":

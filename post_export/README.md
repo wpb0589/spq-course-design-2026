@@ -69,10 +69,10 @@ python post_export/run_error_cases.py
 | 文件 | 内容 |
 |---|---|
 | `LC1.csv` | 列头固定 `x,M,V,w,sigma`，每行一个采样点（11 行数据）；数值用 12 位有效数字，去二进制浮点尾差。 |
-| `LC1_M.svg` | 弯矩图 M(x)：跨中标注 `M_max = 5.000e+05 N·m  @ x = 10.00 m`；若 `M_min < 0`（如悬臂梁）同时标注 M_min 及位置。 |
+| `LC1_M.svg` | 弯矩图 M(x)：跨中标注 `M_max = 500000 N·m  @ x = 10.00 m`；若 `M_min < 0`（如悬臂梁）同时标注 M_min 及位置。 |
 | `LC1_V.svg` | 剪力图 V(x)：标注 `V_max`、`V_min`（如不同）及位置；位置优先取 `res.extrema` 的可选 `V_max_x`/`V_min_x`，否则按采样点；突变另一侧约定值注明“README DC-03”（见 §3.4 / BUG-023）。 |
 | `LC1_w.svg` | 挠度图 w(x)：标注 `w_max = 5.425e-02 m  @ x = 10.00 m`（向下为正）。 |
-| `LC1_sigma.svg` | 弯曲正应力图 σ(x)：标注 `sigma_max = 1.562e+07 Pa  @ x = 10.00 m`。 |
+| `LC1_sigma.svg` | 弯曲正应力图 σ(x)：标注 `sigma_max = 1.5625E7 Pa  @ x = 10.00 m`。 |
 | `LC1_summary.txt` | 中文摘要：来源、梁型/尺寸、M_max/M_min/V_max/V_min/w_max/sigma_max 及位置、导出文件清单。 |
 
 极值位置口径：
@@ -140,7 +140,7 @@ python post_export/post_export.py --res <res.json> --outdir <dir>
 
 - `model_solver`（协同，PR #90）在 `res.extrema` **只增**可选字段 `V_max_x` / `V_min_x`（仅当采样序列无法体现该 V 极值时输出；`cantilever_tip` → `V_max_x=0.0`、`V_min_x=20.0`，取值 `V_min=0` 不变；其余工况与 fixtures 输出不变）。`post_export/results.py` 读取并记录这两个字段是否来自 `res.extrema`（`extrema_from_res`），未给出时保持原有采样点兜底。
 - **摘要**（`<id>_summary.txt`）：V 极值位置来自 `res.extrema` 时不加“（采样点）”；突变另一侧值标注 `@ x = {位置} m（突变另一侧约定值，README DC-03）`；旧 `res.json` 既无位置又非采样值时写 `@ 位置未提供（突变另一侧约定值，README DC-03）`，**不再输出 `x = 0.00 m（采样点）`**。
-- **SVG**（`<id>_V.svg`）：标注改用 `extrema` 给出的位置（`cantilever_tip` → `V_min = 0 N  @ x = 20.00 m（突变另一侧约定值，README DC-03）`）；V 图纵轴范围纳入该约定值（`cantilever_tip` 纵轴 `0 ~ 5.00e+04`，标点落在真实数值处而非被钳制到图框边缘）；旧 `res.json` 无位置时不画极值点/引线（避免错位），在绘图区左下角给出说明框。
+- **SVG**（`<id>_V.svg`）：标注改用 `extrema` 给出的位置（`cantilever_tip` → `V_min = 0 N  @ x = 20.00 m（突变另一侧约定值，README DC-03）`）；V 图纵轴范围纳入该约定值（`cantilever_tip` 纵轴 `0 ~ 50000`，标点落在真实数值处而非被钳制到图框边缘）；旧 `res.json` 无位置时不画极值点/引线（避免错位），在绘图区左下角给出说明框。
 - **不影响**：CSV（与是否带 V 扩展字段逐字节一致）、`M/w/sigma` 图、既有 fixtures 的 12 个输出文件（与改动前逐字节一致，已核对）；`--case`、异常用例、退出码与提示不变。
 - **回归**：`post_export/tests` **42/42**（新增 `TestBug023VExtremaAnnotation` 4 项：带位置标注/旧 res 不误标/采样序列内位置去“采样点”后缀/CSV 前后一致与缺 extrema 兜底）；`run_error_cases.py` 6/6；`evidence/d5_regression/run_d5_regression.py` 93/93（post_export 套件 42/42）；`evidence/d5_sim_external_model_solver/run_ct.py` **97/97**；修复前后对比与原始输出见 `evidence/d6_bug023/`。
 
@@ -214,3 +214,7 @@ python post_export/post_export.py --res <res.json> --outdir <dir>
 - `svg_plot.py`：曲线/面积/采样点/纵轴范围改用 `curve_points(field)`，偏置集中力处弯矩图呈真实尖角、剪力图呈突变陡线，`w_max`/`M_max` 标记落在折线上；副标题在 `plot_points` 非空时追加“绘图关键点 +N”，组合结果显示“荷载组合 COMB1 · 叠加 LC1×1 + LC2×0.5”。无 `plot_points` 时输出与旧版逐字节一致。
 - `post_export.py`：摘要新增“类型：荷载组合（线性叠加 …）”“绘图关键点：N 个 …”两行（仅组合/带关键点时出现）；`sigma_max_x` 来自 `extrema` 时去掉“（采样点）”后缀。CSV 仍只输出原 `x/M/V/w/sigma` 等距采样（逐字节不变）。
 - 回归：`post_export/tests` **45/45**（新增 `TestPlotPointsAndCombined` 3 条：曲线合并/CSV 不变/非法点警告/组合摘要与 SVG 标注/`sigma_max_x` 位置）。
+
+## 10 数值格式（工程记数，2026-12-24 v0.12）
+
+摘要/标注/坐标轴刻度统一用工程记数：`0.01 ≤ |v| < 1e6` 定点小数（去尾随 0，如 `500000`、`0.054253`），`|v| < 1e-6` 视为计算尘埃按 `0`，其余用大写 `E` 科学计数法（不带 `+` 号、不补零指数，如 `1.5625E7`、`9.1E6`、`8.06E-7`）。不再出现 `5.000e+05`、`-1.667e-09` 这类 Qt/Python 默认 `e+0` 格式；公开接口 `fmt_sci` 保留为 `fmt_engineering` 的旧名别名（`post_export/svg_plot.py`），`res.json`/CSV 数值不变。

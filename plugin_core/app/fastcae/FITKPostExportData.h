@@ -94,6 +94,8 @@ namespace PostExport
     public:
         static LoadOutcome loadFile(const QString &resPath);
         static QString formatSci(double value, int digits = 3);
+        /// 工程记数（与 formatSci 同口径）：0.01 ≤ |v| < 1e6 定点、|v| < 1e-6 视为 0、其余大写 E 科学计数法
+        static QString formatEngineering(double value, int digits = 3) { return formatSci(value, digits); }
 
     private:
         static QString formatErrorObj(const QJsonValue &error);
