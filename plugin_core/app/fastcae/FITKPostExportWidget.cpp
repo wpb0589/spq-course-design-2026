@@ -331,12 +331,13 @@ namespace PostExport
             return;
         const CaseData &data = _cases.at(_currentCase);
         const Extrema &ext = data.extrema;
-        // 摘要表数值用工程记数（|v|∈[1e-3,1e6) 定点、其余规范指数），保留 6 位有效数字（w_max 0.0925178、sigma 2.84368e7）
+        // 摘要表数值用工程记数（0.01 ≤ |v| < 1e6 定点、|v| < 1e-6 视为 0、其余大写 E 科学计数法）：
+        // 910000 / 0 / 0.054253 / 1.5625E7
         const QStringList values = {
-            ResultLoader::formatSci(ext.M_max, 6),
-            ResultLoader::formatSci(ext.M_min, 6),
-            ResultLoader::formatSci(ext.w_max, 6),
-            ResultLoader::formatSci(ext.sigma_max, 6)
+            ResultLoader::formatEngineering(ext.M_max),
+            ResultLoader::formatEngineering(ext.M_min),
+            ResultLoader::formatEngineering(ext.w_max),
+            ResultLoader::formatEngineering(ext.sigma_max)
         };
         const QStringList positions = {
             positionText(ext.M_max_x),
@@ -426,7 +427,7 @@ namespace PostExport
             const Extrema &ext = data.extrema;
             auto labelOf = [&style](const QString &name, double value, double x) {
                 return QStringLiteral("%1 = %2 %3  @ %4")
-                    .arg(name, ResultLoader::formatSci(value), style.unit, positionText(x));
+                    .arg(name, ResultLoader::formatEngineering(value), style.unit, positionText(x));
             };
 
             if (key == QLatin1String("M"))

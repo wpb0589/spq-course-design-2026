@@ -27,7 +27,7 @@ from post_export.results import (
     load_result_file,
     summarize_case,
 )
-from post_export.svg_plot import BRIDGE_TYPE_CN, fmt_sci, render_all_plots
+from post_export.svg_plot import BRIDGE_TYPE_CN, fmt_extrema, render_all_plots
 
 
 def _write_summary(
@@ -86,13 +86,13 @@ def _write_summary(
     lines += [
         "",
         "极值（按 docs/data_contract.md v1.0，位置单位 m）：",
-        "  M_max     = {} N·m   @ x = {:.2f} m".format(fmt_sci(case.M_max), case.M_max_x),
-        "  M_min     = {} N·m   @ x = {:.2f} m".format(fmt_sci(case.M_min), case.M_min_x),
-        "  V_max     = {} N     {}".format(fmt_sci(case.V_max), _v_position_desc("max")),
-        "  V_min     = {} N     {}".format(fmt_sci(case.V_min), _v_position_desc("min")),
-        "  w_max     = {} m     @ x = {:.2f} m".format(fmt_sci(case.w_max), case.w_max_x),
+        "  M_max     = {} N·m   @ x = {:.2f} m".format(fmt_extrema(case.M_max), case.M_max_x),
+        "  M_min     = {} N·m   @ x = {:.2f} m".format(fmt_extrema(case.M_min), case.M_min_x),
+        "  V_max     = {} N     {}".format(fmt_extrema(case.V_max), _v_position_desc("max")),
+        "  V_min     = {} N     {}".format(fmt_extrema(case.V_min), _v_position_desc("min")),
+        "  w_max     = {} m     @ x = {:.2f} m".format(fmt_extrema(case.w_max), case.w_max_x),
         "  sigma_max = {} Pa    @ x = {:.2f} m{}".format(
-            fmt_sci(case.sigma_max),
+            fmt_extrema(case.sigma_max),
             case.sigma_max_x,
             "" if "sigma_max_x" in case.extrema_from_res else "（采样点）",
         ),

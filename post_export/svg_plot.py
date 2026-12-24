@@ -62,21 +62,40 @@ CHART_CONFIG: Dict[str, Dict[str, Any]] = {
 }
 
 
-def fmt_sci(value: float, digits: int = 3) -> str:
-    """工程计数法，如 5.000e+05；0 显示为 0。"""
+def fmt_engineering(value: float, digits: int = 4) -> str:
+    """工程记数（与原生界面 ResultLoader::formatSci 一致）：
+
+    - 0.01 <= |v| < 1e6：定点小数（去尾随 0），如 910000、0.054253；
+    - |v| < 1e-6：视为计算尘埃，输出 0；
+    - 其余：科学计数法，大写 E、不带 + 号、指数不补零，如 1.5625E7、9.1E6、8.06E-7。
+    """
     value = float(value)
-    if value == 0.0:
+    if value == 0.0 or not math.isfinite(value):
+        return "0" if value == 0.0 else str(value)
+    magnitude = abs(value)
+    if magnitude < 1e-6:
         return "0"
-    return "{:.{d}e}".format(value, d=digits)
+    if 1e-2 <= magnitude < 1e6:
+        text = "{:.{d}f}".format(value, d=digits).rstrip("0").rstrip(".")
+        return "0" if text in ("-0", "") else text
+    mantissa, exp = "{:.{d}e}".format(value, d=digits).split("e")
+    mantissa = mantissa.rstrip("0").rstrip(".") if "." in mantissa else mantissa
+    return "{}E{}".format(mantissa, int(exp))
+
+
+def fmt_sci(value: float, digits: int = 4) -> str:
+    """兼容旧名：等同于 fmt_engineering（摘要/标注统一用工程记数，不再出现 5.000e+05）。"""
+    return fmt_engineering(value, digits=digits)
 
 
 def _fmt_tick(value: float) -> str:
-    if abs(value) < 1e-15:
-        return "0"
-    magnitude = abs(value)
-    if magnitude >= 1e4 or magnitude < 1e-2:
-        return "{:.2e}".format(value).replace("e+0", "e+").replace("e-0", "e-")
-    return "{:.4g}".format(value)
+    """坐标轴刻度：工程记数（与 fmt_engineering 一致，刻度最多 3 位小数），极小值归 0。"""
+    return fmt_engineering(value, digits=3)
+
+
+def fmt_extrema(value: float) -> str:
+    """极值标注/摘要数值：至少 4 位有效数字（如 500000、0.05425、1.562E7），小数位最多 6 位。"""
+    return fmt_engineering(value, digits=6)
 
 
 def _nice_step(span: float, target_ticks: int = 6) -> float:
@@ -161,7 +180,7 @@ def _annotations_for(case: CaseData, field: str, unit: str) -> List[Tuple[Option
             (
                 case.M_max_x,
                 case.M_max,
-                "M_max = {} {}  @ x = {:.2f} m".format(fmt_sci(case.M_max), unit, case.M_max_x),
+                "M_max = {} {}  @ x = {:.2f} m".format(fmt_extrema(case.M_max), unit, case.M_max_x),
             )
         )
         scale = max(1.0, abs(case.M_max))
@@ -170,7 +189,7 @@ def _annotations_for(case: CaseData, field: str, unit: str) -> List[Tuple[Option
                 (
                     case.M_min_x,
                     case.M_min,
-                    "M_min = {} {}  @ x = {:.2f} m".format(fmt_sci(case.M_min), unit, case.M_min_x),
+                    "M_min = {} {}  @ x = {:.2f} m".format(fmt_extrema(case.M_min), unit, case.M_min_x),
                 )
             )
     elif field == "V":
@@ -183,7 +202,7 @@ def _annotations_for(case: CaseData, field: str, unit: str) -> List[Tuple[Option
         ):
             if which == "min" and abs(case.V_min - case.V_max) <= 1e-9 * max(1.0, abs(case.V_max)):
                 continue
-            label = "V_{} = {} {}".format(which, fmt_sci(value), unit)
+            label = "V_{} = {} {}".format(which, fmt_extrema(value), unit)
             if in_samples:
                 annotations.append((x_val, value, "{}  @ x = {:.2f} m".format(label, x_val)))
             elif from_res:
@@ -203,7 +222,7 @@ def _annotations_for(case: CaseData, field: str, unit: str) -> List[Tuple[Option
             (
                 case.w_max_x,
                 case.w_max,
-                "w_max = {} {}  @ x = {:.2f} m".format(fmt_sci(case.w_max), unit, case.w_max_x),
+                "w_max = {} {}  @ x = {:.2f} m".format(fmt_extrema(case.w_max), unit, case.w_max_x),
             )
         )
     elif field == "sigma":
@@ -212,7 +231,7 @@ def _annotations_for(case: CaseData, field: str, unit: str) -> List[Tuple[Option
                 case.sigma_max_x,
                 case.sigma_max,
                 "sigma_max = {} {}  @ x = {:.2f} m".format(
-                    fmt_sci(case.sigma_max), unit, case.sigma_max_x
+                    fmt_extrema(case.sigma_max), unit, case.sigma_max_x
                 ),
             )
         )
@@ -223,11 +242,11 @@ def _footer_summary(case: CaseData) -> str:
     return (
         "关键极值：M_max = {} N·m @ x = {:.2f} m   |   w_max = {} m @ x = {:.2f} m   |   "
         "sigma_max = {} Pa @ x = {:.2f} m".format(
-            fmt_sci(case.M_max),
+            fmt_extrema(case.M_max),
             case.M_max_x,
-            fmt_sci(case.w_max),
+            fmt_extrema(case.w_max),
             case.w_max_x,
-            fmt_sci(case.sigma_max),
+            fmt_extrema(case.sigma_max),
             case.sigma_max_x,
         )
     )
