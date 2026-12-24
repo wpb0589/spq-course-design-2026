@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-23T21:53:14",
+    "generated_at": "2026-12-24T09:25:00",
     "mode": "uismoke",
     "ok": true,
     "runs": [
@@ -112,6 +112,8 @@
             "combo_ok": true,
             "combo_plot_points": 3,
             "combo_w_max": 0.092517763387,
+            "extrema_sample": "500000 | 10 | 0 | 0 | 100000 | -100000 | 0.054253 | 10 | 1.5625E7",
+            "extrema_text_ok": true,
             "flow_ok": true,
             "lc2_plot_points": 3,
             "lc2_widget_selected": true,
@@ -122,7 +124,10 @@
             "req": "out//ui_smoke_combo/smoke_req_combination.json",
             "res": "out//ui_smoke_combo/smoke_res_combination.json",
             "screenshot": "C:/Users/wpb/SPQ-course-design-2026/out/ui_smoke_combo/gui_combination.png",
+            "screenshot_extrema": "C:/Users/wpb/SPQ-course-design-2026/out/ui_smoke_combo/gui_extrema_table.png",
             "screenshot_lc2": "C:/Users/wpb/SPQ-course-design-2026/out/ui_smoke_combo/gui_lc2_point.png",
+            "screenshot_sigma": "C:/Users/wpb/SPQ-course-design-2026/out/ui_smoke_combo/gui_lc1_sigma.png",
+            "sigma_curve_ok": true,
             "table_three_cols": true,
             "widget_combo_selected": true
         }
