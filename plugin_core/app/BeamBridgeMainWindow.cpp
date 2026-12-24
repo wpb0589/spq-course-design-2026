@@ -144,7 +144,8 @@ namespace
                     fixed.chop(1);
                 return fixed == QStringLiteral("-0") ? QStringLiteral("0") : fixed;
             }
-            QString sci = QString::number(d, 'e', 3);
+            // 统一给到 6 位小数再裁剪尾随 0：15625000 → 1.5625E7（而非 1.562E7）、9100000 → 9.1E6
+            QString sci = QString::number(d, 'e', 6);
             const int ePos = sci.indexOf(QLatin1Char('e'));
             if (ePos < 0)
                 return sci;
@@ -352,6 +353,7 @@ BeamBridgeMainWindow::BeamBridgeMainWindow(const QString &workDir, const QString
     resultLayout->setSpacing(8);
 
     auto *resultTabs = new QTabWidget(resultPage);
+    _resultTabs = resultTabs;
     resultTabs->setDocumentMode(true);
 
     // 子页 A：FastCAE FITKPlotWindow 曲线（含工况/曲线选择、摘要表、导出 CSV）
@@ -1457,8 +1459,41 @@ bool BeamBridgeMainWindow::runUiSmoke(const QString &outDir)
         QApplication::processEvents();
         const QString lc2ShotPath = QDir(absOut).absoluteFilePath(QStringLiteral("gui_lc2_point.png"));
         { QWidget *top = window(); (top != nullptr ? top : this)->grab().save(lc2ShotPath); }
+        // 回归：切到 LC1 的应力曲线 σ(x)（刻度 1.5E7 不再是 1.5e+07），并核对“全部工况极值表”数值均为工程记数
+        const bool sigmaCurve = (_plotWidget != nullptr)
+            && _plotWidget->selectCase(QStringLiteral("LC1"))
+            && _plotWidget->selectCurve(QStringLiteral("sigma"));
+        QApplication::processEvents();
+        const QString sigmaShotPath = QDir(absOut).absoluteFilePath(QStringLiteral("gui_lc1_sigma.png"));
+        { QWidget *top = window(); (top != nullptr ? top : this)->grab().save(sigmaShotPath); }
+        // 全部工况极值表（tab 2）截图：极值数值应为 500000 / 0 / 0.054253 / 1.5625E7（无 e+0 / e-09）
+        const bool extremaTabSwitched = (_resultTabs != nullptr) && _resultTabs->count() >= 2;
+        QString extremaSample;
+        if (extremaTabSwitched)
+        {
+            _resultTabs->setCurrentIndex(1);
+            QApplication::processEvents();
+            if (_extremaTable != nullptr && _extremaTable->columnCount() >= 1)
+            {
+                QStringList cells;
+                for (int row = 1; row <= 9; ++row)
+                    if (const QTableWidgetItem *it = _extremaTable->item(row, 0))
+                        cells << it->text();
+                extremaSample = cells.join(QStringLiteral(" | "));
+            }
+            const QString extremaShotPath = QDir(absOut).absoluteFilePath(QStringLiteral("gui_extrema_table.png"));
+            { QWidget *top = window(); (top != nullptr ? top : this)->grab().save(extremaShotPath); }
+            _resultTabs->setCurrentIndex(0);
+            QApplication::processEvents();
+        }
+        const bool extremaTextOk = extremaSample.contains(QStringLiteral("500000"))
+            && extremaSample.contains(QStringLiteral("1.5625E7"))
+            && !extremaSample.contains(QStringLiteral("e+"))
+            && !extremaSample.contains(QStringLiteral("e-0"))
+            && !extremaSample.contains(QStringLiteral("e-9"));
         const bool multiOk = flowOk && postRc == 0 && results.size() == 3 && comboOk
-            && lc2PlotOk && comboPlotOk && threeCols && comboHdrFit && widgetCombo && comboFilesOk && lc2Widget;
+            && lc2PlotOk && comboPlotOk && threeCols && comboHdrFit && widgetCombo && comboFilesOk && lc2Widget
+            && sigmaCurve && extremaTextOk;
 
         QJsonObject run;
         run.insert(QStringLiteral("preset"), QStringLiteral("load_combination"));
@@ -1484,6 +1519,11 @@ bool BeamBridgeMainWindow::runUiSmoke(const QString &outDir)
         run.insert(QStringLiteral("widget_combo_selected"), widgetCombo);
         run.insert(QStringLiteral("combo_files_ok"), comboFilesOk);
         run.insert(QStringLiteral("lc2_widget_selected"), lc2Widget);
+        run.insert(QStringLiteral("sigma_curve_ok"), sigmaCurve);
+        run.insert(QStringLiteral("extrema_text_ok"), extremaTextOk);
+        run.insert(QStringLiteral("extrema_sample"), extremaSample);
+        run.insert(QStringLiteral("screenshot_sigma"), sigmaShotPath);
+        run.insert(QStringLiteral("screenshot_extrema"), QDir(absOut).absoluteFilePath(QStringLiteral("gui_extrema_table.png")));
         run.insert(QStringLiteral("log_has_combo"), newLog.contains(QStringLiteral("荷载组合")));
         run.insert(QStringLiteral("req"), cbReqRel);
         run.insert(QStringLiteral("res"), cbResRel);

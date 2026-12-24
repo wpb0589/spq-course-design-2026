@@ -143,6 +143,7 @@ private:
     // 结果展示页
     QTabWidget *_tabs = nullptr;
     QTableWidget *_extremaTable = nullptr;
+    QTabWidget *_resultTabs = nullptr;   ///< 结果页子页签（0 曲线 / 1 全部工况极值表）
     PostExport::FITKPostExportWidget *_plotWidget = nullptr;
     QString _lastLoadedResStamp;   // 最近一次加载到曲线控件的结果文件指纹（路径|mtime|大小），文件重写后需重载
     QPlainTextEdit *_output = nullptr;

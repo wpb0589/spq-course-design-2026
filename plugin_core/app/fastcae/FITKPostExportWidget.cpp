@@ -319,6 +319,19 @@ namespace PostExport
         updatePlot();
     }
 
+    bool FITKPostExportWidget::selectCurve(const QString &key)
+    {
+        if (_curveSelector == nullptr || key.isEmpty())
+            return false;
+        const int idx = _curveSelector->findData(key);
+        if (idx < 0)
+            return false;
+        if (_curveSelector->currentIndex() != idx)
+            _curveSelector->setCurrentIndex(idx);
+        updatePlot();
+        return true;
+    }
+
     void FITKPostExportWidget::refreshCurrentCase()
     {
         updateSummaryTable();

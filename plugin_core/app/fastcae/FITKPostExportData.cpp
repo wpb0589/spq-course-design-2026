@@ -157,7 +157,12 @@ namespace PostExport
                 fixed.chop(1);
             return fixed == QStringLiteral("-0") ? QStringLiteral("0") : fixed;
         }
-        QString sci = QString::number(value, 'e', digits > 0 ? digits : 3);
+        // 科学计数法：至少保留 3 位有效数字（0.1% 分辨率），不因数字末尾恰好是 0 而少给精度：
+        // 15625000 → 1.5625E7（而非 1.562E7）、9100000 → 9.1E6、1000000 → 1E6
+        // 统一给到 6 位小数再裁剪尾随 0：15625000 → 1.5625E7、28437500 → 2.84375E7，
+        // 不会因默认 digits=3 把 1.5625 截成 1.562
+        int maxDecimals = digits > 0 ? qMax(digits, 6) : 6;
+        QString sci = QString::number(value, 'e', maxDecimals);
         const int ePos = sci.indexOf(QLatin1Char('e'));
         if (ePos < 0)
             return sci;

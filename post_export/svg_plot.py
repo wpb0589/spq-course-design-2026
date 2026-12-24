@@ -78,7 +78,10 @@ def fmt_engineering(value: float, digits: int = 4) -> str:
     if 1e-2 <= magnitude < 1e6:
         text = "{:.{d}f}".format(value, d=digits).rstrip("0").rstrip(".")
         return "0" if text in ("-0", "") else text
-    mantissa, exp = "{:.{d}e}".format(value, d=digits).split("e")
+    # 科学计数法统一给到 6 位小数再裁剪尾随 0：15625000 → 1.5625E7（而非 1.562E7）、
+    # 28437500 → 2.84375E7、9100000 → 9.1E6、1000000 → 1E6
+    dec = max(digits, 6)
+    mantissa, exp = "{:.{d}e}".format(value, d=dec).split("e")
     mantissa = mantissa.rstrip("0").rstrip(".") if "." in mantissa else mantissa
     return "{}E{}".format(mantissa, int(exp))
 
