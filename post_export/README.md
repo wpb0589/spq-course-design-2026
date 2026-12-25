@@ -109,7 +109,7 @@ python post_export/post_export.py --res <res.json> --outdir <dir>
 
 - **后缀大小写固定**：`_M`、`_V`、`_w`（小写 w）、`_sigma`（ASCII，不用 `σ`）。主窗口可直接按 `<case_id>_M.svg` 等拼路径交给 `QSvgWidget`。
 - **确定性**：SVG/CSV/摘要均不含时间戳、随机 ID 或运行环境差异（同一平台重复运行字节级一致；Windows 下换行为 CRLF、UTF-8 无 BOM）。摘要中的“来源文件”是传入 `--res` 的路径文本，路径写法不同时仅该行变化。
-- **异常时不产出非法文件**：文件不存在、JSON 损坏、顶层 `ok=false`、数组长度不一致、全部工况被跳过时，退出码 `2`，不创建/不写入任何图表、CSV 或摘要（`<dir>` 若原本不存在则不会被创建）；单工况失败时只为成功工况产出上述 6 个文件，失败工况不产生任何文件。中文提示走 `stderr`（`[错误]` / `[警告]`），成功摘要走 `stdout`（`[完成]` / `[输出]`）。
+- **异常时不产出非法文件**：文件不存在、JSON 损坏、顶层 `ok=false` 且为全局错误（`results` 为空、带顶层 `error` 或无任何成功工况）、数组长度不一致、全部工况被跳过时，退出码 `2`，不创建/不写入任何图表、CSV 或摘要（`<dir>` 若原本不存在则不会被创建）；单工况失败（含 `solve.py` 顶层 `ok=false` 但 `results` 仍含成功工况的部分失败）时只为成功工况产出上述 6 个文件，失败工况不产生任何文件。中文提示走 `stderr`（`[错误]` / `[警告]`），成功摘要走 `stdout`（`[完成]` / `[输出]`）。
 - **工况名映射（R-003）**：`post_export` 不读 `req.json`，CSV/SVG/摘要与文件名一律用 `case_id`；界面显示工况名由主窗口负责，使用 `ui_params/req_cli.py --spec ... --report ...` 报告中的 `case_map`（或 `--case-map <req.json>`）做 `case_id → 显示名` 映射，仅用于界面显示，不改变导出文件名。
 - **实测证据**：两个 fixture 各重复运行两遍，全部文件 SHA-256 一致；异常用例输出/截图见 `post_export/evidence/d3_r002/`（索引见该目录 `README.md`）。
 
@@ -122,7 +122,7 @@ python post_export/post_export.py --res <res.json> --outdir <dir>
 
 按马法镇 D4 交叉评审意见（PR #14 / PR #36）修正，Python 版与 `fastcae/FITKPostExportData.cpp` 同步：
 
-- **顶层 `ok` 必须为布尔值**：`"false"`、`0`、`null` 等非布尔值报 `E_INVALID_VALUE`（中文错误、退出码 `2`），不创建输出目录、不产出任何文件；`ok: false` 仍报 `E_TOP_LEVEL_NOT_OK`，缺少 `ok` 仍报 `E_MISSING_FIELD`。
+- **顶层 `ok` 必须为布尔值**：`"false"`、`0`、`null` 等非布尔值报 `E_INVALID_VALUE`（中文错误、退出码 `2`），不创建输出目录、不产出任何文件；缺少 `ok` 仍报 `E_MISSING_FIELD`。`ok: false` 分两类：全局错误（`results` 为空、带顶层 `error` 或无任何成功工况）报 `E_TOP_LEVEL_NOT_OK`、不产出文件；**部分失败**（`results` 非空且至少一条 `ok=true`、无顶层 `error`，即 `solve.py` 单工况失败时的输出）给中文警告并按单工况失败跳过失败项、继续导出成功工况（退出码 `2`）。
 - **单工况 `ok` 必须为布尔值**：缺失或非布尔值按单工况跳过（中文警告、退出码 `2`、不产出该工况文件），不再当作成功；`ok: false` 仍按原逻辑跳过。
 - **`case_id` 按契约校验**：须为 1~16 位字母/数字/下划线/短横线（`[A-Za-z0-9_-]{1,16}`）；非法值（如 `../escaped`、`a/b`、含引号/冒号/空白/换行、超长、缺失）按单工况跳过并给中文警告（退出码 `2`），不进入文件名、不创建输出目录，杜绝路径穿越写出 outdir 之外。
 - **写出失败保留错误码**：stderr 统一为 `[错误] 消息（E_WRITE_FAILED）`，与输入错误格式一致。
@@ -150,7 +150,7 @@ python post_export/post_export.py --res <res.json> --outdir <dir>
 |---|---|---|---|---|
 | E-01 | 结果文件缺失 | `结果文件不存在：…。请确认求解已完成，或检查结果文件路径是否正确。` | 2 | 否 |
 | E-02 | JSON 损坏 | `结果文件 JSON 格式损坏，无法解析：…（第 8 行第 1 列：…）。请重新运行求解，或检查文件是否写入完整。` | 2 | 否 |
-| E-03a | 顶层 `ok=false` | `结果文件标记求解失败（ok=false，错误码 E_INVALID_VALUE：…）。请根据错误提示修正输入后重新求解。` | 2 | 否 |
+| E-03a | 顶层 `ok=false`（全局错误，`results=[]`） | `结果文件标记求解失败（ok=false，错误码 E_INVALID_VALUE：…）。请根据错误提示修正输入后重新求解。` | 2 | 否 |
 | E-03b | 数组长度不一致 | `工况 LC1 数组长度不一致（x=11，M=10，V=11，w=11，sigma=11），无法绘图或导出 CSV，已跳过。` | 2 | 否 |
 | E-03c | 单工况 `ok=false` | `工况 LC2 计算失败，已跳过（错误码 E_INVALID_LOAD_X：…）。其余工况继续处理。` | 2 | 正常工况照常导出 |
 | E-04 | 缺少字段（sigma） | `工况 LC1 缺少字段：sigma，无法绘图或导出 CSV，已跳过。` | 2 | 否 |
@@ -218,3 +218,10 @@ python post_export/post_export.py --res <res.json> --outdir <dir>
 ## 10 数值格式（工程记数，2026-12-24 v0.12）
 
 摘要/标注/坐标轴刻度统一用工程记数：`0.01 ≤ |v| < 1e6` 定点小数（去尾随 0，如 `500000`、`0.054253`），`|v| < 1e-6` 视为计算尘埃按 `0`，其余用大写 `E` 科学计数法（不带 `+` 号、不补零指数，如 `1.5625E7`、`9.1E6`、`8.06E-7`）。不再出现 `5.000e+05`、`-1.667e-09` 这类 Qt/Python 默认 `e+0` 格式；公开接口 `fmt_sci` 保留为 `fmt_engineering` 的旧名别名（`post_export/svg_plot.py`），`res.json`/CSV 数值不变。
+
+
+## 11 部分失败结果兼容（RV04 交叉测试反馈，2026-12-25）
+
+- **背景**：多工况中单个工况失败时，`solve.py` 输出 `res.json` 顶层 `ok=false`（无顶层 `error`）、`results` 中该工况 `ok=false`、其余工况成功；此前 `load_result_file` 见顶层 `ok=false` 直接报 `E_TOP_LEVEL_NOT_OK` 整批拒绝，成功工况也无法导出，与“其余工况继续 / 单工况失败只导成功工况”的约定不一致（第 4 组交叉测试反馈，一般问题）。
+- **修复**：`post_export/results.py::load_result_file` 区分全局错误与部分失败——部分失败（`results` 非空且至少一条 `ok=true`、无顶层 `error`）追加中文警告“结果文件顶层 ok=false（存在失败工况），但包含 N 个成功工况；按单工况失败处理，仅导出成功工况，其余工况继续处理。”后继续解析，失败项仍由 `_parse_case` 逐条跳过（退出码 2）；全局错误仍报 `E_TOP_LEVEL_NOT_OK`、不产出文件。原生 `FITKPostExportData.cpp::ResultLoader::loadResult`（`plugin_core/app/fastcae/` 与 `post_export/fastcae/` 同步）同口径。`solve.py` 输出语义与契约字段不变。
+- **回归**：`post_export/tests` **49/49**（新增部分失败加载、全局错误仍拒绝、部分失败仅导出成功工况 3 条）；`tests` **69/69**（新增 `test_partial_failure_post_export_exports_good_case` 端到端：`solve.py` 退出码 2 → `post_export.py` 退出码 2、仅 `LC1` 6 个文件、stderr 含顶层部分失败与 `LC2 E_INVALID_LOAD_X` 警告）。

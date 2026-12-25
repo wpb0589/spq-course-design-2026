@@ -199,6 +199,48 @@ class TestLoadResult(unittest.TestCase):
         self.assertIn("E_INVALID_LOAD_X", joined)
         self.assertIn("其余工况继续处理", joined)
 
+    def test_partial_top_level_ok_false_keeps_successful_case(self):
+        """solve.py 部分失败：顶层 ok=false 但 results 含成功工况、无顶层 error → 仅跳过失败工况。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            data = _fixture_data()
+            data["results"].append(
+                {"case_id": "LC2", "ok": False, "error": {"code": "E_INVALID_LOAD_X", "message": "越界"}}
+            )
+            data["ok"] = False
+            path = _write_json(Path(tmp), "partial_top_ok_false.json", data)
+            loaded = load_result_file(path)
+            self.assertEqual([c.case_id for c in loaded.cases], ["LC1"])
+            self.assertEqual(loaded.skipped_cases, 1)
+            joined = "\n".join(loaded.warnings)
+            self.assertIn("顶层 ok=false", joined)
+            self.assertIn("1 个成功工况", joined)
+            self.assertIn("仅导出成功工况", joined)
+            self.assertIn("工况 LC2 计算失败", joined)
+
+    def test_top_level_ok_false_with_error_or_no_success_still_rejected(self):
+        """全局错误（带顶层 error）或全部工况失败时，顶层 ok=false 仍整批拒绝。"""
+        base = _fixture_data()
+        failed_case = {"case_id": "LC2", "ok": False, "error": {"code": "E_INVALID_LOAD_X", "message": "越界"}}
+        scenarios = (
+            (
+                "with_error",
+                {
+                    "ok": False,
+                    "results": base["results"],
+                    "error": {"code": "E_INVALID_VALUE", "message": "全局错误"},
+                },
+            ),
+            ("no_success", {"ok": False, "results": [failed_case]}),
+        )
+        for label, patch in scenarios:
+            with self.subTest(kind=label), tempfile.TemporaryDirectory() as tmp:
+                data = _fixture_data()
+                data.update(patch)
+                path = _write_json(Path(tmp), "top_ok_false.json", data)
+                with self.assertRaises(PostExportError) as ctx:
+                    load_result_file(path)
+                self.assertEqual(ctx.exception.code, "E_TOP_LEVEL_NOT_OK")
+
     def test_non_numeric_and_bool_values_are_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             data = _fixture_data()
@@ -472,6 +514,30 @@ class TestRunExport(unittest.TestCase):
             self.assertTrue((Path(tmp) / "LC1.csv").exists())
             self.assertFalse((Path(tmp) / "LC2.csv").exists())
             self.assertIn("LC1", out.getvalue())
+
+    def test_partial_top_level_ok_false_exports_successful_case(self):
+        """端到端导出：顶层 ok=false 的部分失败结果仅导出成功工况，退出码 2。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            data = _fixture_data()
+            data["ok"] = False
+            data["results"].append(
+                {"case_id": "LC2", "ok": False, "error": {"code": "E_INVALID_LOAD_X", "message": "越界"}}
+            )
+            res_path = _write_json(tmp_path, "partial.json", data)
+            outdir = tmp_path / "out"
+            out = io.StringIO()
+            err = io.StringIO()
+            code = run_export(res_path, outdir, stream=out, err_stream=err)
+            self.assertEqual(code, 2)
+            self.assertIn("顶层 ok=false", err.getvalue())
+            self.assertIn("工况 LC2 计算失败", err.getvalue())
+            self.assertIn("LC1", out.getvalue())
+            names = sorted(p.name for p in outdir.iterdir())
+            self.assertEqual(
+                names,
+                ["LC1.csv", "LC1_M.svg", "LC1_V.svg", "LC1_sigma.svg", "LC1_summary.txt", "LC1_w.svg"],
+            )
 
     def test_case_filter(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -197,7 +197,7 @@ python model_solver/verify_driver_call.py --out out/d3_driver_check.json
 | DC-07 | 目录 / 文件名含空格与中文 | 退出码 0，正常写出 `res.json` |
 | DC-08 | 坏 JSON | 退出码 2，顶层 `ok=false`、`error.code=E_INVALID_JSON`、`results=[]` |
 | DC-09 | `bridge.type=continuous` | 退出码 2，`E_UNSUPPORTED_TYPE` |
-| DC-10 | 部分工况失败（LC2 `x=25 > L`） | 退出码 2，LC1 仍成功保留，LC2 为 `E_INVALID_LOAD_X` |
+| DC-10 | 部分工况失败（LC2 `x=25 > L`） | 退出码 2，LC1 仍成功保留，LC2 为 `E_INVALID_LOAD_X`；顶层 `ok=false`（无顶层 `error`）、`results` 非空含成功工况，后处理按部分失败仅跳过 LC2 并导出 LC1（退出码 2） |
 | DC-11 | 请求文件缺失（直接调 `solve.py`） | 退出码 2，顶层 `E_INVALID_JSON`（中文说明“无法读取请求文件”） |
 | DC-12 | 输出目录不存在 | 退出码 3，stderr 输出中文可读提示 `[solve.py] 运行异常: 无法写出结果文件 <路径>：目标目录不存在或无法访问，请先创建输出目录后重试（errno=2）`，不产生半成品 `res.json` |
 
@@ -332,3 +332,8 @@ python model_solver/verify_regression.py --out out/d4_solver_regression.json
 - 精确极值 `_combined_extrema_analytic`：按集中力位置分段（每段 M 二次、V 线性、w 光滑），端点/二次顶点/集中力两侧 V 极限/端部右侧约定 + 黄金分割求 w 极大；组合依赖工况失败时该组合 `ok=false, error.code="E_COMBINATION_BASE_FAILED"`，任一失败退出码 2。
 - 偏置集中力与网格外极值：`solve_case`/`_solve_combination` 经 `_attach_plot_points` 写 `meta.plot_points`——集中力处左/右极限两条（x 相同、M/w/σ 连续、V 差 P）与不在等距网格上的极值点（M_max/M_min/w_max）；此时 `extrema` 附加 `sigma_max_x`（=|M|max 位置）。`x/M/V/w/sigma` 采样数组不插点，CSV 不变；关键点全在网格上时不输出 `plot_points`（既有 fixtures 逐字段一致）。
 - 回归：`tests` 新增 `TestCombinationAndPlotPoints` 7 条（偏置集中力 x=7 尖角/突变/极值点、网格对齐不输出、analytic/FEM 叠加与理论闭式逐点一致、系数 0.5/2.0、悬臂 q+端部 P、非法组合校验、依赖工况失败隔离）；全量 `tests` 68/68。
+
+## 13. 部分失败语义说明（RV04 交叉测试反馈，2026-12-25）
+
+- 单工况失败时 `solve.py` 仍写 `res.json`：顶层 `ok=false`（无顶层 `error`）、`results` 含成功与失败工况、进程退出码 2；这是既有契约语义，**求解器输出不变**。
+- 后处理（`post_export` / 原生结果加载）已改为识别该形态：跳过失败工况、继续导出成功工况（退出码 2），不再整批拒绝。端到端回归见 `tests/test_contract.py::test_partial_failure_post_export_exports_good_case`。

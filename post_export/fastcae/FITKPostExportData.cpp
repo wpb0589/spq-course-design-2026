@@ -395,10 +395,48 @@ namespace PostExport
         }
         if (!rootOk.toBool())
         {
-            outcome.errors.append(
-                QStringLiteral("结果文件标记求解失败（ok=false，%1）。请根据错误提示修正输入后重新求解。")
-                    .arg(formatErrorObj(root.value(QStringLiteral("error")))));
-            return outcome;
+            // 区分“全局错误”与“部分工况失败”：
+            // - 全局错误：results 为空，或带顶层 error（solve.py 对整份请求失败即如此输出）；
+            // - 部分工况失败：results 非空且至少有一条 ok=true、无顶层 error（solve.py 对单工况失败
+            //   仍写顶层 ok=false，但其余工况继续求解并保留成功结果）。
+            const QJsonValue topError = root.value(QStringLiteral("error"));
+            bool hasTopError = false;
+            if (topError.isObject())
+                hasTopError = !topError.toObject().isEmpty();
+            else if (topError.isString())
+                hasTopError = !topError.toString().trimmed().isEmpty();
+            else if (topError.isArray())
+                hasTopError = !topError.toArray().isEmpty();
+            else
+                hasTopError = !topError.isUndefined() && !topError.isNull();
+            int okCount = 0;
+            const QJsonValue resultsValue = root.value(QStringLiteral("results"));
+            if (resultsValue.isArray())
+            {
+                const QJsonArray arr = resultsValue.toArray();
+                for (int i = 0; i < arr.size(); ++i)
+                {
+                    if (!arr.at(i).isObject())
+                        continue;
+                    const QJsonValue caseOk = arr.at(i).toObject().value(QStringLiteral("ok"));
+                    if (caseOk.isBool() && caseOk.toBool())
+                        ++okCount;
+                }
+            }
+            if (okCount > 0 && !hasTopError)
+            {
+                outcome.warnings.append(
+                    QStringLiteral("结果文件顶层 ok=false（存在失败工况），但包含 %1 个成功工况；"
+                                   "按单工况失败处理，仅导出成功工况，其余工况继续处理。")
+                        .arg(okCount));
+            }
+            else
+            {
+                outcome.errors.append(
+                    QStringLiteral("结果文件标记求解失败（ok=false，%1）。请根据错误提示修正输入后重新求解。")
+                        .arg(formatErrorObj(topError)));
+                return outcome;
+            }
         }
         if (!root.value(QStringLiteral("results")).isArray())
         {
