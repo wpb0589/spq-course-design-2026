@@ -2,7 +2,7 @@
 
 > 基于 FastCAE 的简支/悬臂梁桥受力分析工具：填参数与荷载工况，一键求解弯矩、剪力、挠度与应力，查看曲线并导出 CSV。
 
-![tests](https://img.shields.io/badge/tests-192%2F192%20passing-brightgreen)
+![tests](https://img.shields.io/badge/tests-196%2F196%20passing-brightgreen)
 ![BUG](https://img.shields.io/badge/BUG-26%2F26%20closed-brightgreen)
 ![uismoke](https://img.shields.io/badge/uismoke-6%2F6%20passing-brightgreen)
 ![FastCAE](https://img.shields.io/badge/FastCAE-B2%20native-blue)
@@ -21,7 +21,7 @@
 - **FastCAE 原生界面** — SARibbon 工作台、原生 3D 梁体与挠曲线、`FITKPlotWindow` 曲线、全部工况极值表、错误码中文处理建议；`-uismoke` 自动冒烟 6/6
 - **统一工程记数** — 界面、曲线刻度、极值表与后处理摘要统一显示 `500000`、`0.054253`、`1.5625E7`，不再出现 `e+05` / `e-09`
 - **契约驱动、模块解耦** — 模块间只通过 `req.json` → `res.json` → CSV/SVG 文件契约通信，可独立运行、并行开发与独立验证
-- **可复现的质量证据** — 192 条自动化用例（含独立理论 oracle）、批量耗时统计、测试报告导出；缺陷 26/26 关闭
+- **可复现的质量证据** — 196 条自动化用例（含独立理论 oracle）、批量耗时统计、测试报告导出；缺陷 26/26 关闭
 
 ## 📸 截图
 
@@ -59,9 +59,9 @@ python post_export/post_export.py --res fixtures/res_simple_uniform.json --outdi
 跑一遍全部自动化测试（约 45 秒）：
 
 ```bat
-python -m unittest discover -s tests                 :: Ran 68 tests ... OK
+python -m unittest discover -s tests                 :: Ran 69 tests ... OK
 python -m unittest discover -s ui_params/tests        :: Ran 78 tests ... OK
-python -m unittest discover -s post_export/tests -t . :: Ran 46 tests ... OK
+python -m unittest discover -s post_export/tests -t . :: Ran 49 tests ... OK
 ```
 
 ## 📖 使用示例
@@ -210,8 +210,8 @@ tests 读 req/res + 闭式理论解做独立校验
 |---|---|---|
 | `model_solver/` | 黄训涛 | 求解器与命令行入口 `solve.py`（解析解 + `beam_fem` 有限元）、`verify_convergence.py` |
 | `ui_params/` | 马法镇 | 参数与工况校验、CLI、本地 Web 表单、`req.json` 生成（78 项测试） |
-| `post_export/` | 王嘉程 | 结果校验、SVG 曲线与极值标注、CSV 导出、运行期异常处理（46 项测试） |
-| `tests/` | 杨喆 | 68 条自动化用例、独立理论 oracle、批量耗时、测试报告导出 |
+| `post_export/` | 王嘉程 | 结果校验、SVG 曲线与极值标注、CSV 导出、运行期异常处理（49 项测试） |
+| `tests/` | 杨喆 | 69 条自动化用例、独立理论 oracle、批量耗时、测试报告导出 |
 | `plugin_core/` | 王鹏博（组长） | FastCAE 应用 `AppBeamBridge` 源码、主流程、框架补丁、构建/启动脚本与 `-nogui` / `-uismoke` |
 | `fixtures/` | 只读，全员遵守 | 联调样例 `req_simple_uniform.json` / `res_simple_uniform.json` 等 |
 | `docs/` | 组长统稿 / 各主笔 | 01~08 课程设计文档、数据契约、协作与环境说明 |
@@ -248,10 +248,10 @@ tests 读 req/res + 闭式理论解做独立校验
 | 项 | 现状 |
 |---|---|
 | 当前基线 | `main @ 10b1c25`（2026-12-24，PR #135）；`v2.0` tag @ `8311882`（D6 改进发布版），`v1.0` tag @ `3eaffff`（D3 外组交叉测试版） |
-| 自动化测试 | **192/192**（`tests` 68 / `ui_params` 78 / `post_export` 46）；03/04 报告 v0.11/v0.10 冻结口径 191/191，PR #135 新增 1 条工程记数回归后为 192/192 |
+| 自动化测试 | **196/196**（`tests` 69 / `ui_params` 78 / `post_export` 49）；03/04 报告 v0.11/v0.10 冻结口径 191/191，PR #135 工程记数 +1、RV04 部分失败回归 +4 后为 196/196 |
 | 缺陷与评审 | BUG-001~026 **26/26 关闭**（高 0 / 中 6 / 低 20）；R-001~R-033 **33/33 关闭** |
 | 界面冒烟 | `-uismoke` **6/6**、`-modelsmoke` 3/3、`-nogui` 与 fixtures 逐字段一致（构建机实测，证据 [`plugin_core/evidence/fullnative/`](plugin_core/evidence/fullnative/)） |
-| 交付文档 | 01 v0.12、02 v0.21、03 v0.11、04 v0.10、05 v0.11、06 答辩 PPT（初版 16 页）、08 个人总结 5/5；**07 汇报视频延后、不纳入交付**（素材保留） |
+| 交付文档 | 01 v0.12、02 v0.21、03 v0.11、04 v0.10、05 v0.12、06 答辩 PPT（初版 16 页）、08 个人总结 5/5；**07 汇报视频延后、不纳入交付**（素材保留） |
 | 交付包 | `第08组_梁桥受力分析软件开发与质量保障.zip`（按 `main @ 10b1c25` 打包，1452 个文件，解压后复验全部通过） |
 
 ## 已知限制

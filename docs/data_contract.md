@@ -136,7 +136,8 @@
   - 所有关键点均已落在采样网格上时**不输出该字段**（既有 fixtures 逐字段不变）。
 - `meta.combined` / `meta.terms` / `meta.base_solver`：组合结果标记（见 §2.1）。
 - 单个工况出错时：该条结果 `"ok": false`，给 `"error": {"code": "...", "message": "中文可读说明"}`，仍保留 `case_id`，其余工况继续计算；**只要有一个工况失败，进程退出码为 2**。
-- 整份请求无法解析或 `bridge` 缺失等全局错误：`res.json` 顶层 `"ok": false`，带 `"error"`，`results` 为 `[]`，退出码 2；无法写出结果文件时退出码 3。
+- 部分工况失败（单工况 `ok=false`、其余成功）：`res.json` 顶层 `"ok": false`（**不带顶层 `error`**），`results` 非空且同时含成功与失败工况。后处理（`post_export` 与 FastCAE 原生结果加载）**不得整批拒绝**，应跳过失败工况、继续导出/展示成功工况（后处理退出码 2）。
+- 整份请求无法解析或 `bridge` 缺失等全局错误：`res.json` 顶层 `"ok": false`，带 `"error"`，`results` 为 `[]`，退出码 2；无法写出结果文件时退出码 3。后处理仅在顶层 `ok=false` 且 `results` 为空、带顶层 `error` 或无任何成功工况时整批拒绝（`E_TOP_LEVEL_NOT_OK`）。
 - 错误码：`E_INVALID_JSON`（JSON 语法错，或请求文件顶层不是 JSON 对象）、`E_MISSING_FIELD`、`E_INVALID_VALUE`、`E_INVALID_LOAD_X`（集中力位置越界）、`E_UNSUPPORTED_TYPE`、`E_SOLVER_ERROR`、`E_COMBINATION_BASE_FAILED`（组合依赖工况失败，仅出现在该组合结果的 `error.code`）。
 - 退出码：`0` 全部成功（文字说明以可读输出为准，脚本按退出码与 `ok` 字段判断）；`2` 输入校验失败；`3` 运行/写出异常。
 - 新增字段必须向后兼容（只增不改不删）；`schema_version` 在破坏性变更时升级为 `1.1`。

@@ -3,10 +3,13 @@
 res.json 读取、校验与极值整理（只依赖标准库）。
 
 设计要点：
-- 全局错误（文件缺失、JSON 损坏、顶层 ok=false 等）抛出 PostExportError，
+- 全局错误（文件缺失、JSON 损坏、顶层 ok=false 且 results 为空/带顶层 error、
+  无任何成功工况等）抛出 PostExportError，
   错误信息均为中文可读说明，并带稳定的错误码，供 CLI / FastCAE 侧统一展示。
 - 单个工况失败（ok=false、数组长度不一致等）不中断整体流程：
-  记录中文警告到 LoadResult.warnings，跳过该工况，其余工况继续。 
+  记录中文警告到 LoadResult.warnings，跳过该工况，其余工况继续。
+- 部分失败（solve.py 顶层 ok=false，但 results 中仍有成功工况且无顶层 error）：
+  按单工况失败处理，仅导出成功工况（退出码 2），不整批拒绝。
 """
 
 from __future__ import annotations
@@ -578,15 +581,33 @@ def load_result_file(path: str | Path) -> LoadResult:
             "结果文件顶层字段 ok 必须为布尔值 true 或 false，实际类型为 {}。"
             "无法确认求解状态，请重新运行求解生成完整结果文件。".format(type(top_ok).__name__),
         )
-    if top_ok is False:
-        raise PostExportError(
-            "E_TOP_LEVEL_NOT_OK",
-            "结果文件标记求解失败（ok=false，{}）。请根据错误提示修正输入后重新求解。".format(
-                _format_error_obj(data.get("error"))
-            ),
-        )
-
     results = data.get("results")
+    partial_failure_warning = None
+    if top_ok is False:
+        # 区分“全局错误”与“部分工况失败”：
+        # - 全局错误：results 为空，或带顶层 error（solve.py 对整份请求失败即如此输出）；
+        # - 部分工况失败：results 非空且至少有一条 ok=true、无顶层 error（solve.py 对
+        #   单工况失败仍写顶层 ok=false，但其余工况继续求解并保留成功结果）。
+        top_error = data.get("error")
+        has_top_error = bool(top_error) if isinstance(top_error, (dict, str, list)) else top_error is not None
+        ok_count = 0
+        if isinstance(results, list):
+            for item in results:
+                if isinstance(item, dict) and item.get("ok") is True:
+                    ok_count += 1
+        if ok_count > 0 and not has_top_error:
+            partial_failure_warning = (
+                "结果文件顶层 ok=false（存在失败工况），但包含 {} 个成功工况；"
+                "按单工况失败处理，仅导出成功工况，其余工况继续处理。".format(ok_count)
+            )
+        else:
+            raise PostExportError(
+                "E_TOP_LEVEL_NOT_OK",
+                "结果文件标记求解失败（ok=false，{}）。请根据错误提示修正输入后重新求解。".format(
+                    _format_error_obj(top_error)
+                ),
+            )
+
     if not isinstance(results, list):
         raise PostExportError(
             "E_MISSING_FIELD",
@@ -602,6 +623,9 @@ def load_result_file(path: str | Path) -> LoadResult:
         meta=meta,
         total_cases=len(results),
     )
+
+    if partial_failure_warning:
+        load_result.warnings.append(partial_failure_warning)
 
     if not results:
         load_result.warnings.append("结果文件 results 为空，没有可展示的工况。")

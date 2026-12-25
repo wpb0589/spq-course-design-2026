@@ -576,6 +576,41 @@ class TestCli(unittest.TestCase):
         self.assertEqual(proc.returncode, 0)
         self.assertTrue(res["ok"])
 
+    def test_partial_failure_post_export_exports_good_case(self):
+        """端到端（RV04 交叉测试反馈）：单工况失败时顶层 ok=false，但后处理仍导出成功工况（退出码 2）。"""
+        req = base_req(cases=[
+            {"id": "LC1", "kind": "uniform", "q": 10000.0},
+            {"id": "LC2", "kind": "point", "P": 100000.0, "x": 30.0},
+        ])
+        post_export = ROOT / "post_export" / "post_export.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            req_path = tmp / "req.json"
+            res_path = tmp / "res.json"
+            req_path.write_text(json.dumps(req, ensure_ascii=False), encoding="utf-8")
+            proc, res = run_solver(req_path, res_path)
+            self.assertEqual(proc.returncode, 2)
+            self.assertFalse(res["ok"])
+            self.assertEqual(
+                [(r["case_id"], r["ok"]) for r in res["results"]],
+                [("LC1", True), ("LC2", False)],
+            )
+            outdir = tmp / "post"
+            post = subprocess.run(
+                [sys.executable, str(post_export), "--res", str(res_path), "--outdir", str(outdir)],
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
+            )
+            self.assertEqual(post.returncode, 2, post.stderr)
+            self.assertNotIn("Traceback", post.stderr)
+            self.assertIn("顶层 ok=false", post.stderr)
+            self.assertIn("工况 LC2 计算失败", post.stderr)
+            self.assertIn("LC1", post.stdout)
+            names = sorted(p.name for p in outdir.iterdir())
+            self.assertEqual(
+                names,
+                ["LC1.csv", "LC1_M.svg", "LC1_V.svg", "LC1_sigma.svg", "LC1_summary.txt", "LC1_w.svg"],
+            )
+
     def test_vtk_output(self):
         """--vtk 输出可选的线网格 VTK，含 w 标量场。"""
         with tempfile.TemporaryDirectory() as tmp:
